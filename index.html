@@ -1,0 +1,3136 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="color-scheme" content="light only">
+  <title>HowSpeak Grammar - Cloud Pro (Firebase Sync)</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css?family=Caveat:wght@500;600;700&family=Noto+Sans+KR:wght@300;400;500;700;900&family=Fredoka:wght@400;600;700&display=swap">
+  <script src="https://cdn.tailwindcss.com"></script>
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/tailwindcss/2.2.19/tailwind.min.css" crossorigin="anonymous">
+  <script>
+    try {
+      if (window.tailwind) window.tailwind.config = { darkMode: 'class' };
+    } catch (_) {}
+  </script>
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/html2canvas/1.4.1/html2canvas.min.js" crossorigin="anonymous" defer></script>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js" crossorigin="anonymous" defer></script>
+  <style>
+    :root {
+      color-scheme: light only;
+      --hs-main: #4f46e5;
+      --hs-accent: #4338ca;
+      --hs-light: #eef2ff;
+    }
+    html {
+      font-size: 16px;
+      -webkit-text-size-adjust: 100%;
+      color-scheme: light only;
+      background-color: #f1f5f9;
+    }
+    html, body {
+      color-scheme: light only;
+      font-family: 'Noto Sans KR', -apple-system, BlinkMacSystemFont, sans-serif;
+      overflow-x: hidden;
+      background-color: #f1f5f9 !important;
+      color: #0f172a;
+      margin: 0;
+    }
+    .hidden { display: none !important; }
+    nav > div > div { display: flex; justify-content: space-between; align-items: center; }
+    button { cursor: pointer; }
+    #folder-grid { display: grid; gap: 1.5rem; }
+    @media (min-width: 640px) { #folder-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+    @media (min-width: 1024px) { #folder-grid { grid-template-columns: repeat(4, minmax(0, 1fr)); } }
+    .folder-card { transition: transform 0.25s ease, box-shadow 0.25s ease, border-color 0.25s ease; }
+    .folder-card:hover { transform: translateY(-4px); box-shadow: 0 20px 25px -5px rgb(0 0 0 / 0.1); }
+    .hs-cls-baby { --hs-main: #be123c; --hs-accent: #e11d48; --hs-light: #fff1f2; }
+    .hs-cls-boy { --hs-main: #1e3a8a; --hs-accent: #2563eb; --hs-light: #eff6ff; }
+    .hs-cls-gentleman { --hs-main: #1e293b; --hs-accent: #334155; --hs-light: #f8fafc; }
+    .hs-cls-speaker { --hs-main: #312e81; --hs-accent: #4f46e5; --hs-light: #eef2ff; }
+    .handwriting-en { font-family: 'Caveat', cursive; letter-spacing: 0.03em; font-weight: 600; }
+    .rounded-en { font-family: 'Fredoka', sans-serif; letter-spacing: 0.01em; }
+    .fade-in { animation: fadeIn 0.25s ease-in-out; }
+    @keyframes fadeIn { from { opacity: 0; } to { opacity: 1; } }
+
+    /* [3단계] A4 표준 컨테이너 및 클래스별 테마 스타일 */
+    .paper-container {
+      background-color: white;
+      width: 210mm;
+      min-height: 297mm;
+      height: auto !important;
+      padding: 15mm 20mm;
+      margin: 0 auto 30px auto;
+      position: relative;
+      color: #1a1a1a;
+      line-height: 1.45;
+      box-sizing: border-box;
+      display: flex;
+      flex-direction: column;
+      flex: 1 1 auto !important;
+      box-shadow: 0 0 25px rgba(0,0,0,0.1);
+      font-size: 13pt;
+    }
+    .paper-content { width: 100%; height: auto !important; flex: 1 1 auto !important; display: flex; flex-direction: column; position: relative; z-index: 10; }
+    .writing-line { border-bottom: 1px solid #cbd5e1; height: 1.7rem; margin-bottom: 0.2rem; }
+    .tracing-line { border-bottom: 2px dashed #e2e8f0; padding-bottom: 0.2rem; margin-bottom: 0.5rem; color: #94a3b8; font-family: 'Fredoka', sans-serif; font-weight: 600; font-size: 14pt; }
+
+    .boy-theme { background-color: #eff6ff; border: 10px solid #1e3a8a; }
+    .boy-theme .paper-content { background: white; border-radius: 15px; padding: 15px; border: 3px solid #3b82f6; }
+    .boy-part-header { font-weight: 900; font-size: 1.3rem; color: #1e3a8a; border-bottom: 3px solid #1e3a8a; padding-bottom: 5px; margin-top: 20px; margin-bottom: 12px; clear: both; }
+
+    .baby-theme { background-color: #fff1f2; border: 10px solid #be123c; }
+    .baby-theme .paper-content { background: white; border-radius: 15px; padding: 15px; border: 3px solid #f43f5e; }
+    .baby-part-header { font-weight: 900; font-size: 1.3rem; color: #be123c; border-bottom: 3px solid #be123c; padding-bottom: 5px; margin-top: 20px; margin-bottom: 12px; clear: both; }
+
+    .gentleman-theme { background-color: #f8fafc; border: 10px solid #1e293b; }
+    .gentleman-theme .paper-content { background: white; border-radius: 15px; padding: 15px; border: 3px solid #475569; }
+    .gentleman-part-header { font-weight: 900; font-size: 1.3rem; color: #1e293b; border-bottom: 3px solid #1e293b; padding-bottom: 5px; margin-top: 20px; margin-bottom: 12px; clear: both; }
+
+    .speaker-theme { background-color: #f5f3ff; border: 10px solid #312e81; }
+    .speaker-theme .paper-content { background: white; border-radius: 15px; padding: 15px; border: 3px solid #4f46e5; }
+    .speaker-part-header { font-weight: 900; font-size: 1.3rem; color: #312e81; border-bottom: 3px solid #312e81; padding-bottom: 5px; margin-top: 20px; margin-bottom: 12px; clear: both; }
+
+    #view-modal { position: fixed; inset: 0; z-index: 200; }
+    #modal-scroll-area { height: 100%; padding-bottom: 150px !important; }
+    #modal-scroll-area::-webkit-scrollbar { width: 8px; }
+    #modal-scroll-area::-webkit-scrollbar-track { background: #f1f5f9; }
+    #modal-scroll-area::-webkit-scrollbar-thumb { background: #cbd5e1; border-radius: 10px; }
+    [contenteditable="true"] { outline: none; cursor: text; }
+    [contenteditable="true"]:hover { background-color: rgba(241, 245, 249, 0.5); box-shadow: 0 0 0 2px #cbd5e1; border-radius: 4px; }
+    [contenteditable="true"]:focus { background-color: white; box-shadow: 0 0 0 2px #4f46e5; border-radius: 4px; }
+
+    /* [4단계] GIU 양면교재(2-Page Spread) 전용 스타일 */
+    .giu-page {
+      background-color: #ffffff;
+      width: 210mm;
+      min-height: 297mm;
+      height: auto !important;
+      padding: 10mm 14mm;
+      margin: 0 auto 30px auto;
+      position: relative;
+      color: #1e293b;
+      box-sizing: border-box;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      box-shadow: 0 0 25px rgba(0,0,0,0.12);
+      font-size: 9.5pt;
+      line-height: 1.32;
+    }
+    .giu-sec-badge {
+      width: 22px;
+      height: 22px;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      border-radius: 6px;
+      color: #ffffff !important;
+      font-weight: 900;
+      font-size: 9pt;
+      line-height: 1;
+      flex-shrink: 0;
+    }
+    .giu-ex-badge {
+      min-width: 28px;
+      height: 20px;
+      padding: 0 6px;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      border-radius: 6px;
+      color: #ffffff !important;
+      font-weight: 900;
+      font-size: 8.5pt;
+      line-height: 1;
+      flex-shrink: 0;
+    }
+    .pdf-capturing .giu-story-refresh-btn { display: none !important; }
+
+    /* [5단계] 핫포테이토 타이머 폭발 및 긴장감 애니메이션 */
+    @keyframes hotPotatoShake {
+      0%, 100% { transform: translateX(0); }
+      12%, 36%, 60%, 84% { transform: translateX(-8px) rotate(-0.6deg); }
+      24%, 48%, 72% { transform: translateX(8px) rotate(0.6deg); }
+    }
+    .hot-potato-shake { animation: hotPotatoShake 0.5s ease-in-out; }
+    @keyframes boomPopAnim {
+      0% { transform: scale(0.55); opacity: 0; }
+      60% { transform: scale(1.12); opacity: 1; }
+      100% { transform: scale(1); opacity: 1; }
+    }
+    .boom-pop-anim { animation: boomPopAnim 0.35s cubic-bezier(0.22, 1, 0.36, 1); }
+    @keyframes timerUrgentPulse {
+      0%, 100% { transform: scale(1); }
+      50% { transform: scale(1.08); }
+    }
+    .timer-urgent-pulse { animation: timerUrgentPulse 0.6s ease-in-out infinite; }
+    @keyframes secretBombBeat {
+      0%, 100% { transform: scale(1) rotate(0deg); }
+      25% { transform: scale(1.13) rotate(-6deg); }
+      50% { transform: scale(1.03) rotate(0deg); }
+      75% { transform: scale(1.16) rotate(6deg); }
+    }
+    .secret-bomb-beat { display: inline-block; animation: secretBombBeat 0.85s ease-in-out infinite; }
+    @keyframes hotPotatoScreenShake {
+      0%, 100% { transform: translate(0, 0) rotate(0deg); }
+      10%, 30%, 50%, 70%, 90% { transform: translate(-10px, 3px) rotate(-0.8deg); }
+      20%, 40%, 60%, 80% { transform: translate(10px, -3px) rotate(0.8deg); }
+    }
+    .hot-potato-screen-shake { animation: hotPotatoScreenShake 0.58s ease-in-out; }
+  </style>
+</head>
+<body class="min-h-screen text-slate-900 font-medium">
+
+  <!-- 상단 네비게이션 바 -->
+  <nav class="bg-white shadow-sm border-b sticky top-0 z-30 font-sans font-black pt-3 pb-2">
+    <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+      <div class="flex justify-between h-14 items-center gap-2">
+        <div class="flex items-center gap-3 cursor-pointer" onclick="window.renderHome && window.renderHome()">
+          <div class="bg-indigo-600 p-2 rounded-xl text-white shadow-lg" id="nav-icon-bg" style="background-color:#4f46e5;">
+            <i class="fas fa-cloud text-xl"></i>
+          </div>
+          <span class="text-xl sm:text-2xl font-black text-slate-800 tracking-tight whitespace-nowrap">
+            HowSpeak <span class="text-indigo-600 font-bold text-base sm:text-lg uppercase tracking-widest" id="nav-brand-suffix" style="color:#4f46e5;">Grammar</span>
+          </span>
+        </div>
+
+        <div class="flex items-center gap-2 text-xs font-bold flex-wrap justify-end">
+          <div class="text-indigo-600 font-black hidden lg:block mr-1" id="current-path-display">Home</div>
+
+          <!-- 실시간 동기화 상태 배지 -->
+          <span id="sync-status-badge" class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-[10px] font-black bg-slate-100 text-slate-600 border border-slate-200" title="데이터 저장/동기화 상태">
+            <i class="fas fa-database text-[9px]"></i> 로컬 저장
+          </span>
+
+          <!-- Firebase 설정 모달 버튼 -->
+          <button type="button" onclick="window.openFirebaseConfigModal()" class="bg-slate-100 text-slate-700 px-3 py-1.5 rounded-full border border-slate-200 hover:bg-slate-200 transition-colors flex items-center gap-1" title="Firebase 설정 관리">
+            <i class="fas fa-gear"></i> <span class="hidden sm:inline">설정</span>
+          </button>
+
+          <!-- Google 로그인 / 로그아웃 버튼 -->
+          <button type="button" id="google-auth-btn" onclick="window.handleGoogleAuthClick()" class="bg-white text-slate-700 px-3 py-1.5 rounded-full border border-slate-300 hover:bg-slate-50 transition-colors flex items-center gap-1.5 shadow-sm">
+            <i class="fab fa-google text-rose-500"></i> <span id="google-auth-label">Google 로그인</span>
+          </button>
+
+          <!-- 백업 / 복구 -->
+          <button type="button" onclick="window.openBackupModal && window.openBackupModal()" class="bg-indigo-50 text-indigo-600 px-3 py-1.5 rounded-full border border-indigo-100 hover:bg-indigo-100 transition-colors flex items-center gap-1">
+            <i class="fas fa-download"></i> <span class="hidden sm:inline">백업</span>
+          </button>
+          <button type="button" onclick="document.getElementById('upload-backup')?.click()" class="bg-emerald-50 text-emerald-600 px-3 py-1.5 rounded-full border border-emerald-100 hover:bg-emerald-100 transition-colors flex items-center gap-1">
+            <i class="fas fa-upload"></i> <span class="hidden sm:inline">복구</span>
+          </button>
+          <input type="file" id="upload-backup" class="hidden" accept=".json" onchange="window.uploadBackup && window.uploadBackup(event)">
+        </div>
+      </div>
+    </div>
+  </nav>
+
+  <!-- 메인 영역 (2단계에서 클래스/주차 그리드 전체 연결) -->
+  <main id="main-view" class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-10 fade-in font-sans">
+    <div class="flex flex-col md:flex-row justify-between items-start md:items-end mb-8 gap-4">
+      <div>
+        <h1 class="text-3xl font-black text-slate-900 tracking-tight">HowSpeak <span class="text-indigo-600">CMS</span></h1>
+        <p class="text-sm text-slate-500 font-bold mt-1">클래스와 주차를 선택해 교재를 관리하고 학습하세요.</p>
+      </div>
+      <div class="flex flex-wrap gap-2 items-center">
+        <div id="auth-user-pill" class="text-xs font-black text-slate-600 bg-slate-100 px-3 py-2 rounded-xl">
+          오프라인 / 로컬 폴백 모드
+        </div>
+        <div id="home-btn-container" class="hidden flex flex-wrap gap-2 items-center">
+          <!-- [4단계] 스토리 AI 일괄 자동분석 컨트롤 -->
+          <div class="flex items-center gap-1.5 bg-amber-50 border border-amber-200 px-3 py-1.5 rounded-xl shadow-sm">
+            <label class="flex items-center gap-1.5 text-[11px] font-black text-amber-900 cursor-pointer select-none whitespace-nowrap" title="체크 시 스토리가 비어있는 주차만 분석하여 채웁니다">
+              <input type="checkbox" id="story-batch-empty-only" checked class="w-3.5 h-3.5 accent-amber-600 rounded">
+              <span>빈 스토리만</span>
+            </label>
+            <button type="button" id="story-batch-analyze-btn" onclick="window.openStoryBatchConfirmModal()" class="bg-amber-500 hover:bg-amber-600 text-white px-3 py-1.5 rounded-lg text-xs font-black flex items-center gap-1.5 transition-all shadow-sm whitespace-nowrap">
+              <i class="fas fa-book-open-reader"></i> <span id="story-batch-btn-label">스토리 전체 AI 자동분석</span>
+            </button>
+            <button type="button" id="story-batch-stop-btn" onclick="window.stopClassStoryBatchAnalyze()" class="hidden bg-rose-600 hover:bg-rose-700 text-white px-3 py-1.5 rounded-lg text-xs font-black flex items-center gap-1 transition-all shadow-sm whitespace-nowrap">
+              <i class="fas fa-stop"></i> 중지
+            </button>
+          </div>
+          <button type="button" onclick="window.openChallengeModal()" class="bg-indigo-600 text-white border border-indigo-600 px-4 py-2.5 rounded-xl text-xs font-black hover:bg-indigo-700 flex items-center gap-1.5 transition-all shadow-md">
+            <i class="fas fa-dice"></i> 랜덤 문장 챌린지
+          </button>
+          <button type="button" onclick="window.openSmartUpload()" class="bg-emerald-50 text-emerald-700 border border-emerald-200 px-5 py-2.5 rounded-xl text-xs font-black hover:bg-emerald-100 flex items-center gap-2 transition-all shadow-sm">
+            <i class="fas fa-layer-group"></i> 주차별 대량 일괄 등록
+          </button>
+          <button type="button" onclick="window.openPdfModal()" class="bg-rose-50 text-rose-600 border border-rose-200 px-5 py-2.5 rounded-xl text-xs font-black hover:bg-rose-100 flex items-center gap-2 transition-all shadow-sm">
+            <i class="fas fa-file-pdf"></i> PDF 다중 다운로드
+          </button>
+          <button type="button" onclick="window.renderHome()" class="bg-white border border-slate-200 px-5 py-2.5 rounded-xl text-xs font-black text-slate-600 hover:bg-slate-50 flex items-center gap-2 transition-all shadow-sm">
+            <i class="fas fa-house"></i> 처음으로
+          </button>
+        </div>
+      </div>
+    </div>
+    <div id="folder-grid" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-6"></div>
+  </main>
+
+  <!-- 교재 편집기 뷰 (2단계 추가) -->
+  <div id="editor-view" class="hidden max-w-6xl mx-auto px-4 py-10 fade-in font-sans">
+    <div class="bg-white rounded-3xl shadow-xl border border-slate-100 overflow-hidden">
+      <div class="p-6 border-b bg-slate-50 flex flex-wrap justify-between items-center gap-3">
+        <div class="flex items-center gap-3 flex-wrap">
+          <h2 class="text-2xl font-black text-slate-800" id="editor-title">교재 편집</h2>
+          <button type="button" onclick="window.copyAllEditorContent()" class="bg-indigo-50 text-indigo-700 border border-indigo-200 px-4 py-1.5 rounded-full text-xs font-black flex items-center gap-2 hover:bg-indigo-100 transition-all shadow-sm">
+            <i class="far fa-copy"></i> 전체 내용 복사
+          </button>
+          <button type="button" onclick="window.openSmartUpload()" class="bg-emerald-50 text-emerald-700 border border-emerald-200 px-4 py-1.5 rounded-full text-xs font-black flex items-center gap-2 hover:bg-emerald-100 transition-all shadow-sm">
+            <i class="fas fa-magic"></i> 텍스트 자동 분류
+          </button>
+        </div>
+        <div class="flex gap-2">
+          <button type="button" onclick="window.renderClassParts()" class="px-5 py-2 text-sm font-black text-slate-400 hover:text-slate-600">취소</button>
+          <button type="button" onclick="window.saveAndPreview()" class="bg-indigo-600 text-white px-7 py-2 rounded-xl text-sm font-black hover:bg-indigo-700 shadow-lg tracking-wide" id="save-btn-ui">
+            클라우드 저장
+          </button>
+        </div>
+      </div>
+      <div class="p-8 space-y-6">
+        <div>
+          <label class="block text-xs font-black text-slate-400 mb-2 uppercase tracking-widest">Lesson Title</label>
+          <input type="text" id="edit-title" class="w-full px-4 py-3 rounded-xl border border-slate-200 outline-none font-bold text-lg focus:ring-2 focus:ring-indigo-500 shadow-sm" placeholder="제목을 입력하세요.">
+        </div>
+        <div class="grid grid-cols-1 md:grid-cols-2 gap-6">
+          <div>
+            <label class="block text-sm font-black text-indigo-600 mb-2">Part 1 (핵심 쏙쏙!)</label>
+            <textarea id="edit-key-exp" rows="5" class="w-full px-4 py-3 rounded-xl border border-slate-200 text-sm outline-none focus:ring-2 focus:ring-indigo-500 font-bold"></textarea>
+          </div>
+          <div>
+            <label class="block text-sm font-black text-emerald-600 mb-2">Part 2 (말하며 배우는 문법)</label>
+            <textarea id="edit-p1" rows="5" class="w-full px-4 py-3 rounded-xl border border-slate-200 text-sm outline-none focus:ring-2 focus:ring-indigo-500 font-bold" placeholder="한글문장[엔터]영어문장"></textarea>
+          </div>
+        </div>
+        <div class="grid grid-cols-1 md:grid-cols-2 gap-6">
+          <div>
+            <label class="block text-sm font-black text-amber-600 mb-2">Part 3 (문장 쑥쑥!)</label>
+            <textarea id="edit-p2" rows="5" class="w-full px-4 py-3 rounded-xl border border-slate-200 text-sm outline-none focus:ring-2 focus:ring-indigo-500 font-bold"></textarea>
+          </div>
+          <div>
+            <label class="block text-sm font-black text-sky-600 mb-2">Part 4 (대화 톡톡!)</label>
+            <textarea id="edit-p3" rows="5" class="w-full px-4 py-3 rounded-xl border border-slate-200 text-sm outline-none focus:ring-2 focus:ring-indigo-500 font-bold" placeholder="A: 한글 / 영어 [엔터] B: 한글 / 영어"></textarea>
+          </div>
+        </div>
+        <div>
+          <label class="block text-sm font-black text-rose-600 mb-2">Part 5 (라이팅)</label>
+          <textarea id="edit-p4" rows="4" class="w-full px-4 py-3 rounded-xl border border-slate-200 text-sm outline-none focus:ring-2 focus:ring-indigo-500 font-bold" placeholder="비워두면 Part 3에서 자동 추출됩니다."></textarea>
+        </div>
+        <div class="bg-amber-50/70 p-5 rounded-3xl border border-amber-200 shadow-sm">
+          <div class="flex items-center justify-between mb-2">
+            <label class="block text-sm font-black text-amber-800"><i class="fas fa-book-reader mr-1.5 text-amber-600"></i>[스토리] 양면교재 스토리 리딩 (4~5줄 + Q: 질문)</label>
+            <span class="text-[10px] font-black text-amber-700 bg-white px-2.5 py-0.5 rounded-full border border-amber-200">GIU 뒷면 X.3 직접 연동</span>
+          </div>
+          <textarea id="edit-p8" rows="4" class="w-full px-4 py-3 rounded-xl border border-amber-200 bg-white text-sm outline-none focus:ring-2 focus:ring-amber-500 font-bold" placeholder="영어 스토리 문장&#10;KR: 한글 해석&#10;EXP: 핵심 설명"></textarea>
+        </div>
+        <div id="giu-editor-fields" class="bg-indigo-50/40 p-6 rounded-3xl border border-indigo-100 space-y-4">
+          <div class="flex items-center justify-between border-b border-indigo-100 pb-3">
+            <div>
+              <h3 class="text-base font-black text-indigo-900 flex items-center gap-2"><i class="fas fa-book-open text-indigo-600"></i> GIU 양면 워크북 뒷면 (Exercises) 추가 입력란</h3>
+              <p class="text-xs text-slate-500 font-bold mt-0.5">비워두셔도 앞면 데이터로 자동 생성됩니다.</p>
+            </div>
+            <span class="bg-indigo-600 text-white text-[10px] font-black px-3 py-1 rounded-full uppercase">GIU 2-Page Spread</span>
+          </div>
+          <div class="grid grid-cols-1 md:grid-cols-3 gap-4">
+            <div>
+              <label class="block text-xs font-black text-indigo-700 mb-1.5">Part 6 (Ex 1. 상황별 문장 완성)</label>
+              <textarea id="edit-p5" rows="4" class="w-full px-3 py-2.5 rounded-xl border border-slate-200 text-xs outline-none focus:ring-2 focus:ring-indigo-500 font-bold"></textarea>
+            </div>
+            <div>
+              <label class="block text-xs font-black text-amber-700 mb-1.5">Part 7 (Ex 2. 실전 빈칸 채우기)</label>
+              <textarea id="edit-p7" rows="4" class="w-full px-3 py-2.5 rounded-xl border border-slate-200 text-xs outline-none focus:ring-2 focus:ring-indigo-500 font-bold"></textarea>
+            </div>
+            <div>
+              <label class="block text-xs font-black text-emerald-700 mb-1.5">Part 9 (Ex 4. Q&amp;A 표/응용 영작)</label>
+              <textarea id="edit-p6" rows="4" class="w-full px-3 py-2.5 rounded-xl border border-slate-200 text-xs outline-none focus:ring-2 focus:ring-indigo-500 font-bold"></textarea>
+            </div>
+          </div>
+        </div>
+        <div class="bg-fuchsia-50/50 p-5 rounded-3xl border border-fuchsia-100 shadow-sm">
+          <label class="block text-sm font-black text-fuchsia-600 mb-3"><i class="fas fa-pen-nib"></i> 문장 확장 ('한글 / 영어' 형식 대량 입력)</label>
+          <textarea id="edit-expansion" rows="5" class="w-full px-5 py-4 rounded-2xl border border-fuchsia-200 text-sm outline-none focus:ring-2 focus:ring-fuchsia-500 font-bold shadow-inner"></textarea>
+          <div class="mt-3 flex justify-end">
+            <button type="button" onclick="window.distributeExpansion()" class="bg-fuchsia-600 text-white px-6 py-2.5 rounded-xl text-sm font-black hover:bg-fuchsia-700 transition-all shadow-md flex items-center gap-2">
+              <i class="fas fa-wand-magic-sparkles"></i> 대량입력 자동정렬 및 분배
+            </button>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Backup Modal -->
+  <div id="backup-modal" class="hidden fixed inset-0 bg-slate-900/60 backdrop-blur-sm z-[300] flex items-center justify-center p-4 font-sans">
+    <div class="bg-white rounded-3xl max-w-md w-full p-6 shadow-2xl border border-slate-100 fade-in">
+      <div class="flex justify-between items-center mb-4">
+        <h3 class="text-lg font-black text-slate-800"><i class="fas fa-download text-indigo-600 mr-2"></i>데이터 백업 내보내기</h3>
+        <button type="button" onclick="window.closeBackupModal()" class="text-slate-400 hover:text-slate-600"><i class="fas fa-times"></i></button>
+      </div>
+      <div id="backup-options" class="space-y-2 mb-6 font-bold text-sm">
+        <label class="flex items-center gap-3 p-3 border rounded-xl cursor-pointer hover:bg-slate-50"><input type="checkbox" value="baby" checked class="w-5 h-5 text-indigo-600"> Baby Class</label>
+        <label class="flex items-center gap-3 p-3 border rounded-xl cursor-pointer hover:bg-slate-50"><input type="checkbox" value="boy" checked class="w-5 h-5 text-indigo-600"> Boy Class</label>
+        <label class="flex items-center gap-3 p-3 border rounded-xl cursor-pointer hover:bg-slate-50"><input type="checkbox" value="gentleman" checked class="w-5 h-5 text-indigo-600"> Gentleman Class</label>
+        <label class="flex items-center gap-3 p-3 border rounded-xl cursor-pointer hover:bg-slate-50"><input type="checkbox" value="speaker" checked class="w-5 h-5 text-indigo-600"> Speaker Class</label>
+      </div>
+      <button type="button" onclick="window.executeBackup()" class="w-full bg-indigo-600 text-white py-3 rounded-xl font-black hover:bg-indigo-700 shadow-lg">JSON 백업 파일 다운로드</button>
+    </div>
+  </div>
+
+  <!-- Restore Modal -->
+  <div id="restore-modal" class="hidden fixed inset-0 bg-slate-900/60 backdrop-blur-sm z-[300] flex items-center justify-center p-4 font-sans">
+    <div class="bg-white rounded-3xl max-w-md w-full p-6 shadow-2xl border border-slate-100 fade-in">
+      <div class="flex justify-between items-center mb-4">
+        <h3 class="text-lg font-black text-slate-800"><i class="fas fa-upload text-emerald-600 mr-2"></i>백업 데이터 복구</h3>
+        <button type="button" onclick="window.closeRestoreModal()" class="text-slate-400 hover:text-slate-600"><i class="fas fa-times"></i></button>
+      </div>
+      <div id="restore-options" class="space-y-2 mb-6 font-bold text-sm"></div>
+      <button type="button" onclick="window.executeRestore()" class="w-full bg-emerald-600 text-white py-3 rounded-xl font-black hover:bg-emerald-700 shadow-lg">선택한 클래스 복구 실행</button>
+    </div>
+  </div>
+
+  <!-- Delete Confirmation Modal -->
+  <div id="delete-modal" class="hidden fixed inset-0 bg-slate-900/60 backdrop-blur-sm z-[300] flex items-center justify-center p-4 font-sans">
+    <div class="bg-white rounded-3xl max-w-sm w-full p-6 shadow-2xl border border-slate-100 text-center fade-in">
+      <div class="w-12 h-12 rounded-full bg-rose-100 text-rose-600 flex items-center justify-center mx-auto mb-3 text-xl"><i class="fas fa-trash"></i></div>
+      <h3 class="text-lg font-black text-slate-800 mb-1">파트를 삭제하시겠습니까?</h3>
+      <p class="text-xs text-slate-500 mb-6">삭제된 데이터는 복구할 수 없습니다.</p>
+      <div class="flex gap-2">
+        <button type="button" onclick="window.closeDeleteModal()" class="flex-1 py-2.5 rounded-xl bg-slate-100 text-slate-600 font-black text-sm">취소</button>
+        <button type="button" onclick="window.executeDelete()" class="flex-1 py-2.5 rounded-xl bg-rose-600 text-white font-black text-sm">삭제 확인</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Add Part Position Modal -->
+  <div id="add-part-modal" class="hidden fixed inset-0 bg-slate-900/60 backdrop-blur-sm z-[300] flex items-center justify-center p-4 font-sans">
+    <div class="bg-white rounded-3xl max-w-md w-full p-6 shadow-2xl border border-slate-100 fade-in">
+      <div class="flex justify-between items-center mb-4">
+        <h3 class="text-lg font-black text-slate-800 flex items-center gap-2"><i class="fas fa-plus-circle text-indigo-600"></i> 새 주차 추가 위치 선택</h3>
+        <button type="button" onclick="window.closeAddPartModal()" class="text-slate-400 hover:text-slate-600"><i class="fas fa-times"></i></button>
+      </div>
+      <div class="space-y-4">
+        <div>
+          <label class="block text-xs font-black text-slate-400 mb-1.5">추가할 주차 번호</label>
+          <input type="number" id="new-part-number" min="1" value="1" class="w-full px-4 py-2.5 rounded-xl border border-slate-200 font-black text-base outline-none focus:ring-2 focus:ring-indigo-500">
+        </div>
+        <div class="space-y-2 text-xs font-bold text-slate-700">
+          <label class="flex items-start gap-2.5 p-3 border rounded-xl cursor-pointer hover:bg-slate-50">
+            <input type="radio" name="add-part-mode" value="insert" checked class="mt-0.5 text-indigo-600">
+            <div>
+              <div class="font-black text-slate-800">해당 위치에 끼워넣기 (기존 주차 뒤로 밀기)</div>
+              <div class="text-[11px] text-slate-400 mt-0.5">선택한 번호부터 기존 주차들이 한 칸씩 뒤로 이동합니다.</div>
+            </div>
+          </label>
+          <label class="flex items-start gap-2.5 p-3 border rounded-xl cursor-pointer hover:bg-slate-50">
+            <input type="radio" name="add-part-mode" value="direct" class="mt-0.5 text-indigo-600">
+            <div>
+              <div class="font-black text-slate-800">해당 번호에 바로 작성</div>
+              <div class="text-[11px] text-slate-400 mt-0.5">선택한 주차 번호의 편집 화면을 즉시 엽니다.</div>
+            </div>
+          </label>
+        </div>
+        <div class="flex gap-2 pt-2">
+          <button type="button" onclick="window.closeAddPartModal()" class="flex-1 py-2.5 rounded-xl bg-slate-100 text-slate-600 font-black text-sm hover:bg-slate-200">취소</button>
+          <button type="button" onclick="window.confirmAddPart()" class="flex-1 py-2.5 rounded-xl bg-indigo-600 text-white font-black text-sm hover:bg-indigo-700 shadow-md">추가하기</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Smart Upload Modal -->
+  <div id="smart-upload-modal" class="hidden fixed inset-0 bg-slate-900/60 backdrop-blur-sm z-[300] flex items-center justify-center p-4 font-sans">
+    <div class="bg-white rounded-3xl max-w-2xl w-full p-6 shadow-2xl border border-slate-100 fade-in">
+      <div class="flex justify-between items-center mb-3">
+        <h3 class="text-lg font-black text-slate-800"><i class="fas fa-magic text-emerald-600 mr-2"></i>텍스트 자동 분류 붙여넣기</h3>
+        <button type="button" onclick="window.closeSmartUpload()" class="text-slate-400 hover:text-slate-600"><i class="fas fa-times"></i></button>
+      </div>
+      <p class="text-xs text-slate-500 font-bold mb-3">
+        [Lesson Title], [Part 1] ~ [Part 5], [문장 확장], [스토리] 형식을 통째로 붙여넣으면 각 입력란으로 자동 분배되며 클라우드에 즉시 저장됩니다.
+      </p>
+      <textarea id="smart-paste-area" rows="10" class="w-full p-4 rounded-2xl border border-slate-200 text-sm font-bold outline-none focus:ring-2 focus:ring-emerald-500 mb-4" placeholder="1주차&#10;[Lesson Title]&#10;part1. ...&#10;[Part 1. 핵심 쏙쏙!]&#10;...&#10;[문장 확장]&#10;...&#10;[스토리]&#10;..."></textarea>
+      <div class="flex justify-end gap-2">
+        <button type="button" onclick="window.closeSmartUpload()" class="px-5 py-2.5 rounded-xl bg-slate-100 text-slate-600 font-black text-sm">취소</button>
+        <button type="button" onclick="window.processSmartPaste()" class="px-6 py-2.5 rounded-xl bg-emerald-600 text-white font-black text-sm hover:bg-emerald-700 shadow-md">자동 분류 및 저장</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Firebase 설정 모달 -->
+  <div id="firebase-config-modal" class="hidden fixed inset-0 bg-slate-900/60 backdrop-blur-sm z-[350] flex items-center justify-center p-4 font-sans">
+    <div class="bg-white rounded-3xl max-w-lg w-full p-6 shadow-2xl border border-slate-100 fade-in">
+      <div class="flex justify-between items-center mb-3">
+        <h3 class="text-lg font-black text-slate-800 flex items-center gap-2">
+          <i class="fas fa-fire text-amber-500"></i> Firebase 연결 설정
+        </h3>
+        <button type="button" onclick="window.closeFirebaseConfigModal()" class="text-slate-400 hover:text-slate-600">
+          <i class="fas fa-times"></i>
+        </button>
+      </div>
+      <p class="text-xs text-slate-500 font-bold mb-3 leading-relaxed">
+        Firebase 콘솔의 웹 앱 설정 객체(<code class="bg-slate-100 px-1 rounded">firebaseConfig</code> JSON)를 붙여넣어 저장하세요. 설정값이 없으면 자동으로 <b>로컬 저장소(localStorage)</b> 모드로 안전하게 동작합니다.
+      </p>
+      <textarea id="firebase-config-textarea" rows="8" class="w-full p-3.5 rounded-2xl border border-slate-200 text-xs font-mono outline-none focus:ring-2 focus:ring-indigo-500 mb-4" placeholder='{
+  "apiKey": "AIza...",
+  "authDomain": "your-project.firebaseapp.com",
+  "projectId": "your-project",
+  "storageBucket": "your-project.firebasestorage.app",
+  "messagingSenderId": "...",
+  "appId": "..."
+}'></textarea>
+      <div class="flex items-center justify-between gap-2">
+        <button type="button" onclick="window.clearFirebaseConfig()" class="px-4 py-2.5 rounded-xl bg-rose-50 text-rose-600 font-black text-xs hover:bg-rose-100">
+          설정 초기화 (로컬)
+        </button>
+        <div class="flex gap-2">
+          <button type="button" onclick="window.closeFirebaseConfigModal()" class="px-4 py-2.5 rounded-xl bg-slate-100 text-slate-600 font-black text-xs hover:bg-slate-200">
+            취소
+          </button>
+          <button type="button" onclick="window.saveFirebaseConfigAndReconnect()" class="px-5 py-2.5 rounded-xl bg-indigo-600 text-white font-black text-xs hover:bg-indigo-700 shadow-md">
+            저장 및 재연결
+          </button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Toast Container -->
+  <div id="toast-container" class="fixed bottom-5 right-5 z-[400] flex flex-col gap-2 pointer-events-none"></div>
+
+  <!-- [5단계] Random Sentence Challenge Modal -->
+  <div id="challenge-modal" class="hidden fixed inset-0 bg-slate-900/75 backdrop-blur-sm z-[320] flex items-center justify-center p-4 font-sans">
+    <div id="challenge-modal-box" class="relative bg-white rounded-3xl max-w-3xl w-full max-h-[92vh] flex flex-col shadow-2xl border border-slate-200 overflow-hidden fade-in">
+      <div class="px-6 py-4 bg-slate-50 border-b border-slate-200 flex items-center justify-between gap-3 shrink-0">
+        <div class="flex items-center gap-3 min-w-0">
+          <div class="w-10 h-10 rounded-2xl bg-indigo-600 text-white flex items-center justify-center shadow-md shrink-0">
+            <i class="fas fa-dice text-lg"></i>
+          </div>
+          <div class="min-w-0">
+            <h3 class="text-lg font-black text-slate-900 truncate flex items-center gap-2">
+              <span>랜덤 문장 챌린지</span>
+              <span id="challenge-class-badge" class="text-[11px] font-black px-2.5 py-0.5 rounded-full bg-indigo-100 text-indigo-700">Class</span>
+            </h3>
+            <p class="text-[11px] font-bold text-slate-500">한글을 보고 원어민 영어로 바로 말하는 10문장 실전 훈련</p>
+          </div>
+        </div>
+        <button type="button" onclick="window.closeChallengeModal()" class="w-9 h-9 rounded-full bg-white border border-slate-200 text-slate-400 hover:text-rose-500 hover:bg-rose-50 flex items-center justify-center transition-colors shrink-0" title="닫기">
+          <i class="fas fa-times"></i>
+        </button>
+      </div>
+      <div id="challenge-modal-body" class="flex-1 overflow-y-auto p-6"></div>
+    </div>
+  </div>
+
+  <!-- [4단계] Story Batch Progress Banner -->
+  <div id="story-batch-progress-banner" class="hidden fixed top-20 left-1/2 -translate-x-1/2 z-[350] w-[92%] max-w-2xl bg-slate-900 text-white rounded-2xl shadow-2xl border border-amber-400/50 p-4 font-sans fade-in">
+    <div class="flex items-center justify-between gap-3 mb-2">
+      <div class="flex items-center gap-2.5 min-w-0">
+        <i class="fas fa-spinner fa-spin text-amber-400 text-base shrink-0"></i>
+        <div class="min-w-0">
+          <div id="story-batch-banner-title" class="text-xs font-black text-amber-300 truncate">스토리 문장 AI 자동분석 진행 중...</div>
+          <div id="story-batch-banner-sub" class="text-[11px] font-bold text-slate-300 truncate">준비 중...</div>
+        </div>
+      </div>
+      <div class="flex items-center gap-2 shrink-0">
+        <span id="story-batch-banner-percent" class="text-xs font-black text-white bg-amber-500/30 border border-amber-400/40 px-2.5 py-0.5 rounded-full">0%</span>
+        <button type="button" onclick="window.stopClassStoryBatchAnalyze()" class="bg-rose-600 hover:bg-rose-700 text-white px-3 py-1 rounded-lg text-[11px] font-black flex items-center gap-1">
+          <i class="fas fa-stop"></i> 중지
+        </button>
+      </div>
+    </div>
+    <div class="w-full h-2 bg-slate-700 rounded-full overflow-hidden">
+      <div id="story-batch-banner-bar" class="h-full bg-amber-400 transition-all duration-300" style="width:0%;"></div>
+    </div>
+  </div>
+
+  <!-- [4단계] Story Batch Confirmation Modal -->
+  <div id="story-batch-modal" class="hidden fixed inset-0 bg-slate-900/60 backdrop-blur-sm z-[300] flex items-center justify-center p-4 font-sans">
+    <div class="bg-white rounded-3xl max-w-md w-full p-6 shadow-2xl border border-slate-100 text-center fade-in">
+      <div class="w-12 h-12 rounded-full bg-amber-100 text-amber-600 flex items-center justify-center mx-auto mb-3 text-xl"><i class="fas fa-book-open-reader"></i></div>
+      <h3 class="text-lg font-black text-slate-800 mb-2">스토리 문장 전체 AI 자동분석</h3>
+      <p id="story-batch-modal-msg" class="text-xs text-slate-600 font-bold leading-relaxed mb-6"></p>
+      <div class="flex gap-2">
+        <button type="button" onclick="window.closeStoryBatchConfirmModal()" class="flex-1 py-2.5 rounded-xl bg-slate-100 text-slate-600 font-black text-sm hover:bg-slate-200">취소</button>
+        <button type="button" onclick="window.confirmAndRunStoryBatch()" class="flex-1 py-2.5 rounded-xl bg-amber-500 text-white font-black text-sm hover:bg-amber-600 shadow-lg">진행하기</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- [3단계] Viewer Modal (기본 교재 / 쓰기 연습 / 문장 확장 / 문제 파트) -->
+  <div id="view-modal" class="hidden fixed inset-0 bg-slate-900 z-[200] flex flex-col font-sans">
+    <div id="modal-scroll-area" class="flex-1 overflow-y-auto py-12 px-4 flex flex-col items-center bg-slate-200/40 font-black relative z-[210]">
+      <div id="pages-container" class="flex flex-col items-center font-black w-full hidden"></div>
+      <div id="giu-container" class="flex flex-col items-center font-black w-full hidden"></div>
+      <div id="homework-container" class="flex flex-col items-center font-black w-full hidden"></div>
+      <div id="expansion-container" class="flex flex-col items-center font-black w-full hidden"></div>
+      <div id="quiz-container" class="flex flex-col items-center font-black w-full hidden"></div>
+    </div>
+
+    <!-- Bottom Actions Bar -->
+    <div class="w-full bg-white border-t p-3 flex flex-wrap justify-between items-center shadow-[0_-10px_15px_-3px_rgba(0,0,0,0.1)] relative z-[220] flex-none gap-3 font-black">
+      <div class="flex items-center gap-4 ml-4">
+        <span class="bg-indigo-600 text-white px-3 py-1 rounded-lg text-xs uppercase" id="modal-badge">HowSpeak</span>
+        <div class="flex bg-slate-100 p-1 rounded-xl flex-wrap gap-0.5">
+          <button type="button" onclick="window.switchMode('textbook')" id="tab-textbook" class="px-4 py-2 rounded-lg text-sm transition-all text-slate-500 hover:text-indigo-600 font-black flex items-center gap-1.5">기본 교재</button>
+          <button type="button" onclick="window.switchMode('giu')" id="tab-giu" class="px-4 py-2 rounded-lg text-sm font-black transition-all bg-white shadow-sm flex items-center gap-1.5 text-indigo-700"><i class="fas fa-book-open text-xs"></i> GIU 양면 교재</button>
+          <button type="button" onclick="window.switchMode('homework')" id="tab-homework" class="px-4 py-2 rounded-lg text-sm transition-all text-slate-500 hover:text-indigo-600 font-black flex items-center gap-1.5">쓰기 연습</button>
+          <button type="button" onclick="window.switchMode('expansion')" id="tab-expansion" class="px-4 py-2 rounded-lg text-sm transition-all text-slate-500 hover:text-indigo-600 font-black flex items-center gap-1.5">문장 확장</button>
+          <button type="button" onclick="window.switchMode('quiz')" id="tab-quiz" class="px-4 py-2 rounded-lg text-sm transition-all text-slate-500 hover:text-indigo-600 font-black flex items-center gap-1.5">문제 파트</button>
+        </div>
+      </div>
+      <div class="flex items-center gap-3 mr-4 font-black">
+        <button type="button" onclick="window.toggleInlineEdit()" id="inline-edit-btn" class="bg-amber-100 text-amber-700 px-5 py-2.5 rounded-xl text-sm font-black hover:bg-amber-200 transition-all flex items-center gap-2 shadow-sm">
+          <i class="fas fa-pen-to-square"></i> 화면 직접 편집
+        </button>
+        <button type="button" onclick="window.openPdfModal()" class="bg-indigo-600 text-white px-5 py-2.5 rounded-xl text-sm font-black hover:bg-indigo-700 transition-all flex items-center gap-2 shadow-sm">
+          <i class="fas fa-file-pdf"></i> PDF 저장
+        </button>
+        <button type="button" onclick="window.closeModal()" class="text-slate-400 hover:text-rose-500 p-2 transition-colors bg-slate-50 rounded-full w-10 h-10 flex items-center justify-center">
+          <i class="fas fa-times text-xl"></i>
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- [6단계] PDF Download Range Modal -->
+  <div id="pdf-modal" class="fixed inset-0 bg-slate-900/60 backdrop-blur-sm z-[250] flex items-center justify-center p-4 font-sans hidden">
+    <div class="bg-white rounded-3xl max-w-md w-full p-6 shadow-2xl border border-slate-100 fade-in">
+      <div class="flex justify-between items-center mb-4">
+        <h3 class="text-lg font-black text-slate-800 flex items-center gap-2"><i class="fas fa-file-pdf text-rose-600"></i> PDF 다중 다운로드</h3>
+        <button type="button" onclick="window.closePdfModal()" class="text-slate-400 hover:text-slate-600"><i class="fas fa-times"></i></button>
+      </div>
+      <div class="space-y-4">
+        <div class="flex items-center gap-3">
+          <div class="flex-1">
+            <label class="block text-xs font-black text-slate-400 mb-1">시작 파트</label>
+            <input type="number" id="pdf-start-part" value="1" min="1" class="w-full px-3 py-2 border rounded-xl font-bold">
+          </div>
+          <span class="mt-4 font-black text-slate-400">~</span>
+          <div class="flex-1">
+            <label class="block text-xs font-black text-slate-400 mb-1">종료 파트</label>
+            <input type="number" id="pdf-end-part" value="1" min="1" class="w-full px-3 py-2 border rounded-xl font-bold">
+          </div>
+        </div>
+        <div class="space-y-2 text-sm font-bold text-slate-700">
+          <label class="flex items-center gap-2 p-2.5 border rounded-xl cursor-pointer hover:bg-slate-50">
+            <input type="checkbox" id="pdf-content-textbook" checked class="w-4 h-4 text-indigo-600"> 기본 교재 포함
+          </label>
+          <label id="pdf-giu-label" class="flex items-center gap-2 p-2.5 border rounded-xl cursor-pointer hover:bg-slate-50">
+            <input type="checkbox" id="pdf-content-giu" checked class="w-4 h-4 text-indigo-600"> GIU 양면 교재 포함
+          </label>
+          <label class="flex items-center gap-2 p-2.5 border rounded-xl cursor-pointer hover:bg-slate-50">
+            <input type="checkbox" id="pdf-content-problems" class="w-4 h-4 text-indigo-600"> 문제 &amp; 문장 확장 포함
+          </label>
+          <label class="flex items-center gap-2 p-2.5 border rounded-xl cursor-pointer hover:bg-slate-50">
+            <input type="checkbox" id="pdf-content-homework" class="w-4 h-4 text-indigo-600"> 쓰기 연습 숙제 포함
+          </label>
+        </div>
+        <button type="button" id="pdf-execute-btn" onclick="window.executePdfDownload()" class="w-full bg-rose-600 text-white py-3 rounded-xl font-black hover:bg-rose-700 transition-colors shadow-lg">PDF 생성 및 다운로드</button>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    // =========================================================================
+    // [1단계] 전역 상태, 전용 경로 상수, Firebase(Google 로그인 + Firestore) 베이스
+    // =========================================================================
+    const HS_APP_SLUG = 'howspeak-grammar';
+    const HS_LOCAL_BACKUP_KEY = 'howspeak_lessons_backup';
+    const HS_FB_CONFIG_KEY = 'howspeak_firebase_config_json';
+    const SNAPSHOT_GUARD_MS = 15000; // 로컬 저장 직후 15초 이내 구버전 스냅샷 덮어쓰기 차단
+
+    const classes = [
+      { id: 'baby', name: 'Baby Class', color: 'bg-rose-500', hex: '#e11d48', lightHex: '#fff1f2', borderHex: '#fecdd3', icon: 'fa-baby' },
+      { id: 'boy', name: 'Boy Class', color: 'bg-blue-900', hex: '#1e3a8a', lightHex: '#eff6ff', borderHex: '#bfdbfe', icon: 'fa-child' },
+      { id: 'gentleman', name: 'Gentleman Class', color: 'bg-slate-800', hex: '#1e293b', lightHex: '#f8fafc', borderHex: '#cbd5e1', icon: 'fa-user-tie' },
+      { id: 'speaker', name: 'Speaker Class', color: 'bg-indigo-900', hex: '#312e81', lightHex: '#eef2ff', borderHex: '#c7d2fe', icon: 'fa-microphone-lines' }
+    ];
+
+    window.lessonData = { baby: {}, boy: {}, gentleman: {}, speaker: {} };
+    window.currentClass = null;
+    window.currentPart = null;
+    window.activeMode = 'textbook';
+    window.sentences = [];
+    window.currentIndex = 0;
+
+    // Firebase 런타임 핸들
+    let fbApp = null;
+    let fbAuth = null;
+    let fbDb = null;
+    let fbMods = { app: null, auth: null, fs: null };
+    let fbUnsubscribes = [];
+    let isStoryBatchAnalyzing = false;
+
+    // 로컬 저장 타임스탬프 가드 (클래스별 기록)
+    const lastLocalMutationAt = {};
+
+    function safeStorageGet(key) {
+      try { return localStorage.getItem(key); } catch (_) { return null; }
+    }
+    function safeStorageSet(key, val) {
+      try { localStorage.setItem(key, val); return true; } catch (_) { return false; }
+    }
+    function safeStorageRemove(key) {
+      try { localStorage.removeItem(key); } catch (_) {}
+    }
+
+    function sanitizeClassParts(rawObj) {
+      const clean = {};
+      if (!rawObj || typeof rawObj !== 'object') return clean;
+      Object.keys(rawObj).forEach(k => {
+        const n = Number(k);
+        const v = rawObj[k];
+        if (Number.isInteger(n) && n >= 1 && v && typeof v === 'object') {
+          clean[n] = v;
+        }
+      });
+      return clean;
+    }
+
+    window.showTemporaryToast = (message, duration = 2600) => {
+      const container = document.getElementById('toast-container');
+      if (!container) return;
+      const toast = document.createElement('div');
+      toast.className = 'bg-slate-900 text-white px-5 py-3 rounded-2xl shadow-2xl text-xs font-black flex items-center gap-2 border border-slate-700 fade-in pointer-events-auto';
+      toast.innerHTML = `<i class="fas fa-circle-info text-indigo-400"></i><span>${String(message || '')}</span>`;
+      container.appendChild(toast);
+      setTimeout(() => {
+        toast.style.opacity = '0';
+        toast.style.transition = 'opacity 0.25s ease';
+        setTimeout(() => toast.remove(), 260);
+      }, duration);
+    };
+
+    function updateSyncStatusBadge(mode, detail = '') {
+      const badge = document.getElementById('sync-status-badge');
+      const pill = document.getElementById('auth-user-pill');
+      if (badge) {
+        if (mode === 'cloud') {
+          badge.className = 'inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-[10px] font-black bg-emerald-50 text-emerald-700 border border-emerald-200';
+          badge.innerHTML = `<i class="fas fa-cloud text-[9px]"></i> 실시간 동기화${detail ? ` · ${detail}` : ''}`;
+        } else if (mode === 'syncing') {
+          badge.className = 'inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-[10px] font-black bg-amber-50 text-amber-700 border border-amber-200';
+          badge.innerHTML = '<i class="fas fa-spinner fa-spin text-[9px]"></i> 저장 중...';
+        } else {
+          badge.className = 'inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-[10px] font-black bg-slate-100 text-slate-600 border border-slate-200';
+          badge.innerHTML = '<i class="fas fa-database text-[9px]"></i> 로컬 저장';
+        }
+      }
+      if (pill) {
+        if (mode === 'cloud' && fbAuth && fbAuth.currentUser) {
+          pill.className = 'text-xs font-black text-emerald-700 bg-emerald-50 border border-emerald-200 px-3 py-1.5 rounded-full';
+          pill.innerText = `클라우드 연결됨: ${fbAuth.currentUser.email || 'Google 계정'}`;
+        } else {
+          pill.className = 'text-xs font-black text-slate-600 bg-slate-100 px-3 py-1.5 rounded-full';
+          pill.innerText = '오프라인 / 로컬 폴백 모드';
+        }
+      }
+    }
+
+    function updateAuthButtonUI(user) {
+      const btn = document.getElementById('google-auth-btn');
+      const label = document.getElementById('google-auth-label');
+      if (!btn || !label) return;
+      if (user) {
+        btn.className = 'bg-emerald-50 text-emerald-700 px-3 py-1.5 rounded-full border border-emerald-200 hover:bg-emerald-100 transition-colors flex items-center gap-1.5 shadow-sm';
+        label.innerText = (user.displayName || user.email || '로그아웃').slice(0, 12);
+      } else {
+        btn.className = 'bg-white text-slate-700 px-3 py-1.5 rounded-full border border-slate-300 hover:bg-slate-50 transition-colors flex items-center gap-1.5 shadow-sm';
+        label.innerText = 'Google 로그인';
+      }
+    }
+
+    // 전용 Firestore 문서 경로: apps/howspeak-grammar/users/{uid}/classes/{classId}
+    function getClassDocRef(uid, classId) {
+      if (!fbDb || !fbMods.fs || !uid || !classId) return null;
+      return fbMods.fs.doc(fbDb, 'apps', HS_APP_SLUG, 'users', uid, 'classes', classId);
+    }
+
+    // 로컬 + Firestore 통합 저장 (모든 수정/업로드/스토리분석/복구에서 공통 호출)
+    window.saveClassCloud = async (classId, options = {}) => {
+      if (!classId || !window.lessonData[classId]) return;
+      const skipCloud = Boolean(options && options.skipCloud);
+      const nowTs = Date.now();
+      lastLocalMutationAt[classId] = nowTs;
+
+      // 1) localStorage 즉시 저장 (용량 초과 시 savedEdits 캐시만 정리해 재시도)
+      try {
+        const ok = safeStorageSet(HS_LOCAL_BACKUP_KEY, JSON.stringify(window.lessonData));
+        if (!ok) {
+          const compactCopy = JSON.parse(JSON.stringify(window.lessonData));
+          Object.keys(compactCopy).forEach(cKey => {
+            const cObj = compactCopy[cKey] || {};
+            Object.keys(cObj).forEach(pKey => {
+              if (cObj[pKey] && cObj[pKey].savedEdits) cObj[pKey].savedEdits = null;
+            });
+          });
+          safeStorageSet(HS_LOCAL_BACKUP_KEY, JSON.stringify(compactCopy));
+        }
+      } catch (e) {
+        console.warn('Local backup error:', e);
+      }
+
+      // 2) Firestore 클라우드 저장
+      const user = fbAuth ? fbAuth.currentUser : null;
+      if (!skipCloud && user && fbDb && fbMods.fs) {
+        updateSyncStatusBadge('syncing');
+        try {
+          const docRef = getClassDocRef(user.uid, classId);
+          const sanitizedParts = JSON.parse(JSON.stringify(sanitizeClassParts(window.lessonData[classId])));
+          await Promise.race([
+            fbMods.fs.setDoc(docRef, {
+              parts: sanitizedParts,
+              updatedAt: nowTs,
+              updatedBy: user.email || user.uid
+            }),
+            new Promise((_, reject) => setTimeout(() => reject(new Error('Cloud save timeout')), 5000))
+          ]);
+          updateSyncStatusBadge('cloud');
+        } catch (err) {
+          console.warn('Firestore save fallback to local:', err);
+          updateSyncStatusBadge('local');
+          window.showTemporaryToast('클라우드 저장이 지연되어 로컬에 우선 저장되었습니다.');
+        }
+      }
+    };
+
+    // 기존 코드 호환용 별칭
+    window.saveDataToCloud = window.saveClassCloud;
+
+    function getActiveFirebaseConfig() {
+      if (typeof window.__firebase_config !== 'undefined' && window.__firebase_config) {
+        try {
+          return typeof window.__firebase_config === 'string'
+            ? JSON.parse(window.__firebase_config)
+            : window.__firebase_config;
+        } catch (_) {}
+      }
+      const saved = safeStorageGet(HS_FB_CONFIG_KEY);
+      if (saved) {
+        try { return JSON.parse(saved); } catch (_) {}
+      }
+      return null;
+    }
+
+    window.openFirebaseConfigModal = () => {
+      const area = document.getElementById('firebase-config-textarea');
+      if (area) {
+        const cfg = getActiveFirebaseConfig();
+        area.value = cfg ? JSON.stringify(cfg, null, 2) : '';
+      }
+      document.getElementById('firebase-config-modal')?.classList.remove('hidden');
+    };
+
+    window.closeFirebaseConfigModal = () => {
+      document.getElementById('firebase-config-modal')?.classList.add('hidden');
+    };
+
+    window.clearFirebaseConfig = () => {
+      safeStorageRemove(HS_FB_CONFIG_KEY);
+      detachFirestoreListeners();
+      updateAuthButtonUI(null);
+      updateSyncStatusBadge('local');
+      window.closeFirebaseConfigModal();
+      window.showTemporaryToast('Firebase 설정이 초기화되어 로컬 저장 모드로 전환되었습니다.');
+    };
+
+    window.saveFirebaseConfigAndReconnect = async () => {
+      const raw = document.getElementById('firebase-config-textarea')?.value.trim() || '';
+      if (!raw) {
+        window.clearFirebaseConfig();
+        return;
+      }
+      try {
+        const parsed = JSON.parse(raw);
+        if (!parsed.apiKey || !parsed.projectId) {
+          window.showTemporaryToast('apiKey와 projectId가 포함된 올바른 JSON 설정을 입력해 주세요.');
+          return;
+        }
+        safeStorageSet(HS_FB_CONFIG_KEY, JSON.stringify(parsed));
+        window.closeFirebaseConfigModal();
+        window.showTemporaryToast('Firebase 설정이 저장되었습니다. 연결을 시도합니다...');
+        await initFirebaseCloudSync();
+      } catch (_) {
+        window.showTemporaryToast('JSON 형식이 올바르지 않습니다. 따옴표와 쉼표를 확인해 주세요.');
+      }
+    };
+
+    function detachFirestoreListeners() {
+      fbUnsubscribes.forEach(unsub => {
+        try { unsub(); } catch (_) {}
+      });
+      fbUnsubscribes = [];
+    }
+
+    function attachFirestoreListeners(uid) {
+      detachFirestoreListeners();
+      if (!fbDb || !fbMods.fs || !uid) return;
+
+      classes.forEach(cls => {
+        const docRef = getClassDocRef(uid, cls.id);
+        const unsub = fbMods.fs.onSnapshot(docRef, (snap) => {
+          if (isStoryBatchAnalyzing) return;
+          // 타임스탬프 가드: 방금 로컬에서 저장한 직후(15초 이내) 지연 스냅샷 무시
+          const lastLocalTs = lastLocalMutationAt[cls.id] || 0;
+          if (Date.now() - lastLocalTs < SNAPSHOT_GUARD_MS) return;
+
+          if (!snap.exists()) return;
+          const docData = snap.data() || {};
+          const incomingParts = sanitizeClassParts(docData.parts || docData);
+          if (Object.keys(incomingParts).length === 0) return;
+
+          window.lessonData[cls.id] = incomingParts;
+          safeStorageSet(HS_LOCAL_BACKUP_KEY, JSON.stringify(window.lessonData));
+
+          if (typeof window.onCloudDataUpdated === 'function') {
+            window.onCloudDataUpdated(cls.id);
+          }
+        }, (err) => {
+          console.warn(`Snapshot error (${cls.id}):`, err);
+        });
+        fbUnsubscribes.push(unsub);
+      });
+    }
+
+    function safeDynamicImport(moduleUrl) {
+      return new Promise((resolve, reject) => {
+        let settled = false;
+        let timer = null;
+        try {
+          const cbKey = `__hsMod_${Date.now()}_${Math.floor(Math.random() * 100000)}`;
+          const scriptEl = document.createElement('script');
+          scriptEl.type = 'module';
+          const cleanup = () => {
+            if (timer) clearTimeout(timer);
+            delete window[cbKey];
+            delete window[`${cbKey}_err`];
+            scriptEl.remove();
+          };
+          window[cbKey] = (mod) => { if (!settled) { settled = true; cleanup(); resolve(mod); } };
+          window[`${cbKey}_err`] = (err) => { if (!settled) { settled = true; cleanup(); reject(err); } };
+          timer = setTimeout(() => { if (!settled) { settled = true; cleanup(); reject(new Error('Module load timeout')); } }, 6000);
+          scriptEl.textContent = `import(${JSON.stringify(moduleUrl)}).then(m => window[${JSON.stringify(cbKey)}]?.(m)).catch(e => window[${JSON.stringify(cbKey + '_err')}]?.(e));`;
+          scriptEl.onerror = (err) => { if (!settled) { settled = true; cleanup(); reject(err); } };
+          document.head.appendChild(scriptEl);
+        } catch (err) {
+          if (!settled) { settled = true; if (timer) clearTimeout(timer); reject(err); }
+        }
+      });
+    }
+
+    async function initFirebaseCloudSync() {
+      const cfg = getActiveFirebaseConfig();
+      if (!cfg || !cfg.apiKey || !cfg.projectId) {
+        updateSyncStatusBadge('local');
+        updateAuthButtonUI(null);
+        return;
+      }
+
+      try {
+        if (!fbMods.app) {
+          const [appMod, authMod, fsMod] = await Promise.all([
+            safeDynamicImport('https://www.gstatic.com/firebasejs/11.6.1/firebase-app.js'),
+            safeDynamicImport('https://www.gstatic.com/firebasejs/11.6.1/firebase-auth.js'),
+            safeDynamicImport('https://www.gstatic.com/firebasejs/11.6.1/firebase-firestore.js')
+          ]);
+          fbMods = { app: appMod, auth: authMod, fs: fsMod };
+        }
+
+        const existingApps = fbMods.app.getApps ? fbMods.app.getApps() : [];
+        fbApp = existingApps.length > 0 ? existingApps[0] : fbMods.app.initializeApp(cfg);
+        fbAuth = fbMods.auth.getAuth(fbApp);
+        fbDb = fbMods.fs.getFirestore(fbApp);
+
+        fbMods.auth.onAuthStateChanged(fbAuth, (user) => {
+          updateAuthButtonUI(user);
+          if (user) {
+            updateSyncStatusBadge('cloud');
+            attachFirestoreListeners(user.uid);
+          } else {
+            detachFirestoreListeners();
+            updateSyncStatusBadge('local');
+          }
+        });
+      } catch (err) {
+        console.warn('Firebase init failed, using localStorage fallback:', err);
+        updateSyncStatusBadge('local');
+        window.showTemporaryToast('Firebase 연결에 실패해 로컬 저장 모드로 동작합니다.');
+      }
+    }
+
+    window.handleGoogleAuthClick = async () => {
+      const cfg = getActiveFirebaseConfig();
+      if (!cfg || !fbAuth || !fbMods.auth) {
+        window.openFirebaseConfigModal();
+        window.showTemporaryToast('먼저 Firebase 설정 JSON을 입력해 주세요.');
+        return;
+      }
+      if (fbAuth.currentUser) {
+        try {
+          await fbMods.auth.signOut(fbAuth);
+          window.showTemporaryToast('로그아웃되었습니다. (로컬 저장 모드)');
+        } catch (err) {
+          window.showTemporaryToast('로그아웃 중 오류가 발생했습니다.');
+        }
+      } else {
+        try {
+          const provider = new fbMods.auth.GoogleAuthProvider();
+          await fbMods.auth.signInWithPopup(fbAuth, provider);
+          window.showTemporaryToast('Google 로그인 완료! 실시간 클라우드 동기화가 시작됩니다.');
+        } catch (err) {
+          console.warn('Google login error:', err);
+          window.showTemporaryToast('Google 로그인 창이 닫혔거나 취소되었습니다.');
+        }
+      }
+    };
+
+    // 초기 로컬 데이터 복원 및 Firebase 기동
+    (function bootStep1() {
+      try {
+        const cached = safeStorageGet(HS_LOCAL_BACKUP_KEY);
+        if (cached) {
+          const parsed = JSON.parse(cached);
+          classes.forEach(cls => {
+            const valid = sanitizeClassParts(parsed[cls.id]);
+            if (Object.keys(valid).length > 0) window.lessonData[cls.id] = valid;
+          });
+        }
+      } catch (_) {}
+      initFirebaseCloudSync();
+    })();
+
+    // =========================================================================
+    // [2단계] 테마, 클래스/주차 그리드, 편집기, 스마트 업로드, JSON 백업/복구
+    // =========================================================================
+    function getThemeStyles(clsId) {
+      switch (clsId) {
+        case 'baby':
+          return {
+            paperTheme: 'baby-theme', partHeader: 'baby-part-header', titleText: 'text-rose-700',
+            boxStyle: 'border-rose-200 bg-rose-50/10', expBoxStyle: 'bg-rose-50/40 border-rose-200',
+            p1Style: 'bg-rose-50/30 p-5 rounded-xl border-2 border-rose-100', p2Box: 'bg-rose-50/50 p-4 rounded-xl',
+            p2Ko: 'text-[13pt] text-rose-700 font-bold mb-1', p2En: 'rounded-en text-[22pt] mb-3 font-bold text-rose-700',
+            p2Line: 'h-1.5 bg-rose-200 rounded-full', numColor: 'text-rose-700', enTextColor: 'text-rose-600',
+            hintBox: 'text-rose-600 bg-white border-rose-200',
+            navBg: 'bg-rose-600', navText: 'text-rose-600', btnBg: 'bg-rose-600',
+            cardActive: 'border-rose-200 bg-rose-50/20 shadow-sm', iconActive: 'text-rose-600',
+            giuHex: '#be123c', giuLightHex: '#fff1f2', giuAccentHex: '#e11d48'
+          };
+        case 'gentleman':
+          return {
+            paperTheme: 'gentleman-theme', partHeader: 'gentleman-part-header', titleText: 'text-slate-900',
+            boxStyle: 'border-slate-300 bg-slate-50/40', expBoxStyle: 'bg-slate-50 border-slate-200',
+            p1Style: 'bg-slate-50 p-5 rounded-xl border-2 border-slate-200', p2Box: 'bg-slate-100/70 p-4 rounded-xl',
+            p2Ko: 'text-[13pt] text-slate-800 font-bold mb-1', p2En: 'rounded-en text-[22pt] mb-3 font-bold text-slate-900',
+            p2Line: 'h-1.5 bg-slate-300 rounded-full', numColor: 'text-slate-800', enTextColor: 'text-slate-800',
+            hintBox: 'text-slate-700 bg-white border-slate-300',
+            navBg: 'bg-slate-800', navText: 'text-slate-800', btnBg: 'bg-slate-800',
+            cardActive: 'border-slate-300 bg-slate-100/50 shadow-sm', iconActive: 'text-slate-800',
+            giuHex: '#1e293b', giuLightHex: '#f8fafc', giuAccentHex: '#334155'
+          };
+        case 'speaker':
+          return {
+            paperTheme: 'speaker-theme', partHeader: 'speaker-part-header', titleText: 'text-indigo-950',
+            boxStyle: 'border-indigo-200 bg-indigo-50/20', expBoxStyle: 'bg-indigo-50/40 border-indigo-200',
+            p1Style: 'bg-indigo-50/30 p-5 rounded-xl border-2 border-indigo-100', p2Box: 'bg-indigo-50/50 p-4 rounded-xl',
+            p2Ko: 'text-[13pt] text-indigo-950 font-bold mb-1', p2En: 'rounded-en text-[22pt] mb-3 font-bold text-indigo-950',
+            p2Line: 'h-1.5 bg-indigo-200 rounded-full', numColor: 'text-indigo-950', enTextColor: 'text-indigo-900',
+            hintBox: 'text-indigo-700 bg-white border-indigo-200',
+            navBg: 'bg-indigo-900', navText: 'text-indigo-900', btnBg: 'bg-indigo-900',
+            cardActive: 'border-indigo-200 bg-indigo-50/30 shadow-sm', iconActive: 'text-indigo-900',
+            giuHex: '#312e81', giuLightHex: '#eef2ff', giuAccentHex: '#4f46e5'
+          };
+        case 'boy':
+        default:
+          return {
+            paperTheme: 'boy-theme', partHeader: 'boy-part-header', titleText: 'text-blue-900',
+            boxStyle: 'border-blue-200 bg-blue-50/10', expBoxStyle: 'bg-blue-50/30 border-blue-100',
+            p1Style: 'bg-blue-50/20 p-5 rounded-xl border-2 border-slate-100', p2Box: 'bg-blue-50/40 p-4 rounded-xl',
+            p2Ko: 'text-[13pt] text-blue-900 font-bold mb-1', p2En: 'rounded-en text-[22pt] mb-3 font-bold text-blue-900',
+            p2Line: 'h-1.5 bg-blue-200 rounded-full', numColor: 'text-blue-900', enTextColor: 'text-blue-700',
+            hintBox: 'text-blue-600 bg-white/90 border-blue-100',
+            navBg: 'bg-blue-900', navText: 'text-blue-900', btnBg: 'bg-blue-900',
+            cardActive: 'border-blue-200 bg-blue-50/20 shadow-sm', iconActive: 'text-blue-900',
+            giuHex: '#1e3a8a', giuLightHex: '#eff6ff', giuAccentHex: '#2563eb'
+          };
+      }
+    }
+
+    function applyBodyClassTheme(clsId) {
+      document.body.classList.remove('hs-cls-baby', 'hs-cls-boy', 'hs-cls-gentleman', 'hs-cls-speaker');
+      if (clsId) document.body.classList.add(`hs-cls-${clsId}`);
+    }
+
+    function syncPartTitleNumber(title, newNum) {
+      if (!title) return title;
+      if (/^NO\.\s*\d+/i.test(title)) return title.replace(/^NO\.\s*\d+/i, `NO.${newNum.toString().padStart(2, '0')}`);
+      if (/^part\s*\d+\.?/i.test(title)) return title.replace(/^part\s*\d+\.?/i, `part${newNum}.`);
+      return title;
+    }
+
+    // 실시간 스냅샷 수신 시 화면 즉시 갱신 훅
+    window.onCloudDataUpdated = (clsId) => {
+      const mainView = document.getElementById('main-view');
+      if (!window.currentClass && mainView && !mainView.classList.contains('hidden')) {
+        window.renderHome();
+      } else if (window.currentClass && window.currentClass.id === clsId && mainView && !mainView.classList.contains('hidden')) {
+        window.renderClassParts(window.currentClass);
+      }
+    };
+
+    window.renderHome = () => {
+      window.currentClass = null;
+      applyBodyClassTheme('');
+      if (typeof syncUrlHash === 'function') syncUrlHash('', '', '');
+      document.getElementById('editor-view')?.classList.add('hidden');
+      document.getElementById('main-view')?.classList.remove('hidden');
+      document.getElementById('home-btn-container')?.classList.add('hidden');
+      const navIcon = document.getElementById('nav-icon-bg');
+      const navSuffix = document.getElementById('nav-brand-suffix');
+      if (navIcon) { navIcon.className = 'bg-indigo-600 p-2 rounded-xl text-white shadow-lg'; navIcon.style.backgroundColor = '#4f46e5'; }
+      if (navSuffix) { navSuffix.className = 'text-indigo-600 font-bold text-base sm:text-lg uppercase tracking-widest'; navSuffix.style.color = '#4f46e5'; }
+
+      const grid = document.getElementById('folder-grid');
+      if (!grid) return;
+      grid.innerHTML = '';
+      classes.forEach(cls => {
+        const count = Object.keys(sanitizeClassParts(window.lessonData[cls.id])).length;
+        const card = document.createElement('div');
+        card.className = 'folder-card bg-white p-8 rounded-3xl shadow-sm cursor-pointer text-center flex flex-col items-center justify-center gap-4 font-black transition-all border-2';
+        card.style.borderColor = cls.borderHex;
+        card.onclick = () => window.renderClassParts(cls);
+        card.innerHTML = `
+          <div class="${cls.color} w-20 h-20 rounded-2xl flex items-center justify-center text-white shadow-lg" style="background-color:${cls.hex};">
+            <i class="fas ${cls.icon} text-3xl"></i>
+          </div>
+          <div>
+            <h3 class="font-black text-slate-800 text-lg tracking-tight">${cls.name}</h3>
+            <p class="text-[11px] font-black mt-1.5 px-3 py-0.5 rounded-full inline-block" style="background-color:${cls.lightHex}; color:${cls.hex};">등록된 주차 ${count}개 · 양면교재</p>
+          </div>`;
+        grid.appendChild(card);
+      });
+      const pathEl = document.getElementById('current-path-display');
+      if (pathEl) pathEl.innerText = 'Home';
+    };
+
+    window.renderClassParts = (cls) => {
+      if (!cls) cls = window.currentClass;
+      if (!cls) { window.renderHome(); return; }
+      window.currentClass = cls;
+      applyBodyClassTheme(cls.id);
+      if (typeof syncUrlHash === 'function') syncUrlHash(cls.id, '', '');
+      document.getElementById('editor-view')?.classList.add('hidden');
+      document.getElementById('main-view')?.classList.remove('hidden');
+      document.getElementById('home-btn-container')?.classList.remove('hidden');
+
+      const theme = getThemeStyles(cls.id);
+      const navIcon = document.getElementById('nav-icon-bg');
+      const navSuffix = document.getElementById('nav-brand-suffix');
+      if (navIcon) { navIcon.className = `${theme.navBg} p-2 rounded-xl text-white shadow-lg`; navIcon.style.backgroundColor = theme.giuHex; }
+      if (navSuffix) { navSuffix.className = `${theme.navText} font-bold text-base sm:text-lg uppercase tracking-widest`; navSuffix.style.color = theme.giuHex; }
+
+      const grid = document.getElementById('folder-grid');
+      if (!grid) return;
+      grid.innerHTML = '';
+
+      const cleanClassData = sanitizeClassParts(window.lessonData[cls.id] || {});
+      window.lessonData[cls.id] = cleanClassData;
+      const existingParts = Object.keys(cleanClassData).map(Number).filter(n => Number.isFinite(n) && n >= 1).sort((a, b) => a - b);
+      let highestPart = 0;
+
+      const renderCard = (i, hasContent) => {
+        const lesson = hasContent ? cleanClassData[i] : null;
+        const titleText = (lesson && lesson.title) ? lesson.title : (hasContent ? '제목 없음' : '');
+        const card = document.createElement('div');
+        card.className = `folder-card bg-white p-5 rounded-2xl border flex flex-col gap-3.5 transition-all relative ${hasContent ? theme.cardActive + ' cursor-grab active:cursor-grabbing' : 'border-slate-100 hover:border-indigo-100'}`;
+        if (hasContent) { card.style.borderColor = cls.borderHex || theme.giuHex; card.style.backgroundColor = '#ffffff'; }
+        card.dataset.partNum = i;
+
+        if (hasContent) {
+          card.setAttribute('draggable', 'true');
+          card.addEventListener('dragstart', (e) => {
+            window.draggedPartNum = i;
+            card.classList.add('opacity-40', 'scale-95');
+            if (e.dataTransfer) { e.dataTransfer.effectAllowed = 'move'; e.dataTransfer.setData('text/plain', String(i)); }
+          });
+          card.addEventListener('dragend', () => {
+            card.classList.remove('opacity-40', 'scale-95');
+            window.draggedPartNum = null;
+            document.querySelectorAll('.folder-card').forEach(c => c.classList.remove('ring-2', 'ring-indigo-500', 'bg-indigo-50/40'));
+          });
+        }
+        card.addEventListener('dragover', (e) => {
+          if (!window.draggedPartNum || window.draggedPartNum === i) return;
+          e.preventDefault();
+          card.classList.add('ring-2', 'ring-indigo-500', 'bg-indigo-50/40');
+        });
+        card.addEventListener('dragleave', () => card.classList.remove('ring-2', 'ring-indigo-500', 'bg-indigo-50/40'));
+        card.addEventListener('drop', async (e) => {
+          e.preventDefault();
+          card.classList.remove('ring-2', 'ring-indigo-500', 'bg-indigo-50/40');
+          if (!window.draggedPartNum || window.draggedPartNum === i) return;
+          await window.movePartToPosition(window.draggedPartNum, i);
+        });
+
+        const iconColor = hasContent ? theme.iconActive : 'text-slate-200';
+        const dragBadge = hasContent ? `<span class="ml-auto text-[10px] text-slate-300 hover:text-slate-500" title="드래그하여 다른 주차로 이동"><i class="fas fa-grip-vertical"></i></span>` : '';
+        const hasStoryData = Boolean(lesson && ((lesson.longStory && lesson.longStory.english && lesson.longStory.english.trim()) || (lesson.p8 && lesson.p8.trim())));
+        const storyBadge = hasStoryData ? `<span class="inline-flex items-center gap-1 px-2 py-0.5 rounded-full bg-amber-100 text-amber-800 text-[9px] font-black ml-1"><i class="fas fa-book-open text-[8px]"></i>스토리</span>` : '';
+
+        let inner = `<div class="flex flex-col gap-1 font-black">
+          <div class="flex items-center gap-2">
+            <div class="${iconColor}" style="${hasContent ? `color:${theme.giuHex};` : ''}"><i class="fas fa-file-invoice text-xl"></i></div>
+            <h4 class="text-slate-500 text-xs uppercase">${cls.id === 'baby' ? 'NO.' : 'Part'} ${String(i).padStart(2, '0')}</h4>
+            ${storyBadge}${dragBadge}
+          </div>
+          <div class="text-slate-800 text-sm font-black mt-1 min-h-[2.5rem] line-clamp-2">${titleText}</div>
+        </div>`;
+
+        if (hasContent) {
+          inner += `<div class="flex gap-1.5 font-black">
+            <button type="button" onclick="window.openModal(${i}, 'giu')" class="flex-1 text-white py-2 rounded-lg text-[11px] font-black hover:opacity-90 transition-colors" style="background-color:${theme.giuHex};"><i class="fas fa-book-open text-[10px]"></i> 양면교재</button>
+            <button type="button" onclick="window.openModal(${i}, 'textbook')" class="px-2.5 py-2 rounded-lg text-[11px] font-black border hover:opacity-85 transition-colors" style="background-color:${theme.giuLightHex}; color:${theme.giuHex}; border-color:${cls.borderHex || '#cbd5e1'};">기본</button>
+            <button type="button" onclick="window.openEditor(${i})" class="px-2.5 bg-white border border-slate-200 py-2 rounded-lg text-[11px] text-slate-600 hover:bg-slate-50 transition-colors">수정</button>
+            <button type="button" onclick="window.openDeleteModal(${i})" class="px-2.5 bg-rose-50 py-2 rounded-lg text-[11px] font-black text-rose-600 border border-rose-100 hover:bg-rose-100"><i class="fas fa-trash"></i></button>
+          </div>`;
+        } else {
+          inner += `<button type="button" onclick="window.openEditor(${i})" class="w-full bg-slate-50 py-3 rounded-lg text-xs font-bold text-slate-400 italic border border-dashed hover:bg-slate-100 hover:text-slate-500 transition-colors">+ 내용 작성</button>`;
+        }
+        card.innerHTML = inner;
+        grid.appendChild(card);
+        if (i > highestPart) highestPart = i;
+      };
+
+      const limit = Math.max(20, existingParts.length > 0 ? existingParts[existingParts.length - 1] : 0);
+      for (let i = 1; i <= limit; i++) renderCard(i, !!cleanClassData[i]);
+
+      const addBtn = document.createElement('div');
+      addBtn.className = 'folder-card bg-slate-50 p-5 rounded-2xl border border-dashed border-slate-300 flex flex-col items-center justify-center gap-2 cursor-pointer hover:bg-slate-100 transition-all text-slate-400 hover:text-indigo-500 min-h-[150px]';
+      addBtn.onclick = () => window.openAddPartModal(highestPart + 1);
+      addBtn.innerHTML = `<div class="bg-white w-12 h-12 rounded-full flex items-center justify-center shadow-sm text-xl"><i class="fas fa-plus"></i></div><span class="text-sm font-bold">새 파트 추가 (위치 지정)</span>`;
+      grid.appendChild(addBtn);
+
+      const pathEl = document.getElementById('current-path-display');
+      if (pathEl) pathEl.innerText = `Home > ${cls.name}`;
+    };
+
+    // --- [편집기 열기 / 저장 / 문장 확장 정렬] ---
+    window.openEditor = (partNum) => {
+      if (!window.currentClass) return;
+      window.currentPart = partNum;
+      const clsId = window.currentClass.id;
+      const data = (window.lessonData[clsId] && window.lessonData[clsId][partNum]) || {};
+      document.getElementById('main-view')?.classList.add('hidden');
+      document.getElementById('editor-view')?.classList.remove('hidden');
+      document.getElementById('editor-title').innerText = `${window.currentClass.name} · ${clsId === 'baby' ? 'NO.' : 'Part'} ${String(partNum).padStart(2, '0')} 편집`;
+      document.getElementById('edit-title').value = data.title || (clsId === 'baby' ? `NO.${String(partNum).padStart(2, '0')}` : `part${partNum}. `);
+      document.getElementById('edit-key-exp').value = data.keyExp || '';
+      document.getElementById('edit-p1').value = data.p1 || '';
+      document.getElementById('edit-p2').value = data.p2 || '';
+      document.getElementById('edit-p3').value = data.p3 || '';
+      document.getElementById('edit-p4').value = data.p4 || '';
+      document.getElementById('edit-p5').value = data.p5 || '';
+      document.getElementById('edit-p6').value = data.p6 || '';
+      document.getElementById('edit-p7').value = data.p7 || '';
+      document.getElementById('edit-p8').value = data.p8 || '';
+      document.getElementById('edit-expansion').value = data.expansion || '';
+      window.scrollTo({ top: 0, behavior: 'smooth' });
+    };
+
+    window.saveAndPreview = async () => {
+      if (!window.currentClass || !window.currentPart) return;
+      const clsId = window.currentClass.id;
+      const pNum = window.currentPart;
+      if (!window.lessonData[clsId]) window.lessonData[clsId] = {};
+      const existing = window.lessonData[clsId][pNum] || {};
+      const newP8 = document.getElementById('edit-p8').value.trim();
+      const nextLongStory = (newP8 !== (existing.p8 || '').trim()) ? null : (existing.longStory || null);
+
+      window.lessonData[clsId][pNum] = {
+        ...existing,
+        title: document.getElementById('edit-title').value.trim(),
+        keyExp: document.getElementById('edit-key-exp').value.trim(),
+        p1: document.getElementById('edit-p1').value.trim(),
+        p2: document.getElementById('edit-p2').value.trim(),
+        p3: document.getElementById('edit-p3').value.trim(),
+        p4: document.getElementById('edit-p4').value.trim(),
+        p5: document.getElementById('edit-p5').value.trim(),
+        p6: document.getElementById('edit-p6').value.trim(),
+        p7: document.getElementById('edit-p7').value.trim(),
+        p8: newP8,
+        longStory: nextLongStory,
+        expansion: document.getElementById('edit-expansion').value.trim(),
+        savedEdits: null
+      };
+
+      await window.saveClassCloud(clsId);
+      window.renderClassParts(window.currentClass);
+      window.openModal(pNum, 'textbook');
+      window.showTemporaryToast('로컬 및 클라우드에 저장되었습니다!');
+    };
+
+    window.distributeExpansion = () => {
+      const el = document.getElementById('edit-expansion');
+      if (!el || !el.value.trim()) { window.showTemporaryToast('정렬할 문장 확장 내용을 먼저 입력해주세요.'); return; }
+      const lines = el.value.split('\n').map(l => l.trim()).filter(Boolean);
+      const normalized = [];
+      for (let i = 0; i < lines.length; i++) {
+        const line = lines[i].replace(/^\d+[\.\)]\s*/, '');
+        if (line.includes('/')) {
+          const pts = line.split('/');
+          normalized.push(`${pts[0].trim()} / ${pts.slice(1).join('/').trim()}`);
+        } else if (i + 1 < lines.length && !lines[i + 1].includes('/') && /[a-zA-Z]/.test(lines[i + 1]) && /[가-힣]/.test(line)) {
+          normalized.push(`${line} / ${lines[i + 1].replace(/^\d+[\.\)]\s*/, '').trim()}`);
+          i++;
+        } else {
+          normalized.push(line);
+        }
+      }
+      el.value = normalized.join('\n');
+      window.showTemporaryToast(`총 ${normalized.length}개 문장 확장 항목이 자동 정렬되었습니다.`);
+    };
+
+    // --- [삭제 / 위치 지정 추가 / 드래그 이동] ---
+    window.pendingDeletePart = null;
+    window.openDeleteModal = (partNum) => { window.pendingDeletePart = partNum; document.getElementById('delete-modal')?.classList.remove('hidden'); };
+    window.closeDeleteModal = () => { window.pendingDeletePart = null; document.getElementById('delete-modal')?.classList.add('hidden'); };
+    window.executeDelete = async () => {
+      if (!window.currentClass || !window.pendingDeletePart) return;
+      const clsId = window.currentClass.id;
+      delete window.lessonData[clsId][window.pendingDeletePart];
+      await window.saveClassCloud(clsId);
+      window.closeDeleteModal();
+      window.renderClassParts(window.currentClass);
+      window.showTemporaryToast('선택한 파트가 삭제되었습니다.');
+    };
+
+    window.openAddPartModal = (defaultNum) => {
+      const inp = document.getElementById('new-part-number');
+      if (inp) inp.value = defaultNum || 1;
+      document.getElementById('add-part-modal')?.classList.remove('hidden');
+    };
+    window.closeAddPartModal = () => document.getElementById('add-part-modal')?.classList.add('hidden');
+    window.confirmAddPart = async () => {
+      if (!window.currentClass) return;
+      const targetNum = parseInt(document.getElementById('new-part-number')?.value, 10);
+      if (!targetNum || targetNum < 1) { window.showTemporaryToast('올바른 주차 번호를 입력해주세요.'); return; }
+      const mode = document.querySelector('input[name="add-part-mode"]:checked')?.value || 'insert';
+      const clsId = window.currentClass.id;
+      if (!window.lessonData[clsId]) window.lessonData[clsId] = {};
+      const clsData = window.lessonData[clsId];
+      if (mode === 'insert') {
+        Object.keys(clsData).map(Number).filter(k => !isNaN(k) && k >= targetNum).sort((a, b) => b - a).forEach(k => {
+          const shifted = { ...clsData[k] };
+          shifted.title = syncPartTitleNumber(shifted.title, k + 1);
+          shifted.savedEdits = null;
+          clsData[k + 1] = shifted;
+        });
+        delete clsData[targetNum];
+        await window.saveClassCloud(clsId);
+      }
+      window.closeAddPartModal();
+      window.openEditor(targetNum);
+    };
+
+    window.movePartToPosition = async (fromPart, toPart) => {
+      if (!window.currentClass || fromPart === toPart) return;
+      const clsId = window.currentClass.id;
+      const clsData = window.lessonData[clsId] || {};
+      if (!clsData[fromPart]) return;
+      const movedItem = { ...clsData[fromPart] };
+      delete clsData[fromPart];
+      if (fromPart < toPart) {
+        for (let k = fromPart + 1; k <= toPart; k++) {
+          if (clsData[k]) { clsData[k - 1] = { ...clsData[k], title: syncPartTitleNumber(clsData[k].title, k - 1), savedEdits: null }; delete clsData[k]; }
+        }
+      } else {
+        for (let k = fromPart - 1; k >= toPart; k--) {
+          if (clsData[k]) { clsData[k + 1] = { ...clsData[k], title: syncPartTitleNumber(clsData[k].title, k + 1), savedEdits: null }; delete clsData[k]; }
+        }
+      }
+      movedItem.title = syncPartTitleNumber(movedItem.title, toPart);
+      movedItem.savedEdits = null;
+      clsData[toPart] = movedItem;
+      await window.saveClassCloud(clsId);
+      window.renderClassParts(window.currentClass);
+      window.showTemporaryToast(`Part ${fromPart} → Part ${toPart} 위치로 이동했습니다.`);
+    };
+
+    // --- [전체 내용 복사 & 스마트 업로드(대량 붙여넣기)] ---
+    window.copyAllEditorContent = () => {
+      const pNum = window.currentPart || 1;
+      const formatted = [
+        `${pNum}주차`, '[Lesson Title]', document.getElementById('edit-title')?.value.trim() || '', '',
+        '[Part 1. 핵심 쏙쏙!]', document.getElementById('edit-key-exp')?.value.trim() || '', '',
+        '[Part 2. 말하며 배우는 문법]', document.getElementById('edit-p1')?.value.trim() || '', '',
+        '[Part 3. 문장 쑥쑥!]', document.getElementById('edit-p2')?.value.trim() || '', '',
+        '[Part 4. 대화 톡톡!]', document.getElementById('edit-p3')?.value.trim() || '', '',
+        '[Part 5. 라이팅]', document.getElementById('edit-p4')?.value.trim() || '', '',
+        '[문장 확장]', document.getElementById('edit-expansion')?.value.trim() || '', '',
+        '[스토리]', document.getElementById('edit-p8')?.value.trim() || ''
+      ].join('\n');
+      const ta = document.createElement('textarea');
+      ta.value = formatted; ta.style.position = 'fixed'; ta.style.opacity = '0';
+      document.body.appendChild(ta); ta.select();
+      try { document.execCommand('copy'); window.showTemporaryToast('현재 주차 전체 내용이 복사되었습니다.'); }
+      catch (_) { window.showTemporaryToast('복사에 실패했습니다.'); }
+      finally { document.body.removeChild(ta); }
+    };
+
+    window.openSmartUpload = () => {
+      const area = document.getElementById('smart-paste-area');
+      if (area) area.value = '';
+      document.getElementById('smart-upload-modal')?.classList.remove('hidden');
+    };
+    window.closeSmartUpload = () => document.getElementById('smart-upload-modal')?.classList.add('hidden');
+
+    function parseSingleWeekSmartBlock(blockText) {
+      const result = {};
+      let currentSection = null;
+      const buckets = { title: [], keyExp: [], p1: [], p2: [], p3: [], p4: [], p5: [], p6: [], p7: [], p8: [], expansion: [] };
+      (blockText || '').split('\n').forEach(rawLine => {
+        const line = rawLine.trim();
+        if (!line) return;
+        if (/^\[?\s*Lesson\s*Title\s*\]?$/i.test(line)) { currentSection = 'title'; return; }
+        if (/^\[?\s*Part\s*1(?:\b|[\.\s]).*\]?$/i.test(line)) { currentSection = 'keyExp'; return; }
+        if (/^\[?\s*Part\s*2(?:\b|[\.\s]).*\]?$/i.test(line)) { currentSection = 'p1'; return; }
+        if (/^\[?\s*Part\s*3(?:\b|[\.\s]).*\]?$/i.test(line)) { currentSection = 'p2'; return; }
+        if (/^\[?\s*Part\s*4(?:\b|[\.\s]).*\]?$/i.test(line)) { currentSection = 'p3'; return; }
+        if (/^\[?\s*Part\s*5(?:\b|[\.\s]).*\]?$/i.test(line)) { currentSection = 'p4'; return; }
+        if (/^\[?\s*Part\s*6(?:\b|[\.\s]).*\]?$/i.test(line)) { currentSection = 'p5'; return; }
+        if (/^\[?\s*Part\s*7(?:\b|[\.\s]).*\]?$/i.test(line)) { currentSection = 'p7'; return; }
+        if (/^\[?\s*Part\s*9(?:\b|[\.\s]).*\]?$/i.test(line)) { currentSection = 'p6'; return; }
+        if (/^\[?\s*(문장\s*확장|Expansion)\s*\]?$/i.test(line)) { currentSection = 'expansion'; return; }
+        if (/^\[?\s*(스토리|Story|Part\s*8(?:\b|[\.\s]).*)\s*\]?$/i.test(line)) { currentSection = 'p8'; return; }
+        if (currentSection && buckets[currentSection]) buckets[currentSection].push(line);
+      });
+      Object.keys(buckets).forEach(k => { if (buckets[k].length > 0) result[k] = buckets[k].join('\n').trim(); });
+      return result;
+    }
+
+    window.processSmartPaste = async () => {
+      const rawText = document.getElementById('smart-paste-area')?.value || '';
+      if (!rawText.trim()) { window.showTemporaryToast('붙여넣을 텍스트를 먼저 입력해주세요.'); return; }
+      const weekHeaderRegex = /^(?:(\d+)\s*주차|Week\s*(\d+)|NO\.?\s*(\d+))\s*$/im;
+      const weekBlocks = [];
+      let curBlock = null;
+      rawText.split('\n').forEach(line => {
+        const m = line.trim().match(weekHeaderRegex);
+        if (m) {
+          const num = parseInt(m[1] || m[2] || m[3], 10);
+          if (!isNaN(num) && num >= 1) { curBlock = { weekNum: num, lines: [] }; weekBlocks.push(curBlock); return; }
+        }
+        if (curBlock) curBlock.lines.push(line);
+      });
+
+      const editorVisible = !document.getElementById('editor-view')?.classList.contains('hidden');
+      if (weekBlocks.length > 1 || (!editorVisible && weekBlocks.length === 1)) {
+        if (!window.currentClass) { window.showTemporaryToast('클래스를 먼저 선택해주세요.'); return; }
+        const clsId = window.currentClass.id;
+        if (!window.lessonData[clsId]) window.lessonData[clsId] = {};
+        let count = 0;
+        weekBlocks.forEach(wb => {
+          const parsed = parseSingleWeekSmartBlock(wb.lines.join('\n'));
+          if (Object.keys(parsed).length === 0) return;
+          const existing = window.lessonData[clsId][wb.weekNum] || {};
+          window.lessonData[clsId][wb.weekNum] = { ...existing, ...parsed, longStory: parsed.p8 ? null : (existing.longStory || null), savedEdits: null };
+          count++;
+        });
+        await window.saveClassCloud(clsId);
+        window.closeSmartUpload();
+        window.renderClassParts(window.currentClass);
+        window.showTemporaryToast(`총 ${count}개 주차가 자동 분류되어 클라우드에 저장되었습니다.`);
+        return;
+      }
+
+      const singleSource = weekBlocks.length === 1 ? weekBlocks[0].lines.join('\n') : rawText;
+      const parsed = parseSingleWeekSmartBlock(singleSource);
+      if (Object.keys(parsed).length === 0) {
+        window.showTemporaryToast('인식 가능한 섹션 태그([Lesson Title], [Part 1~5], [문장 확장], [스토리])를 찾지 못했습니다.');
+        return;
+      }
+      if (editorVisible) {
+        const map = { title: 'edit-title', keyExp: 'edit-key-exp', p1: 'edit-p1', p2: 'edit-p2', p3: 'edit-p3', p4: 'edit-p4', p5: 'edit-p5', p6: 'edit-p6', p7: 'edit-p7', p8: 'edit-p8', expansion: 'edit-expansion' };
+        Object.keys(map).forEach(k => { if (parsed[k] !== undefined && document.getElementById(map[k])) document.getElementById(map[k]).value = parsed[k]; });
+        window.closeSmartUpload();
+        window.showTemporaryToast('각 파트 입력란에 자동 분류되었습니다. [클라우드 저장] 버튼을 눌러 반영하세요.');
+      } else if (window.currentClass) {
+        const clsId = window.currentClass.id;
+        if (!window.lessonData[clsId]) window.lessonData[clsId] = {};
+        const nextNum = Object.keys(window.lessonData[clsId]).map(Number).filter(n => !isNaN(n)).reduce((m, n) => Math.max(m, n), 0) + 1;
+        window.lessonData[clsId][nextNum] = { title: parsed.title || `part${nextNum}.`, keyExp: parsed.keyExp || '', p1: parsed.p1 || '', p2: parsed.p2 || '', p3: parsed.p3 || '', p4: parsed.p4 || '', p5: parsed.p5 || '', p6: parsed.p6 || '', p7: parsed.p7 || '', p8: parsed.p8 || '', expansion: parsed.expansion || '', longStory: null, savedEdits: null };
+        await window.saveClassCloud(clsId);
+        window.closeSmartUpload();
+        window.renderClassParts(window.currentClass);
+        window.showTemporaryToast(`Part ${nextNum}에 새 주차로 자동 분류되어 저장되었습니다.`);
+      }
+    };
+
+    // --- [JSON 백업 / 복구 (saveClassCloud 연동)] ---
+    window.openBackupModal = () => document.getElementById('backup-modal')?.classList.remove('hidden');
+    window.closeBackupModal = () => document.getElementById('backup-modal')?.classList.add('hidden');
+    window.executeBackup = () => {
+      const selected = Array.from(document.querySelectorAll('#backup-options input[type="checkbox"]:checked')).map(cb => cb.value);
+      if (selected.length === 0) { window.showTemporaryToast('백업할 클래스를 하나 이상 선택해주세요.'); return; }
+      const backupObj = {};
+      selected.forEach(clsId => {
+        const clsData = window.lessonData[clsId] || {};
+        const serializedParts = {};
+        Object.keys(clsData).forEach(partKey => {
+          const p = clsData[partKey] || {};
+          serializedParts[partKey] = { ...p, p5: p.p5 || '', p6: p.p6 || '', p7: p.p7 || '', p8: p.p8 || '', longStory: p.longStory ? JSON.parse(JSON.stringify(p.longStory)) : null, savedEdits: p.savedEdits ? { ...p.savedEdits } : null };
+        });
+        backupObj[clsId] = serializedParts;
+      });
+      const dataStr = 'data:text/json;charset=utf-8,' + encodeURIComponent(JSON.stringify(backupObj, null, 2));
+      const dlAnchor = document.createElement('a');
+      dlAnchor.setAttribute('href', dataStr);
+      dlAnchor.setAttribute('download', `HowSpeak_Backup_GIU_${new Date().toISOString().slice(0, 10)}.json`);
+      document.body.appendChild(dlAnchor); dlAnchor.click(); dlAnchor.remove();
+      window.closeBackupModal();
+      window.showTemporaryToast('백업 파일이 다운로드되었습니다.');
+    };
+
+    window.pendingRestoreData = null;
+    window.uploadBackup = (event) => {
+      const file = event.target.files[0];
+      if (!file) return;
+      const reader = new FileReader();
+      reader.onload = (e) => {
+        try {
+          const parsed = JSON.parse(e.target.result);
+          window.pendingRestoreData = parsed;
+          document.getElementById('restore-options').innerHTML = Object.keys(parsed).map(clsId => {
+            const clsInfo = classes.find(c => c.id === clsId);
+            return `<label class="flex items-center gap-3 p-3 border rounded-xl cursor-pointer hover:bg-slate-50"><input type="checkbox" value="${clsId}" checked class="w-5 h-5 text-emerald-600"><span class="text-slate-800">${clsInfo ? clsInfo.name : clsId.toUpperCase()}</span></label>`;
+          }).join('');
+          document.getElementById('restore-modal')?.classList.remove('hidden');
+        } catch (_) {
+          window.showTemporaryToast('올바른 JSON 백업 파일이 아닙니다.');
+        } finally {
+          event.target.value = '';
+        }
+      };
+      reader.readAsText(file);
+    };
+    window.closeRestoreModal = () => { document.getElementById('restore-modal')?.classList.add('hidden'); window.pendingRestoreData = null; };
+    window.executeRestore = async () => {
+      if (!window.pendingRestoreData) return;
+      const selectedClasses = Array.from(document.querySelectorAll('#restore-options input[type="checkbox"]:checked')).map(cb => cb.value);
+      if (selectedClasses.length === 0) { window.showTemporaryToast('복구할 클래스를 하나 이상 선택해주세요.'); return; }
+      for (const clsId of selectedClasses) {
+        if (window.pendingRestoreData[clsId]) {
+          window.lessonData[clsId] = sanitizeClassParts(window.pendingRestoreData[clsId]);
+          await window.saveClassCloud(clsId);
+        }
+      }
+      window.closeRestoreModal();
+      if (window.currentClass) window.renderClassParts(window.currentClass);
+      else window.renderHome();
+      window.showTemporaryToast(`선택한 ${selectedClasses.length}개 클래스 복구 및 클라우드 동기화가 완료되었습니다.`);
+    };
+
+    // =========================================================================
+    // [3단계] 문장 파싱 유틸 & A4 렌더러 (기본 교재, 쓰기 연습, 문장 확장, 퀴즈)
+    // =========================================================================
+    function getSentenceSets(text) {
+      if (!text) return [];
+      const lines = text.split('\n').map(l => l.trim()).filter(l => l !== '');
+      const sets = [];
+      let currentSet = null;
+      lines.forEach(line => {
+        const hasEnglish = /[a-zA-Z]/.test(line);
+        const hasKorean = /[ㄱ-ㅎ|ㅏ-ㅣ|가-힣]/.test(line);
+        if (line.startsWith('A:') || line.startsWith('B:')) return;
+        if (hasKorean && !hasEnglish) {
+          if (currentSet) sets.push(currentSet);
+          currentSet = { ko: line, en: [] };
+        } else {
+          if (currentSet) currentSet.en.push(line);
+          else sets.push({ ko: '', en: [line] });
+        }
+      });
+      if (currentSet) sets.push(currentSet);
+      return sets;
+    }
+
+    function deterministicShuffle(array, seedStr) {
+      let hash = 0;
+      for (let i = 0; i < seedStr.length; i++) {
+        hash = ((hash << 5) - hash) + seedStr.charCodeAt(i);
+        hash |= 0;
+      }
+      let seed = Math.abs(hash) || 123456789;
+      const nextRand = () => {
+        seed = (seed * 1664525 + 1013904223) % 4294967296;
+        return seed / 4294967296;
+      };
+      const arr = [...array];
+      for (let i = arr.length - 1; i > 0; i--) {
+        const j = Math.floor(nextRand() * (i + 1));
+        [arr[i], arr[j]] = [arr[j], arr[i]];
+      }
+      if (arr.length > 1 && arr.join(' ') === array.join(' ')) {
+        [arr[0], arr[1]] = [arr[1], arr[0]];
+      }
+      return arr;
+    }
+
+    async function loadAndTranslateSentences() {
+      if (!window.currentClass || !window.currentPart) return false;
+      const clsId = window.currentClass.id;
+      const data = window.lessonData[clsId]?.[window.currentPart];
+      if (!data) return false;
+      const sourceText = data.p2 || '';
+      if (!sourceText.trim()) {
+        window.sentences = [];
+        return false;
+      }
+      window.sentences = getSentenceSets(sourceText);
+      return window.sentences.length > 0;
+    }
+
+    window.openModal = (part, initialMode = 'textbook') => {
+      if (!window.currentClass) return;
+      window.currentPart = part;
+      const theme = getThemeStyles(window.currentClass.id);
+      const badge = document.getElementById('modal-badge');
+      if (badge) {
+        badge.innerText = `${window.currentClass.name} · ${window.currentClass.id === 'baby' ? 'NO.' : 'Part'} ${String(part).padStart(2, '0')}`;
+        badge.style.backgroundColor = theme.giuHex;
+      }
+      document.getElementById('view-modal')?.classList.remove('hidden');
+      document.body.style.overflow = 'hidden';
+      window.switchMode(initialMode || 'textbook');
+    };
+
+    window.closeModal = () => {
+      document.getElementById('view-modal')?.classList.add('hidden');
+      document.body.style.overflow = 'auto';
+      if (window.currentClass && typeof syncUrlHash === 'function') syncUrlHash(window.currentClass.id, '', '');
+    };
+
+    window.isInlineEditMode = false;
+    window.toggleInlineEdit = () => {
+      if (!window.currentClass) return;
+      window.isInlineEditMode = !window.isInlineEditMode;
+      const btn = document.getElementById('inline-edit-btn');
+      const elements = document.querySelectorAll('.editable-element');
+      if (window.isInlineEditMode) {
+        if (btn) {
+          btn.className = 'bg-amber-500 text-white px-5 py-2.5 rounded-xl text-sm font-black hover:bg-amber-600 transition-all flex items-center gap-2 shadow-md';
+          btn.innerHTML = '<i class="fas fa-check"></i> 편집 완료 (저장)';
+        }
+        elements.forEach(el => el.setAttribute('contenteditable', 'true'));
+        window.showTemporaryToast('화면 편집 모드 ON: 수정 후 [편집 완료]를 누르면 클라우드에 저장됩니다.');
+      } else {
+        if (btn) {
+          btn.className = 'bg-amber-100 text-amber-700 px-5 py-2.5 rounded-xl text-sm font-black hover:bg-amber-200 transition-all flex items-center gap-2 shadow-sm';
+          btn.innerHTML = '<i class="fas fa-pen-to-square"></i> 화면 직접 편집';
+        }
+        elements.forEach(el => {
+          if (!el.classList.contains('handwriting-en')) el.removeAttribute('contenteditable');
+        });
+        const clsId = window.currentClass.id;
+        const pNum = window.currentPart;
+        const activeMode = window.activeMode;
+        const containerId = activeMode === 'textbook' ? 'pages-container' : `${activeMode}-container`;
+        const container = document.getElementById(containerId);
+        if (container && window.lessonData[clsId] && window.lessonData[clsId][pNum]) {
+          if (!window.lessonData[clsId][pNum].savedEdits) window.lessonData[clsId][pNum].savedEdits = {};
+          window.lessonData[clsId][pNum].savedEdits[activeMode] = container.innerHTML;
+          window.saveClassCloud(clsId);
+          window.showTemporaryToast('수정한 화면이 로컬 및 클라우드에 저장되었습니다.');
+        }
+      }
+    };
+
+    window.toggleBoyTableLayout = (safeKey) => {
+      if (!window.currentClass || !window.currentPart) return;
+      const clsId = window.currentClass.id;
+      const pNum = window.currentPart;
+      const data = window.lessonData[clsId]?.[pNum];
+      if (!data) return;
+      if (!data.layoutOverrides) data.layoutOverrides = {};
+      data.layoutOverrides[safeKey] = data.layoutOverrides[safeKey] === 'half' ? 'full' : 'half';
+      if (data.savedEdits) {
+        if (window.activeMode === 'homework') delete data.savedEdits.homework;
+        if (window.activeMode === 'textbook') delete data.savedEdits.textbook;
+      }
+      if (window.activeMode === 'homework') renderHomework();
+      else if (window.activeMode === 'textbook') renderTextbook();
+      window.saveClassCloud(clsId).catch(e => console.error('Save error:', e));
+    };
+
+    window.switchMode = async (mode) => {
+      if (!window.currentClass) { window.closeModal(); return; }
+      window.activeMode = mode;
+      if (typeof syncUrlHash === 'function') syncUrlHash(window.currentClass.id, window.currentPart || '', mode);
+      const theme = getThemeStyles(window.currentClass.id);
+      window.isInlineEditMode = false;
+      const inlineEditBtn = document.getElementById('inline-edit-btn');
+      if (inlineEditBtn) {
+        inlineEditBtn.className = 'bg-amber-100 text-amber-700 px-5 py-2.5 rounded-xl text-sm font-black hover:bg-amber-200 transition-all flex items-center gap-2 shadow-sm';
+        inlineEditBtn.innerHTML = '<i class="fas fa-pen-to-square"></i> 화면 직접 편집';
+      }
+
+      ['pages-container', 'giu-container', 'homework-container', 'expansion-container', 'quiz-container'].forEach(id => {
+        document.getElementById(id)?.classList.add('hidden');
+      });
+      ['textbook', 'giu', 'homework', 'expansion', 'quiz'].forEach(m => {
+        const btn = document.getElementById(`tab-${m}`);
+        if (!btn) return;
+        if (m === mode) {
+          let activeColor = theme.navText;
+          if (m === 'giu') activeColor = 'text-indigo-700';
+          if (m === 'expansion') activeColor = 'text-fuchsia-600';
+          if (m === 'quiz') activeColor = 'text-amber-600';
+          btn.className = `px-4 py-2 rounded-lg text-sm font-black transition-all bg-white shadow-sm flex items-center gap-1.5 ${activeColor}`;
+        } else {
+          btn.className = 'px-4 py-2 rounded-lg text-sm transition-all text-slate-500 hover:text-indigo-600 font-black flex items-center gap-1.5';
+        }
+      });
+
+      if (mode === 'giu') {
+        document.getElementById('giu-container')?.classList.remove('hidden');
+        await loadAndTranslateSentences();
+        renderGIU();
+      } else if (mode === 'homework') {
+        document.getElementById('homework-container')?.classList.remove('hidden');
+        await loadAndTranslateSentences();
+        renderHomework();
+      } else if (mode === 'expansion') {
+        document.getElementById('expansion-container')?.classList.remove('hidden');
+        renderExpansion();
+      } else if (mode === 'quiz') {
+        document.getElementById('quiz-container')?.classList.remove('hidden');
+        await loadAndTranslateSentences();
+        renderQuiz();
+      } else {
+        document.getElementById('pages-container')?.classList.remove('hidden');
+        renderTextbook();
+      }
+      const scrollArea = document.getElementById('modal-scroll-area');
+      if (scrollArea) scrollArea.scrollTop = 0;
+    };
+
+    // 1) 기본 교재 A4 렌더러
+    function renderTextbook() {
+      if (!window.currentClass || !window.currentPart) return;
+      const clsId = window.currentClass.id;
+      const pNum = window.currentPart;
+      const data = window.lessonData[clsId]?.[pNum];
+      const container = document.getElementById('pages-container');
+      if (!data || !container) return;
+      if (data.savedEdits && data.savedEdits.textbook) { container.innerHTML = data.savedEdits.textbook; return; }
+      container.innerHTML = '';
+      const theme = getThemeStyles(clsId);
+      const dateStr = new Date().toLocaleDateString('ko-KR');
+
+      const makePageShell = (pageNum, innerHtml) => `
+        <div class="paper-container ${theme.paperTheme} shadow-2xl mb-8">
+          <div class="paper-content h-full font-black">
+            <div class="flex justify-between items-start mb-3 border-b-2 border-slate-900 pb-1 flex-none font-black">
+              <div>
+                <h1 class="text-3xl font-black text-slate-900 tracking-tighter uppercase leading-none ${theme.titleText}">HowSpeak</h1>
+                <p class="text-[11px] font-black text-slate-400 uppercase tracking-widest mt-1">${window.currentClass.name} Lesson Report</p>
+              </div>
+              <div class="text-right font-sans font-black"><p class="text-[10px] font-bold text-slate-400 border-b border-slate-100 pb-1">Date: ${dateStr}</p></div>
+            </div>
+            <div class="flex-1 overflow-hidden font-black">${innerHtml}</div>
+            <div class="mt-auto pt-1 text-center text-[9px] text-slate-300 font-bold uppercase tracking-[0.2rem] border-t border-slate-50">HowSpeak Academy - Page ${pageNum}</div>
+          </div>
+        </div>`;
+
+      let currentUnits = 0, currentHTML = '', totalPages = 0;
+      const MAX_UNITS = 38;
+      const pushPage = () => {
+        if (currentHTML.trim() !== '') {
+          totalPages++;
+          container.innerHTML += makePageShell(totalPages, currentHTML);
+          currentHTML = '';
+          currentUnits = 0;
+        }
+      };
+
+      if (data.title) {
+        currentHTML += `<h2 class="editable-element bg-slate-900 text-white inline-block px-4 py-1 rounded text-xs font-black uppercase mb-3 min-h-[1.5rem]">${data.title}</h2>`;
+        currentUnits += 2.2;
+      }
+
+      const keyLines = (data.keyExp || '').split('\n').map(l => l.trim()).filter(Boolean);
+      if (keyLines.length > 0) {
+        currentHTML += `<div class="${theme.p1Style} flex flex-col gap-0.5 font-black text-[11pt] mb-4">
+          <h4 class="editable-element ${theme.partHeader} min-h-[1.5rem]">Part 1. 핵심 쏙쏙!</h4>
+          ${keyLines.map(line => `<p class="editable-element min-h-[1.5rem] rounded-en">${line}</p>`).join('')}
+        </div>`;
+        currentUnits += 3.5 + keyLines.length * 1.4;
+      }
+
+      const p1Sets = getSentenceSets(data.p1 || '');
+      if (p1Sets.length > 0) {
+        if (currentUnits + 5 > MAX_UNITS) pushPage();
+        currentHTML += `<div class="editable-element min-h-[1.5rem] ${theme.partHeader}">Part 2. 말하며 배우는 문법</div>`;
+        currentUnits += 2.5;
+        p1Sets.forEach(s => {
+          const cost = 4.2 + (s.en.length - 1) * 1.8;
+          if (currentUnits + cost > MAX_UNITS) pushPage();
+          currentHTML += `<div class="mb-4 ${theme.p2Box}">
+            ${s.ko ? `<p class="editable-element min-h-[1.5rem] ${theme.p2Ko}">${s.ko}</p>` : ''}
+            ${s.en.map(e => `<p class="editable-element min-h-[1.5rem] font-black text-slate-800 leading-tight ${theme.p2En}">${e}</p>`).join('')}
+            <div class="${theme.p2Line}"></div>
+          </div>`;
+          currentUnits += cost;
+        });
+      }
+
+      const p2Sets = getSentenceSets(data.p2 || '');
+      if (p2Sets.length > 0) {
+        if (currentUnits + 6 > MAX_UNITS) pushPage();
+        currentHTML += `<div class="editable-element min-h-[1.5rem] ${theme.partHeader}">Part 3. 문장 쑥쑥!</div><div class="w-full flex flex-col gap-3 mt-2">`;
+        currentUnits += 2.8;
+        const rows = []; let curRow = [], curCols = 0;
+        p2Sets.forEach((set, idx) => {
+          const koClean = (set.ko || '').replace(/^\d+[\.\)]\s*/, '');
+          const enClean = (set.en[0] || '').trim();
+          const safeKey = koClean.replace(/[^가-힣a-zA-Z0-9]/g, '').substring(0, 20) || `p2_idx_${idx}`;
+          const isLong = (data.layoutOverrides?.[safeKey]) === 'half' ? false : true;
+          const cols = isLong ? 2 : 1;
+          if (curCols + cols > 2) { rows.push(curRow); curRow = []; curCols = 0; }
+          curRow.push({ koClean, enClean, safeKey, idx, isLong });
+          curCols += cols;
+        });
+        if (curRow.length > 0) rows.push(curRow);
+        rows.forEach(row => {
+          if (currentUnits + 3.2 > MAX_UNITS) {
+            currentHTML += `</div>`; pushPage();
+            currentHTML += `<div class="editable-element min-h-[1.5rem] ${theme.partHeader}">Part 3. 문장 쑥쑥! (계속)</div><div class="w-full flex flex-col gap-3 mt-2">`;
+            currentUnits += 2.8;
+          }
+          currentHTML += `<div class="grid grid-cols-2 gap-3 w-full">`;
+          row.forEach(item => {
+            currentHTML += `<div class="${item.isLong ? 'col-span-2' : 'col-span-1'} border-2 ${theme.boxStyle} rounded-xl p-3 relative group break-inside-avoid shadow-sm">
+              <button type="button" onclick="window.toggleBoyTableLayout('${item.safeKey}')" class="absolute top-1 right-1 bg-white/90 text-indigo-500 border border-indigo-200 rounded p-1 text-[10px] opacity-0 group-hover:opacity-100 transition-opacity z-10 shadow-sm"><i class="fas fa-arrows-left-right"></i></button>
+              <div class="flex flex-row w-full gap-4 items-center">
+                <div class="w-[45%] border-r border-slate-200/60 pr-4"><div class="editable-element ${theme.numColor} font-bold text-[11pt] leading-snug break-keep">${item.idx + 1}. ${item.koClean}</div></div>
+                <div class="w-[55%] pl-2"><div class="editable-element ${theme.enTextColor} font-black rounded-en text-[13pt] break-keep leading-snug">${item.enClean}</div></div>
+              </div>
+            </div>`;
+          });
+          currentHTML += `</div>`;
+          currentUnits += 3.2;
+        });
+        currentHTML += `</div>`;
+      }
+
+      const dialPairs = []; let curDial = null;
+      (data.p3 || '').split('\n').map(l => l.trim()).filter(Boolean).forEach(line => {
+        if (/^A\s*[:\.]/i.test(line)) {
+          const pts = line.replace(/^A\s*[:\.]\s*/i, '').trim().split('/');
+          curDial = { A: { first: pts[0].trim(), second: pts.slice(1).join('/').trim() }, B: null };
+          dialPairs.push(curDial);
+        } else if (/^B\s*[:\.]/i.test(line)) {
+          const pts = line.replace(/^B\s*[:\.]\s*/i, '').trim().split('/');
+          const bObj = { first: pts[0].trim(), second: pts.slice(1).join('/').trim() };
+          if (curDial && !curDial.B) curDial.B = bObj;
+          else { curDial = { A: null, B: bObj }; dialPairs.push(curDial); }
+        }
+      });
+      if (dialPairs.length > 0) {
+        if (currentUnits + 6 > MAX_UNITS) pushPage();
+        currentHTML += `<div class="editable-element min-h-[1.5rem] ${theme.partHeader}">Part 4. 대화 톡톡!</div>`;
+        currentUnits += 2.6;
+        dialPairs.forEach(pair => {
+          if (currentUnits + 2.6 > MAX_UNITS) { pushPage(); currentHTML += `<div class="editable-element min-h-[1.5rem] ${theme.partHeader}">Part 4. 대화 톡톡! (계속)</div>`; currentUnits += 2.6; }
+          const renderCell = (sp, obj) => {
+            if (!obj) return `<div></div>`;
+            const isA = sp === 'A';
+            return `<div class="flex items-start gap-1.5 break-inside-avoid w-full">
+              <div class="${isA ? 'bg-indigo-100 text-indigo-700' : 'bg-emerald-100 text-emerald-700'} w-6 h-6 rounded-full flex items-center justify-center font-black text-[10px] flex-none mt-1">${sp}</div>
+              <div class="editable-element p-2 rounded-lg border ${isA ? 'bg-indigo-50 border-indigo-200 text-indigo-900' : 'bg-emerald-50 border-emerald-200 text-emerald-900'} text-[10.5pt] font-black shadow-sm leading-snug flex-1 rounded-en">
+                <div class="text-slate-800">${obj.first}</div>
+                ${obj.second ? `<div class="text-xs opacity-75 mt-0.5">${obj.second}</div>` : ''}
+              </div>
+            </div>`;
+          };
+          currentHTML += `<div class="grid grid-cols-2 gap-2 w-full mb-1.5">${renderCell('A', pair.A)}${renderCell('B', pair.B)}</div>`;
+          currentUnits += 2.6;
+        });
+      }
+
+      let p4Sets = getSentenceSets(data.p4 || '');
+      if (p4Sets.length === 0 && p2Sets.length > 0) p4Sets = deterministicShuffle(p2Sets, (data.title || '') + '_p5_auto').slice(0, 6);
+      if (p4Sets.length > 0) {
+        if (currentUnits + 8 > MAX_UNITS) pushPage();
+        currentHTML += `<div class="editable-element min-h-[1.5rem] ${theme.partHeader}">Part 5. 라이팅</div><div class="w-full flex flex-col gap-3 mt-2">`;
+        currentUnits += 2.6;
+        p4Sets.forEach((set, idx) => {
+          const koClean = (set.ko || '').replace(/^\d+[\.\)]\s*/, '');
+          const enClean = (set.en[0] || '').trim();
+          const safeKey = koClean.replace(/[^가-힣a-zA-Z0-9]/g, '').substring(0, 20) || `p4_idx_${idx}`;
+          const words = enClean.replace(/[.,!?]/g, '').trim().split(/\s+/).filter(Boolean);
+          const scrambled = words.length > 0 ? `[ ${deterministicShuffle(words, koClean + enClean).join(' / ')} ]` : '';
+          if (currentUnits + 5.4 > MAX_UNITS) {
+            currentHTML += `</div>`; pushPage();
+            currentHTML += `<div class="editable-element min-h-[1.5rem] ${theme.partHeader}">Part 5. 라이팅 (계속)</div><div class="w-full flex flex-col gap-3 mt-2">`;
+            currentUnits += 2.6;
+          }
+          currentHTML += `<div class="border-2 ${theme.boxStyle} rounded-xl p-3 relative group break-inside-avoid shadow-sm">
+            <button type="button" onclick="window.toggleBoyTableLayout('${safeKey}')" class="absolute top-1 right-1 bg-white/90 text-indigo-500 border border-indigo-200 rounded p-1 text-[10px] opacity-0 group-hover:opacity-100 transition-opacity z-10"><i class="fas fa-arrows-left-right"></i></button>
+            <div class="editable-element text-slate-700 font-bold text-[11pt] leading-snug break-keep mb-2">${idx + 1}. ${koClean} ${scrambled ? `<span class="inline-block text-[9pt] font-normal ${theme.hintBox} px-1.5 py-0.5 rounded-md border ml-1">${scrambled}</span>` : ''}</div>
+            <div class="relative h-[40px] w-full opacity-50">
+              <div class="absolute inset-0 flex flex-col pointer-events-none z-0">
+                <div class="h-[10px] border-b border-slate-400"></div><div class="h-[10px] border-b border-dashed border-slate-400"></div><div class="h-[10px] border-b-[1.5px] border-rose-400"></div><div class="h-[10px] border-b border-slate-400"></div>
+              </div>
+              <div contenteditable="true" class="absolute inset-0 z-10 handwriting-en ${theme.enTextColor} outline-none pl-3" style="font-size:21pt; line-height:42px; background:transparent;" spellcheck="false"></div>
+            </div>
+          </div>`;
+          currentUnits += 5.4;
+        });
+        currentHTML += `</div>`;
+      }
+
+      if (totalPages === 0 && currentHTML.trim() === '') {
+        currentHTML = `<div class="py-16 text-center text-slate-400 font-black">아직 입력된 교재 내용이 없습니다.<br>목록에서 [수정]을 눌러 내용을 입력해 주세요.</div>`;
+      }
+      pushPage();
+    }
+
+    // 2) 쓰기 연습(Homework) A4 렌더러
+    function renderHomework() {
+      if (!window.currentClass || !window.currentPart) return;
+      const container = document.getElementById('homework-container');
+      const data = window.lessonData[window.currentClass.id]?.[window.currentPart] || {};
+      if (!container) return;
+      if (data.savedEdits && data.savedEdits.homework) { container.innerHTML = data.savedEdits.homework; return; }
+      container.innerHTML = '';
+      if (!window.sentences || window.sentences.length === 0) {
+        container.innerHTML = `<div class="paper-container shadow-2xl p-10 text-center text-slate-400 font-black">Part 3(문장 쑥쑥!)에 입력된 문장이 없습니다.</div>`;
+        return;
+      }
+      const theme = getThemeStyles(window.currentClass.id);
+      const makePageShell = (num, html) => `
+        <div class="paper-container ${theme.paperTheme} shadow-2xl mb-8">
+          <div class="paper-content h-full font-black">
+            <div class="flex justify-between items-end mb-3 border-b-2 border-slate-900 pb-2 flex-none">
+              <div><h1 class="text-3xl font-black tracking-tighter uppercase leading-none ${theme.titleText}">HowSpeak</h1><p class="text-[11px] font-black text-slate-400 uppercase tracking-widest mt-1">Writing Practice - ${window.currentClass.name}</p></div>
+              <div class="flex gap-4 text-[11px] text-slate-500"><div class="border-b border-slate-300 pb-0.5 min-w-[110px]">Date:</div><div class="border-b border-slate-300 pb-0.5 min-w-[110px]">Name:</div></div>
+            </div>
+            <div class="flex-1 overflow-hidden mt-2">${html}</div>
+            <div class="mt-auto pt-1 text-center text-[9px] text-slate-300 font-bold uppercase tracking-[0.2rem] border-t border-slate-50">HowSpeak Academy - Page ${num}</div>
+          </div>
+        </div>`;
+
+      let currentUnits = 0, currentHTML = '', totalPages = 0;
+      const MAX_UNITS = 39;
+      const pushPage = () => { if (currentHTML.trim() !== '') { totalPages++; container.innerHTML += makePageShell(totalPages, currentHTML); currentHTML = ''; currentUnits = 0; } };
+
+      const rows = []; let currentRow = [], currentCols = 0;
+      window.sentences.forEach((set, index) => {
+        const enText = set.en[0] || '';
+        const koText = (set.ko || '').replace(/^\d+[\.\)]\s*/, '');
+        const safeKey = koText.replace(/[^가-힣a-zA-Z0-9]/g, '').substring(0, 20) || `hw_idx_${index}`;
+        const isLong = data.layoutOverrides?.[safeKey] === 'half' ? false : true;
+        const cols = isLong ? 2 : 1;
+        if (currentCols + cols > 2) { rows.push(currentRow); currentRow = []; currentCols = 0; }
+        currentRow.push({ koText, enText, safeKey, index, isLong });
+        currentCols += cols;
+      });
+      if (currentRow.length > 0) rows.push(currentRow);
+
+      currentHTML += `<div class="w-full flex flex-col gap-3">`;
+      rows.forEach(row => {
+        if (currentUnits + 6.5 > MAX_UNITS - 3.5) { currentHTML += `</div>`; pushPage(); currentHTML += `<div class="w-full flex flex-col gap-3">`; }
+        currentHTML += `<div class="grid grid-cols-2 gap-3 w-full">`;
+        row.forEach(item => {
+          const innerWriting = item.isLong
+            ? `<div class="grid grid-cols-2 gap-x-6 gap-y-2 mt-1">
+                <div class="tracing-line editable-element break-keep min-h-[1.5rem]">${item.enText}</div>
+                <div class="tracing-line editable-element break-keep min-h-[1.5rem]">${item.enText}</div>
+                <div class="tracing-line text-transparent border-slate-400 select-none">${item.enText}</div>
+                <div class="tracing-line text-transparent border-slate-400 select-none">${item.enText}</div>
+              </div>`
+            : `<div>
+                <div class="tracing-line editable-element break-keep min-h-[1.5rem]">${item.enText}</div>
+                <div class="tracing-line editable-element break-keep min-h-[1.5rem]">${item.enText}</div>
+                <div class="tracing-line text-transparent border-slate-400 select-none">${item.enText}</div>
+              </div>`;
+          currentHTML += `<div class="${item.isLong ? 'col-span-2' : 'col-span-1'} border-2 ${theme.boxStyle} rounded-xl p-3 relative group break-inside-avoid shadow-sm">
+            <button type="button" onclick="window.toggleBoyTableLayout('${item.safeKey}')" class="absolute top-1 right-1 bg-white/90 text-indigo-500 border border-indigo-200 rounded p-1 text-[10px] opacity-0 group-hover:opacity-100 transition-opacity z-10"><i class="fas fa-arrows-left-right"></i></button>
+            <div class="editable-element text-slate-700 font-bold text-[10.5pt] mb-3 leading-snug break-keep">${item.index + 1}. ${item.koText}</div>
+            ${innerWriting}
+          </div>`;
+        });
+        currentHTML += `</div>`;
+        currentUnits += 6.5;
+      });
+      currentHTML += `</div>`;
+      pushPage();
+    }
+
+    // 3) 문장 확장(Expansion) A4 렌더러
+    function renderExpansion() {
+      if (!window.currentClass || !window.currentPart) return;
+      const container = document.getElementById('expansion-container');
+      const data = window.lessonData[window.currentClass.id]?.[window.currentPart] || {};
+      if (!container) return;
+      if (data.savedEdits && data.savedEdits.expansion) { container.innerHTML = data.savedEdits.expansion; return; }
+      container.innerHTML = '';
+      const theme = getThemeStyles(window.currentClass.id);
+      const makePageShell = (num, html) => `
+        <div class="paper-container ${theme.paperTheme} shadow-2xl mb-8">
+          <div class="paper-content h-full font-black">
+            <div class="flex justify-between items-end mb-3 border-b-2 border-slate-900 pb-2 flex-none">
+              <div><h1 class="text-3xl font-black tracking-tighter uppercase leading-none ${theme.titleText}">HowSpeak</h1><p class="text-[11px] font-black text-slate-400 uppercase tracking-widest mt-1">Expansion - ${window.currentClass.name}</p></div>
+              <div class="flex gap-4 text-[11px] text-slate-500"><div class="border-b border-slate-300 pb-0.5 min-w-[110px]">Date:</div><div class="border-b border-slate-300 pb-0.5 min-w-[110px]">Name:</div></div>
+            </div>
+            <div class="flex-1 overflow-hidden mt-1 flex flex-col justify-between">${html}</div>
+            <div class="mt-auto pt-1 text-center text-[9px] text-slate-300 font-bold uppercase tracking-[0.2rem] border-t border-slate-50">HowSpeak Academy - Expansion - Page ${num}</div>
+          </div>
+        </div>`;
+
+      const lines = (data.expansion || '').split('\n').map(l => l.trim()).filter(Boolean);
+      if (lines.length === 0) {
+        container.innerHTML = makePageShell(1, `<div class="text-center text-slate-400 mt-10 font-black">저장된 문장 확장 데이터가 없습니다.<br>편집 모드에서 '한글 / 영어' 형식으로 입력해주세요.</div>`);
+        return;
+      }
+
+      let currentHTML = '', totalPages = 0;
+      const pushPage = () => { if (currentHTML.trim() !== '') { totalPages++; container.innerHTML += makePageShell(totalPages, `<div class="w-full flex flex-col h-full gap-2 mt-1">${currentHTML}</div>`); currentHTML = ''; } };
+
+      lines.forEach((line, i) => {
+        if (i > 0 && i % 6 === 0) pushPage();
+        const parts = line.split('/');
+        const ko = parts[0] ? parts[0].trim() : '';
+        const en = parts.length > 1 ? parts.slice(1).join('/').trim() : '';
+        const enClean = en.replace(/<[^>]*>?/gm, ' ').trim();
+        const enSentences = enClean ? (enClean.match(/[^.!?]+[.!?]+|[^.!?]+$/g) || [enClean]).map(s => s.trim()).filter(Boolean) : [];
+        const subBlocks = enSentences.map((sent, sIdx) => {
+          const words = sent.replace(/[.,!?]/g, '').trim().split(/\s+/).filter(Boolean);
+          const scrambled = `[ ${deterministicShuffle(words, `${ko}_${sent}_${sIdx}`).join(' / ')} ]`;
+          return `<div class="flex flex-col gap-1 ${sIdx > 0 ? 'mt-1 pt-1 border-t border-dashed border-slate-200' : ''}">
+            <div class="flex gap-2"><span class="w-6 flex-none"></span><div class="editable-element flex-1 text-[10.5pt] font-normal ${theme.hintBox} px-2 py-0.5 rounded-lg border shadow-sm">${scrambled}</div></div>
+            <div class="flex gap-2"><span class="w-6 flex-none"></span><div class="flex-1 relative h-[36px] opacity-50">
+              <div class="absolute inset-0 flex flex-col pointer-events-none"><div class="h-[9px] border-b border-slate-400"></div><div class="h-[9px] border-b border-dashed border-slate-400"></div><div class="h-[9px] border-b-[1.5px] border-rose-400"></div><div class="h-[9px] border-b border-slate-400"></div></div>
+              <div contenteditable="true" class="absolute inset-0 z-10 handwriting-en ${theme.enTextColor} outline-none pl-3" style="font-size:20pt; line-height:38px; background:transparent;" spellcheck="false"></div>
+            </div></div>
+          </div>`;
+        }).join('');
+        currentHTML += `<div class="${theme.expBoxStyle} p-2.5 rounded-xl border shadow-sm flex flex-col gap-1 break-inside-avoid flex-1 justify-center">
+          <div class="flex gap-2 items-start"><span class="${theme.numColor} font-black text-[11.5pt] w-6 text-right flex-none">${i + 1}.</span><div class="editable-element flex-1 text-slate-800 font-bold text-[11.5pt] break-keep leading-snug">${ko}</div></div>
+          ${subBlocks}
+        </div>`;
+      });
+      pushPage();
+    }
+
+    // 4) 퀴즈(Quiz) A4 렌더러
+    function renderQuiz() {
+      if (!window.currentClass || !window.currentPart) return;
+      const container = document.getElementById('quiz-container');
+      const clsId = window.currentClass.id;
+      const pNum = window.currentPart;
+      const data = window.lessonData[clsId]?.[pNum] || {};
+      if (!container) return;
+      if (data.savedEdits && data.savedEdits.quiz) { container.innerHTML = data.savedEdits.quiz; return; }
+      container.innerHTML = '';
+      if (!window.sentences || window.sentences.length === 0) {
+        container.innerHTML = `<div class="paper-container shadow-2xl p-10 text-center text-slate-400 font-black">Part 3(문장 쑥쑥!)에 입력된 문장이 없습니다.</div>`;
+        return;
+      }
+      const theme = getThemeStyles(clsId);
+      let valid = window.sentences.filter(s => s.en && s.en.length > 0 && s.en[0]);
+      valid = valid.sort(() => 0.5 - Math.random());
+
+      let html = ''; let qNum = 1;
+      html += `<h3 class="editable-element font-black text-lg text-amber-600 mb-4 border-l-4 border-amber-600 pl-2">A. 괄호 안에 알맞은 단어를 채우세요.</h3><div class="space-y-6 mb-8">`;
+      for (let i = 0; i < Math.min(3, valid.length); i++) {
+        const s = valid[i];
+        const words = s.en[0].split(' ');
+        const targetIdx = Math.min(words.length - 1, i % words.length);
+        const punct = (words[targetIdx].match(/[.,!?]+$/) || [''])[0];
+        words[targetIdx] = `(            )${punct}`;
+        html += `<div><div class="editable-element text-[11pt] font-black mb-1">${qNum++}. ${s.ko}</div><div class="editable-element text-[13pt] rounded-en text-slate-700 ml-4">${words.join(' ')}</div></div>`;
+      }
+      html += `</div>`;
+
+      html += `<h3 class="editable-element font-black text-lg text-emerald-600 mb-4 border-l-4 border-emerald-600 pl-2">B. 주어진 단어를 알맞게 배열하여 문장을 완성하세요.</h3><div class="space-y-6 mb-8">`;
+      for (let i = 0; i < Math.min(3, valid.length); i++) {
+        const s = valid[i];
+        const words = s.en[0].replace(/[.,!?]/g, '').trim().split(/\s+/).filter(Boolean);
+        const scrambled = deterministicShuffle(words, s.ko + s.en[0]).join(' / ');
+        html += `<div><div class="editable-element text-[11pt] font-black mb-1">${qNum++}. ${s.ko}</div><div class="editable-element text-[12pt] rounded-en text-slate-500 italic ml-4 bg-slate-50 p-2 rounded">[ ${scrambled} ]</div><div class="writing-line ml-4 mt-2"></div></div>`;
+      }
+      html += `</div>`;
+
+      html += `<h3 class="editable-element font-black text-lg text-indigo-600 mb-4 border-l-4 border-indigo-600 pl-2">C. 다음 우리말을 올바르게 영작한 것을 고르세요.</h3><div class="space-y-6 mb-4">`;
+      for (let i = 0; i < Math.min(2, valid.length); i++) {
+        const s = valid[i];
+        const distractors = window.sentences.filter(x => x.ko !== s.ko && x.en.length > 0).map(x => x.en[0]).sort(() => 0.5 - Math.random());
+        const options = [s.en[0], distractors[0] || "I don't know.", distractors[1] || "This is not the answer.", distractors[2] || "Wrong answer."].sort(() => 0.5 - Math.random());
+        html += `<div><div class="editable-element text-[11pt] font-black mb-2">${qNum++}. ${s.ko}</div><div class="ml-4 space-y-1">
+          ${options.map((opt, idx) => `<div class="flex gap-2"><span class="font-black text-[12pt]">${idx + 1})</span><div class="editable-element text-[12pt] rounded-en text-slate-700">${opt}</div></div>`).join('')}
+        </div></div>`;
+      }
+      html += `</div>`;
+
+      container.innerHTML = `<div class="paper-container ${theme.paperTheme} shadow-2xl mb-8">
+        <div class="paper-content h-full font-black">
+          <div class="flex justify-between items-end mb-3 border-b-2 border-slate-900 pb-2 flex-none">
+            <div><h1 class="text-3xl font-black tracking-tighter uppercase leading-none ${theme.titleText}">HowSpeak</h1><p class="text-[11px] font-black text-slate-400 uppercase tracking-widest mt-1">Quiz &amp; Test - ${window.currentClass.name}</p></div>
+            <div class="flex gap-4 text-[11px] text-slate-500"><div class="border-b border-slate-300 pb-0.5 min-w-[110px]">Score:</div><div class="border-b border-slate-300 pb-0.5 min-w-[110px]">Name:</div></div>
+          </div>
+          <div class="flex-1 overflow-hidden mt-4">${html}</div>
+          <div class="mt-auto pt-1 text-center text-[9px] text-slate-300 font-bold uppercase tracking-[0.2rem] border-t border-slate-50">HowSpeak Academy - Quiz</div>
+        </div>
+      </div>`;
+    }
+
+    // =========================================================================
+    // [4단계] GIU 양면교재(2-Page Spread) + 스토리 AI 분석 / 일괄 생성 엔진
+    // =========================================================================
+    function getActiveGeminiApiKey() {
+      try { return (localStorage.getItem('howspeak_gemini_api_key') || '').trim(); } catch (_) { return ''; }
+    }
+
+    function parseP8StoryText(rawP8) {
+      const res = { en: [], ko: [], exp: '', q: '' };
+      (rawP8 || '').split('\n').map(l => l.trim()).filter(Boolean).forEach(line => {
+        if (/^Q\s*[:\.]/i.test(line)) res.q = line.replace(/^Q\s*[:\.]\s*/i, '').trim();
+        else if (/^KR\s*[:\.]/i.test(line)) res.ko.push(line.replace(/^KR\s*[:\.]\s*/i, '').trim());
+        else if (/^EXP\s*[:\.]/i.test(line)) res.exp = line.replace(/^EXP\s*[:\.]\s*/i, '').trim();
+        else if (line.includes('/')) {
+          const pts = line.split('/');
+          const first = pts[0].trim();
+          const second = pts.slice(1).join('/').trim();
+          if (/[a-zA-Z]/.test(first) && !/[가-힣]/.test(first)) { res.en.push(first); if (second) res.ko.push(second); }
+          else { if (second) res.en.push(second); if (first) res.ko.push(first); }
+        } else if (/[a-zA-Z]/.test(line)) res.en.push(line);
+        else if (/[가-힣]/.test(line)) res.ko.push(line);
+      });
+      return { en: res.en.join(' ').trim(), ko: res.ko.join(' ').trim(), exp: res.exp.trim(), q: res.q.trim() };
+    }
+
+    function resolveStoryFields(data) {
+      const parsedP8 = (data.p8 && data.p8.trim()) ? parseP8StoryText(data.p8) : null;
+      const hasStruct = Boolean(data.longStory && ((data.longStory.english && data.longStory.english.trim()) || (Array.isArray(data.longStory.sentences) && data.longStory.sentences.length > 0)));
+      if (hasStruct) {
+        const structEn = (Array.isArray(data.longStory.sentences) && data.longStory.sentences.length > 0
+          ? data.longStory.sentences.map(s => s?.english?.trim() || '').filter(Boolean).join(' ')
+          : '') || (data.longStory.english || '').trim();
+        const structKo = (Array.isArray(data.longStory.sentences) && data.longStory.sentences.length > 0
+          ? data.longStory.sentences.map(s => s?.korean?.trim() || '').filter(Boolean).join(' ')
+          : '') || (data.longStory.korean || '').trim();
+        const structExp = (data.longStory.exp || '').trim();
+        if (parsedP8 && parsedP8.en && parsedP8.en !== structEn) {
+          return { en: parsedP8.en, ko: parsedP8.ko || structKo, exp: parsedP8.exp || structExp, q: parsedP8.q || '' };
+        }
+        return { en: structEn, ko: structKo, exp: structExp, q: parsedP8?.q || '' };
+      }
+      if (parsedP8 && (parsedP8.en || parsedP8.ko)) {
+        return { en: parsedP8.en || parsedP8.ko, ko: parsedP8.en ? parsedP8.ko : '', exp: parsedP8.exp || '', q: parsedP8.q || '' };
+      }
+      return null;
+    }
+
+    function buildLocalFallbackStory(weekData) {
+      const patternSets = getSentenceSets(weekData.p2 || weekData.p1 || '');
+      const picked = patternSets.find(s => s.ko && s.en && s.en[0]) || { en: ['I am happy today.'], ko: '나는 오늘 행복해.' };
+      const targetEn = picked.en[0].trim();
+      const targetKo = picked.ko.replace(/^\d+[\.\)]\s*/, '').trim();
+      const sentences = [
+        { english: 'My little puppy hides my red shoe!', korean: '내 작은 강아지가 내 빨간 신발을 숨겼어!' },
+        { english: 'I look under my bed.', korean: '나는 침대 밑을 찾아봐.' },
+        { english: `I laugh and say, "${targetEn}"`, korean: `나는 웃으며 말해, "${targetKo}"` },
+        { english: 'My puppy wags his tail happily.', korean: '내 강아지가 기쁘게 꼬리를 흔들어.' }
+      ];
+      return {
+        english: sentences.map(s => s.english).join(' '),
+        korean: sentences.map(s => s.korean).join(' '),
+        sentences,
+        exp: `일상 속 생생한 상황에서 "${targetEn}" 표현이 자연스럽게 쓰인 스토리입니다.`
+      };
+    }
+
+    async function callGrammarStoryAI(weekData, classLevel) {
+      const apiKey = getActiveGeminiApiKey();
+      if (!apiKey) return buildLocalFallbackStory(weekData);
+      try {
+        const endpoint = `https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash:generateContent?key=${apiKey}`;
+        const sysPrompt = 'You are a creative native English story writer. Output pure JSON only: {"english":"3-4 connected sentences","korean":"Korean translation","sentences":[{"english":"...","korean":"..."}],"exp":"Korean grammar tip"}.';
+        const userPrompt = `Class: ${classLevel}\nTitle: ${weekData.title || ''}\nKey: ${weekData.keyExp || ''}\nPatterns: ${(weekData.p2 || weekData.p1 || '').split('\n').slice(0, 6).join(' / ')}`;
+        const resp = await fetch(endpoint, {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ contents: [{ parts: [{ text: userPrompt }] }], systemInstruction: { parts: [{ text: sysPrompt }] } })
+        });
+        if (!resp.ok) throw new Error(`HTTP ${resp.status}`);
+        const json = await resp.json();
+        const raw = (json?.candidates?.[0]?.content?.parts?.[0]?.text || '').replace(/```(?:json)?|```/gi, '').trim();
+        const parsed = JSON.parse(raw);
+        if (parsed && parsed.english) return parsed;
+      } catch (err) {
+        console.warn('Story AI fallback:', err?.message || err);
+      }
+      return buildLocalFallbackStory(weekData);
+    }
+
+    async function applyStoryResultToWeek(clsId, partNum, storyResult, options = {}) {
+      if (!window.lessonData[clsId]?.[partNum]) return;
+      const existing = window.lessonData[clsId][partNum];
+      const p8Lines = [storyResult.english];
+      if (storyResult.korean) p8Lines.push(`KR: ${storyResult.korean}`);
+      if (storyResult.exp) p8Lines.push(`EXP: ${storyResult.exp}`);
+      const nextSavedEdits = existing.savedEdits ? { ...existing.savedEdits } : null;
+      if (nextSavedEdits && nextSavedEdits.giu) delete nextSavedEdits.giu;
+
+      window.lessonData[clsId][partNum] = {
+        ...existing,
+        p8: p8Lines.join('\n'),
+        longStory: {
+          english: storyResult.english,
+          korean: storyResult.korean || '',
+          sentences: Array.isArray(storyResult.sentences) ? storyResult.sentences : [{ english: storyResult.english, korean: storyResult.korean || '' }],
+          exp: storyResult.exp || '',
+          updatedAt: Date.now()
+        },
+        savedEdits: nextSavedEdits
+      };
+
+      const isSame = window.currentClass && window.currentClass.id === clsId && Number(window.currentPart) === Number(partNum);
+      if (isSame && document.getElementById('edit-p8')) document.getElementById('edit-p8').value = p8Lines.join('\n');
+
+      await window.saveClassCloud(clsId, { skipCloud: Boolean(options.skipCloud) });
+      if (isSame && !document.getElementById('view-modal')?.classList.contains('hidden') && window.activeMode === 'giu') {
+        renderGIU();
+      }
+    }
+
+    window.regenerateGiuStory = async () => {
+      if (!window.currentClass || !window.currentPart) return;
+      const clsId = window.currentClass.id;
+      const pNum = Number(window.currentPart);
+      const data = window.lessonData[clsId]?.[pNum];
+      if (!data) return;
+      const btn = document.getElementById('giu-story-refresh-btn');
+      const orig = btn ? btn.innerHTML : '';
+      if (btn) { btn.disabled = true; btn.innerHTML = '<i class="fas fa-spinner fa-spin"></i> 생성 중...'; }
+      try {
+        const res = await callGrammarStoryAI(data, clsId);
+        await applyStoryResultToWeek(clsId, pNum, res);
+        window.showTemporaryToast('새 스토리가 양면교재와 클라우드에 저장되었습니다!');
+      } finally {
+        const b = document.getElementById('giu-story-refresh-btn');
+        if (b) { b.disabled = false; if (orig) b.innerHTML = orig; }
+      }
+    };
+
+    // --- [클래스 전체 스토리 AI 자동분석 배치] ---
+    let storyBatchStopRequested = false;
+    function getStoryBatchTargetWeeks(clsId, emptyOnly) {
+      const clsData = window.lessonData[clsId] || {};
+      return Object.keys(clsData).map(Number).filter(n => !isNaN(n) && clsData[n]).sort((a, b) => a - b).filter(wNum => {
+        if (!emptyOnly) return true;
+        const w = clsData[wNum];
+        return !((w.longStory?.english?.trim()) || (w.p8?.trim()));
+      });
+    }
+
+    window.openStoryBatchConfirmModal = () => {
+      if (!window.currentClass) { window.showTemporaryToast('클래스를 먼저 선택해 주세요.'); return; }
+      if (isStoryBatchAnalyzing) return;
+      const emptyOnly = Boolean(document.getElementById('story-batch-empty-only')?.checked);
+      const targets = getStoryBatchTargetWeeks(window.currentClass.id, emptyOnly);
+      if (targets.length === 0) { window.showTemporaryToast(emptyOnly ? '비어있는 스토리 주차가 없습니다.' : '분석할 주차가 없습니다.'); return; }
+      document.getElementById('story-batch-modal-msg').innerText = `${window.currentClass.name}의 총 ${targets.length}개 주차(${emptyOnly ? '빈 스토리만' : '전체 덮어쓰기'}) 스토리를 순차 생성하여 클라우드에 저장합니다.`;
+      document.getElementById('story-batch-modal')?.classList.remove('hidden');
+    };
+    window.closeStoryBatchConfirmModal = () => document.getElementById('story-batch-modal')?.classList.add('hidden');
+    window.stopClassStoryBatchAnalyze = () => { storyBatchStopRequested = true; window.showTemporaryToast('현재 주차 완료 후 중지합니다...'); };
+
+    window.confirmAndRunStoryBatch = async () => {
+      window.closeStoryBatchConfirmModal();
+      if (!window.currentClass || isStoryBatchAnalyzing) return;
+      const clsId = window.currentClass.id;
+      const emptyOnly = Boolean(document.getElementById('story-batch-empty-only')?.checked);
+      const targets = getStoryBatchTargetWeeks(clsId, emptyOnly);
+      if (targets.length === 0) return;
+
+      isStoryBatchAnalyzing = true;
+      storyBatchStopRequested = false;
+      const banner = document.getElementById('story-batch-progress-banner');
+      const stopBtn = document.getElementById('story-batch-stop-btn');
+      if (banner) banner.classList.remove('hidden');
+      if (stopBtn) stopBtn.classList.remove('hidden');
+
+      let done = 0;
+      try {
+        for (let i = 0; i < targets.length; i++) {
+          if (storyBatchStopRequested) break;
+          const wNum = targets[i];
+          const wData = window.lessonData[clsId]?.[wNum];
+          if (!wData) continue;
+          const pct = Math.round((i / targets.length) * 100);
+          document.getElementById('story-batch-banner-title').innerText = `${window.currentClass.name} 스토리 분석 (${i + 1}/${targets.length})`;
+          document.getElementById('story-batch-banner-sub').innerText = `Part ${wNum} · ${wData.title || ''}`;
+          document.getElementById('story-batch-banner-percent').innerText = `${pct}%`;
+          document.getElementById('story-batch-banner-bar').style.width = `${pct}%`;
+
+          const res = await callGrammarStoryAI(wData, clsId);
+          await applyStoryResultToWeek(clsId, wNum, res, { skipCloud: true });
+          done++;
+        }
+        await window.saveClassCloud(clsId);
+        if (window.currentClass && window.currentClass.id === clsId) window.renderClassParts(window.currentClass);
+        window.showTemporaryToast(`완료! 총 ${done}개 주차 스토리가 클라우드에 저장되었습니다.`);
+      } finally {
+        isStoryBatchAnalyzing = false;
+        storyBatchStopRequested = false;
+        if (banner) banner.classList.add('hidden');
+        if (stopBtn) stopBtn.classList.add('hidden');
+      }
+    };
+
+    window.toggleGiuNegative = () => {
+      const data = window.lessonData[window.currentClass?.id]?.[window.currentPart];
+      if (!data) return;
+      data.hideGiuNegative = !(data.hideGiuNegative === true);
+      if (data.savedEdits) delete data.savedEdits.giu;
+      renderGIU();
+      window.saveClassCloud(window.currentClass.id);
+    };
+    window.toggleGiuQuestion = () => {
+      const data = window.lessonData[window.currentClass?.id]?.[window.currentPart];
+      if (!data) return;
+      data.hideGiuQuestion = !(data.hideGiuQuestion === true);
+      if (data.savedEdits) delete data.savedEdits.giu;
+      renderGIU();
+      window.saveClassCloud(window.currentClass.id);
+    };
+
+    function renderGIU() {
+      if (!window.currentClass || !window.currentPart) return;
+      const clsId = window.currentClass.id;
+      const pNum = window.currentPart;
+      const data = window.lessonData[clsId]?.[pNum];
+      const container = document.getElementById('giu-container');
+      if (!data || !container) return;
+
+      if (data.savedEdits && data.savedEdits.giu) {
+        container.innerHTML = data.savedEdits.giu;
+        return;
+      }
+
+      const theme = getThemeStyles(clsId);
+      const mainHex = theme.giuHex || '#1e3a8a';
+      const lightHex = theme.giuLightHex || '#eff6ff';
+      const accentHex = theme.giuAccentHex || '#2563eb';
+      const unitStr = String(pNum);
+
+      const vocabLines = (data.keyExp || '').split('\n').map(l => l.trim()).filter(Boolean);
+      const grammarSets = getSentenceSets(data.p1 || '');
+      const patternSets = getSentenceSets(data.p2 || '').map(s => ({ ko: s.ko.replace(/^(\d+[\.\)\-\s]+)+/, '').trim(), en: (s.en[0] || '').trim() }));
+
+      const dialPairs = []; let curP = null;
+      (data.p3 || '').split('\n').map(l => l.trim()).filter(Boolean).forEach(line => {
+        const isA = /^A\s*[:\.]/i.test(line), isB = /^B\s*[:\.]/i.test(line);
+        if (isA || isB) {
+          const pts = line.replace(/^[AB]\s*[:\.]\s*/i, '').trim().split('/');
+          const obj = { ko: (pts[0] || '').trim(), en: pts.slice(1).join('/').trim() };
+          if (isA) { curP = { A: obj, B: null }; dialPairs.push(curP); }
+          else { if (curP && !curP.B) curP.B = obj; else { curP = { A: null, B: obj }; dialPairs.push(curP); } }
+        }
+      });
+
+      const parseSlash = (txt) => (txt || '').split('\n').map(l => l.trim()).filter(Boolean).map(l => {
+        const pts = l.split('/');
+        return { ko: (pts[0] || '').replace(/^(\d+[\.\)\-\s]+)+/, '').trim(), en: (pts[1] || '').trim() };
+      });
+
+      const ex1Items = (parseSlash(data.p5).length ? parseSlash(data.p5) : patternSets).slice(0, 6);
+      const ex3Items = (parseSlash(data.p7).length ? parseSlash(data.p7) : patternSets).slice(0, 5);
+      const storyInfo = resolveStoryFields(data) || { en: buildLocalFallbackStory(data).english, ko: '', exp: '' };
+
+      const vocabHtml = vocabLines.slice(0, 8).map(v => {
+        const pts = v.split('=');
+        return pts.length > 1
+          ? `<div class="grid grid-cols-12 gap-2 bg-white px-2.5 py-1 rounded border border-slate-200 text-[8.5pt]"><span class="col-span-6 editable-element font-black rounded-en" style="color:${mainHex}">${pts[0].trim()}</span><span class="col-span-6 editable-element text-slate-600 font-bold text-right border-l border-slate-100 pl-1.5">${pts.slice(1).join('=').trim()}</span></div>`
+          : `<div class="editable-element bg-white px-2.5 py-1 rounded border border-slate-200 text-[8.5pt] font-bold">${v}</div>`;
+      }).join('');
+
+      const posEx = grammarSets[0]?.en?.[0] ? { ko: grammarSets[0].ko, en: grammarSets[0].en[0] } : { ko: patternSets[0]?.ko || '', en: patternSets[0]?.en || 'I study English every day.' };
+      const isNegHidden = data.hideGiuNegative === true;
+      const isQuestHidden = data.hideGiuQuestion === true;
+
+      const grammarHtml = `<div class="grid grid-cols-1 gap-1.5">
+        <div class="bg-white px-2.5 py-1.5 rounded-lg border border-slate-300 flex items-center justify-between gap-2"><div class="flex items-center gap-2"><span class="px-2 py-0.5 rounded text-[7.5pt] font-black text-white min-w-[64px] text-center" style="background-color:${mainHex}">+ Positive</span><span class="editable-element text-[10pt] font-black rounded-en" style="color:${mainHex}">${posEx.en}</span></div><span class="editable-element text-[8pt] font-bold text-slate-500">${posEx.ko}</span></div>
+        ${!isNegHidden ? `<div class="bg-white px-2.5 py-1.5 rounded-lg border border-rose-200 flex items-center justify-between gap-2"><div class="flex items-center gap-2"><span class="px-2 py-0.5 rounded text-[7.5pt] font-black text-white bg-rose-600 min-w-[64px] text-center">− Negative</span><span class="editable-element text-[10pt] font-black rounded-en text-rose-700">I don't / isn't ...</span></div><span class="editable-element text-[8pt] font-bold text-slate-500">부정문</span></div>` : ''}
+        ${!isQuestHidden ? `<div class="bg-white px-2.5 py-1.5 rounded-lg border border-emerald-200 flex items-center justify-between gap-2"><div class="flex items-center gap-2"><span class="px-2 py-0.5 rounded text-[7.5pt] font-black text-white bg-emerald-600 min-w-[64px] text-center">? Question</span><span class="editable-element text-[10pt] font-black rounded-en text-emerald-700">Do you / Is it ...?</span></div><span class="editable-element text-[8pt] font-bold text-slate-500">의문문</span></div>` : ''}
+      </div>`;
+
+      const patternHtml = patternSets.slice(0, 10).map((p, idx) => `<div class="grid grid-cols-12 gap-2 bg-slate-50/70 px-2.5 py-1.5 rounded-lg border border-slate-200/80"><div class="col-span-6 editable-element text-[8.5pt] font-bold text-slate-700 pr-1.5 border-r border-slate-200"><span class="font-black mr-1" style="color:${mainHex}">${idx + 1}.</span>${p.ko}</div><div class="col-span-6 editable-element text-[9.5pt] font-black rounded-en text-right" style="color:${accentHex}">${p.en}</div></div>`).join('');
+
+      const dialogueHtml = dialPairs.slice(0, 3).map(pair => {
+        const bubble = (it, isB) => it ? `<div class="flex items-start gap-1.5 ${isB ? 'bg-emerald-50/70 border-emerald-200' : 'bg-indigo-50/70 border-indigo-200'} border px-2.5 py-1.5 rounded-lg"><span class="${isB ? 'bg-emerald-600' : 'bg-indigo-600'} text-white w-4 h-4 rounded-full text-[7.5pt] font-black flex items-center justify-center shrink-0 mt-0.5">${isB ? 'B' : 'A'}</span><div class="flex-1"><div class="editable-element text-[8.5pt] font-bold text-slate-800">${it.ko}</div>${it.en ? `<div class="editable-element text-[9pt] font-black rounded-en" style="color:${isB ? '#047857' : mainHex}">${it.en}</div>` : ''}</div></div>` : `<div></div>`;
+        return `<div class="grid grid-cols-2 gap-2">${bubble(pair.A, false)}${bubble(pair.B, true)}</div>`;
+      }).join('');
+
+      const expHtml = parseSlash(data.expansion).slice(0, 6).map((it, idx) => `<div class="grid grid-cols-12 gap-2 bg-amber-50/40 px-2.5 py-1 rounded-lg border border-amber-200/80"><div class="col-span-6 editable-element text-[8pt] font-bold text-slate-700 pr-1.5 border-r border-amber-200/60"><span class="font-black text-amber-700 mr-1">E${idx + 1}.</span>${it.ko}</div><div class="col-span-6 editable-element text-[8.5pt] font-black rounded-en text-right" style="color:${mainHex}">${it.en}</div></div>`).join('');
+
+      const page1Html = `<div class="giu-page">
+        <div>
+          <div class="flex items-stretch rounded-xl overflow-hidden mb-2.5 shadow-sm border" style="border-color:${mainHex}">
+            <div class="px-4 py-1.5 text-white flex flex-col justify-center items-center shrink-0" style="background-color:${mainHex}"><span class="text-[7.5pt] uppercase opacity-80 font-bold">Unit</span><span class="text-xl font-black leading-none">${unitStr}</span></div>
+            <div class="flex-1 px-4 py-1.5 flex items-center justify-between" style="background-color:${lightHex}">
+              <div><h1 class="editable-element text-lg font-black rounded-en" style="color:${mainHex}">${data.title || 'Grammar in Use'}</h1><p class="text-[7.5pt] font-bold text-slate-500 uppercase">HowSpeak ${window.currentClass.name} · Concept &amp; Speaking</p></div>
+              <div class="text-right text-[8pt] font-bold text-slate-500">Name: ________________</div>
+            </div>
+          </div>
+          <div class="mb-2">
+            <div class="flex items-center justify-between mb-1 border-b-2 pb-1" style="border-color:${mainHex}">
+              <div class="flex items-center gap-2"><span class="giu-sec-badge" style="background-color:${mainHex}">A</span><h2 class="font-black text-[10pt]" style="color:${mainHex}">핵심 쏙쏙 &amp; 말하며 배우는 문법</h2></div>
+              <div class="flex items-center gap-1.5">
+                <button type="button" onclick="window.toggleGiuNegative()" class="giu-story-refresh-btn px-2 py-0.5 rounded-full border text-[7pt] font-black bg-white border-slate-300 text-slate-600">${isNegHidden ? '부정문 보이기' : '부정문 가리기'}</button>
+                <button type="button" onclick="window.toggleGiuQuestion()" class="giu-story-refresh-btn px-2 py-0.5 rounded-full border text-[7pt] font-black bg-white border-slate-300 text-slate-600">${isQuestHidden ? '의문문 보이기' : '의문문 가리기'}</button>
+              </div>
+            </div>
+            <div class="grid grid-cols-12 gap-2.5 p-2 rounded-xl border" style="background-color:${lightHex}; border-color:#cbd5e1;">
+              <div class="col-span-5 flex flex-col gap-1"><div class="text-[7.5pt] font-black uppercase text-slate-500">Key Expressions</div>${vocabHtml}</div>
+              <div class="col-span-7 flex flex-col gap-1"><div class="text-[7.5pt] font-black uppercase text-slate-500">Grammar &amp; Examples</div>${grammarHtml}</div>
+            </div>
+          </div>
+          <div class="mb-2">
+            <div class="flex items-center gap-2 mb-1 border-b-2 pb-1" style="border-color:${mainHex}"><span class="giu-sec-badge" style="background-color:${mainHex}">B</span><h2 class="font-black text-[10pt]" style="color:${mainHex}">문장 쑥쑥! 패턴 드릴 (10문장)</h2></div>
+            <div class="grid grid-cols-2 gap-1.5">${patternHtml}</div>
+          </div>
+          <div>
+            <div class="flex items-center gap-2 mb-1 border-b-2 pb-1" style="border-color:${mainHex}"><span class="giu-sec-badge" style="background-color:${mainHex}">C</span><h2 class="font-black text-[10pt]" style="color:${mainHex}">대화 톡톡 &amp; 실전 문장 확장</h2></div>
+            <div class="flex flex-col gap-1.5">${dialogueHtml}</div>
+            ${expHtml ? `<div class="mt-1.5 pt-1.5 border-t border-dashed border-slate-300 flex flex-col gap-1">${expHtml}</div>` : ''}
+          </div>
+        </div>
+        <div class="pt-1.5 border-t border-slate-200 flex justify-between text-[7.5pt] font-bold text-slate-400"><span>HowSpeak Academy · 하우스픽 영어교습소</span><span>Unit ${unitStr} · Page 1 (Concept)</span></div>
+      </div>`;
+
+      const ex1Html = ex1Items.map((it, idx) => {
+        const words = (it.en || '').replace(/[.,!?]/g, '').trim().split(/\s+/).filter(Boolean);
+        const scrambled = deterministicShuffle(words, it.ko + it.en).join(' / ');
+        return `<div class="border border-slate-300 rounded-xl p-2 bg-slate-50/40 flex flex-col justify-between gap-1">
+          <div class="flex items-start gap-1.5"><span class="w-4 h-4 rounded-full bg-slate-800 text-white text-[7.5pt] font-black flex items-center justify-center shrink-0">${idx + 1}</span><div class="editable-element text-[8.5pt] font-bold text-slate-800">${it.ko}</div></div>
+          <div class="editable-element text-[8pt] px-2 py-0.5 rounded bg-white border border-slate-200 text-slate-600 rounded-en">[ ${scrambled} ]</div>
+          <div class="border-b-[1.5px] border-slate-400 h-4 px-1"><div contenteditable="true" class="w-full handwriting-en text-[13pt] leading-none outline-none" style="color:${accentHex}"></div></div>
+        </div>`;
+      }).join('');
+
+      const ex3Html = ex3Items.map((it, idx) => {
+        const words = (it.en || '').split(/\s+/).filter(Boolean);
+        const blanked = words.length > 1 ? words.map((w, wi) => wi === Math.min(words.length - 1, idx % words.length) ? '_____' : w).join(' ') : '_____';
+        return `<div class="grid grid-cols-12 gap-2 py-1 border-b border-slate-200/80 last:border-none">
+          <div class="col-span-7 flex gap-1.5 pr-2 border-r border-slate-100"><span class="font-black text-[8.5pt] w-4" style="color:${mainHex}">${idx + 1}</span><span class="editable-element text-[9pt] font-bold text-slate-800 rounded-en">${blanked}</span></div>
+          <div class="col-span-5 editable-element text-[8pt] font-bold text-slate-500 text-right">${it.ko}</div>
+        </div>`;
+      }).join('');
+
+      const page2Html = `<div class="giu-page">
+        <div>
+          <div class="flex items-center justify-between border-b-2 pb-1.5 mb-2" style="border-color:${mainHex}">
+            <div class="flex items-baseline gap-3"><h1 class="text-xl font-black text-slate-900">Exercises</h1><span class="text-[8.5pt] font-bold text-slate-500">${data.title || ''} 실전 워크북</span></div>
+            <div class="flex items-center gap-3"><span class="text-[8pt] font-bold text-slate-500">Score: ______ / 100</span><div class="px-3 py-1 rounded-lg text-white font-black text-xs" style="background-color:${mainHex}">Unit ${unitStr}</div></div>
+          </div>
+          <div class="mb-2">
+            <div class="flex items-center gap-2 mb-1"><span class="giu-ex-badge" style="background-color:${mainHex}">${unitStr}.1</span><h3 class="font-black text-[9pt] text-slate-800">주어진 단어 힌트를 배열하여 문장을 완성하세요.</h3></div>
+            <div class="grid grid-cols-2 gap-1.5">${ex1Html}</div>
+          </div>
+          <div class="mb-2">
+            <div class="flex items-center gap-2 mb-1"><span class="giu-ex-badge" style="background-color:${mainHex}">${unitStr}.2</span><h3 class="font-black text-[9pt] text-slate-800">문맥에 맞게 빈칸을 채워 문장을 완성하세요.</h3></div>
+            <div class="bg-white border border-slate-200 rounded-xl px-3 py-1">${ex3Html}</div>
+          </div>
+          <div class="mb-2">
+            <div class="flex items-center justify-between mb-1">
+              <div class="flex items-center gap-2"><span class="giu-ex-badge" style="background-color:${mainHex}">${unitStr}.3</span><h3 class="font-black text-[9pt] text-slate-800">문법 스토리 리딩 (Story Reading in Context)</h3></div>
+              <button type="button" id="giu-story-refresh-btn" onclick="window.regenerateGiuStory()" class="giu-story-refresh-btn px-2 py-0.5 rounded-md bg-white border border-slate-300 hover:bg-indigo-50 text-[7pt] font-black text-indigo-700 flex items-center gap-1"><i class="fas fa-wand-magic-sparkles"></i> AI 스토리 새로고침</button>
+            </div>
+            <div class="p-2.5 rounded-xl border-2 flex flex-col gap-1" style="background-color:${lightHex}; border-color:${mainHex}33;">
+              <div id="giu-story-text" class="editable-element text-[9pt] font-black rounded-en leading-relaxed text-slate-800">${storyInfo.en}</div>
+              ${storyInfo.ko ? `<div id="giu-story-ko" class="editable-element text-[7.5pt] font-bold text-slate-500">${storyInfo.ko}</div>` : ''}
+              ${storyInfo.exp ? `<div class="pt-1 border-t border-dashed border-slate-300 text-[7.5pt] flex items-center gap-1.5"><span class="px-1.5 py-0.5 rounded font-black text-white" style="background-color:${mainHex}">Tip</span><span id="giu-story-q" class="editable-element font-bold text-slate-700">${storyInfo.exp}</span></div>` : ''}
+            </div>
+          </div>
+          <div>
+            <div class="flex items-center gap-2 mb-1"><span class="giu-ex-badge" style="background-color:${mainHex}">${unitStr}.4</span><h3 class="font-black text-[9pt] text-slate-800">오늘 배운 표현으로 나만의 4문장을 영어로 써 보세요.</h3></div>
+            <div class="grid grid-cols-2 gap-1.5">
+              ${['Positive', 'Negative', 'Question', 'Free Topic'].map((lb, idx) => `<div class="bg-slate-50/60 p-2 rounded-lg border border-slate-200"><div class="text-[7.5pt] font-black text-slate-700">${idx + 1}. ${lb}</div><div class="border-b-[1.5px] border-slate-400 h-5 mt-0.5"><div contenteditable="true" class="w-full handwriting-en text-[13pt] leading-none outline-none" style="color:${accentHex}"></div></div></div>`).join('')}
+            </div>
+          </div>
+        </div>
+        <div class="pt-1.5 border-t border-slate-200 flex justify-between text-[7.5pt] font-bold text-slate-500"><span>45-Min Check: □ Speaking □ Story □ Writing</span><span>Unit ${unitStr} · Page 2 (Exercises)</span></div>
+      </div>`;
+
+      container.innerHTML = page1Html + page2Html;
+    }
+
+    // =========================================================================
+    // [5단계] 랜덤 문장 챌린지 + 문법×상황 10문장 생성 + 핫포테이토 타이머/요약/재도전
+    // =========================================================================
+    let isChallengeOpen = false;
+    let challengeSourceMode = 'weeks'; // 'weeks' | 'customGrammar'
+    let challengeStage = 'setup'; // 'setup' | 'playing' | 'summary'
+    let challengeIsLoading = false;
+    let challengeIsRetryRound = false;
+    let challengeStartWeek = 1;
+    let challengeEndWeek = 1;
+    let challengeQuestions = [];
+    let challengeIndex = 0;
+    let challengeResults = {};
+    let isChallengeAnswerVisible = false;
+    let isChallengeHintVisible = false;
+    let customGrammarTopic = '';
+    let customSituation = '';
+    let appliedChallengeLabel = '';
+    let showChallengeApiKeyBox = false;
+
+    // 핫포테이토 타이머 상태
+    let isHotPotatoMode = false;
+    let hotPotatoDurationSetting = 'random';
+    let hotPotatoSeconds = 30;
+    let hotPotatoTimeLeft = 30;
+    let hotPotatoTimerId = null;
+    let hotPotatoIsRunning = false;
+    let hotPotatoAudioCtx = null;
+    let isHotPotatoMuted = false;
+    let isHotPotatoTimeHidden = false;
+    let isExploded = false;
+    let isHotPotatoOverlayDismissed = false;
+    let hotPotatoResults = {};
+    let hotPotatoRelayCount = 0;
+
+    function escapeChallengeHtml(str) {
+      return String(str || '').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;').replace(/'/g, '&#39;');
+    }
+
+    function getAvailableClassWeeks(clsId) {
+      const clsData = window.lessonData[clsId] || {};
+      const weeks = Object.keys(clsData).map(Number).filter(n => !isNaN(n) && clsData[n]).sort((a, b) => a - b);
+      return weeks.length > 0 ? weeks : [1];
+    }
+
+    function buildChallengeHint(enStr) {
+      const words = String(enStr || '').replace(/[.,!?"]/g, '').trim().split(/\s+/).filter(Boolean);
+      const stop = new Set(['i', 'you', 'he', 'she', 'it', 'we', 'they', 'a', 'an', 'the', 'my', 'your', 'to', 'in', 'on', 'at']);
+      const keys = words.filter(w => !stop.has(w.toLowerCase()));
+      return (keys.length >= 2 ? keys.slice(0, 2) : words.slice(0, 2)).join(' / ');
+    }
+
+    function collectClassExistingSentences(clsId, startWeek, endWeek) {
+      const clsData = window.lessonData[clsId] || {};
+      const sortedWeeks = Object.keys(clsData).map(Number).filter(n => !isNaN(n) && clsData[n] && n >= startWeek && n <= endWeek).sort((a, b) => a - b);
+      const pool = [], seen = new Set();
+      const pushItem = (weekLabel, ko, en, exp) => {
+        const cKo = String(ko || '').replace(/^\d+[\.\)]\s*/, '').trim();
+        const cEn = String(en || '').trim();
+        if (!cKo || !cEn || !/[가-힣]/.test(cKo) || !/[a-zA-Z]/.test(cEn)) return;
+        const k = cEn.toLowerCase().replace(/[^a-z0-9]/g, '');
+        if (!k || seen.has(k)) return;
+        seen.add(k);
+        pool.push({ weekLabel, korean: cKo, english: cEn, hint: buildChallengeHint(cEn), exp: exp || '주어와 동사 어순을 소리 내어 연습해 보세요.' });
+      };
+      sortedWeeks.forEach(wNum => {
+        const w = clsData[wNum];
+        const wLabel = `${wNum}주차 · ${(w.title || '').replace(/^(part|no\.?)\s*\d+[\.\:\-]?\s*/i, '').trim()}`;
+        [...getSentenceSets(w.p1 || ''), ...getSentenceSets(w.p2 || '')].forEach(s => { if (s.ko && s.en?.[0]) pushItem(wLabel, s.ko, s.en[0], (w.keyExp || '').split('\n')[0]); });
+        (w.expansion || '').split('\n').forEach(line => { if (line.includes('/')) { const pts = line.split('/'); pushItem(wLabel, pts[0], pts.slice(1).join('/'), ''); } });
+      });
+      return pool.sort(() => 0.5 - Math.random());
+    }
+
+    function buildLocalComboFallback(grammar, situation) {
+      const gLabel = grammar || '일상 회화';
+      const sLabel = situation || '일상생활';
+      const bank = [
+        { ko: '나 지금 엄청 배고파!', en: "I'm starving right now!" },
+        { ko: '우리 방과 후에 같이 놀자!', en: "Let's hang out after school!" },
+        { ko: '잠깐만, 나 신발 끈 묶어야 해.', en: "Hold on, I need to tie my shoes." },
+        { ko: '오늘 너 새 운동화 완전 멋지다!', en: "Your new sneakers look so cool!" },
+        { ko: '어, 나 지우개 안 가져왔어!', en: "Oh no, I forgot my eraser!" },
+        { ko: '우리 피자 한 조각 먹을래?', en: "Wanna grab a slice of pizza?" },
+        { ko: '너 혹시 연필 하나 더 있어?', en: "Do you have an extra pencil?" },
+        { ko: '이번 주말엔 늦잠 잘 거야!', en: "I'm going to sleep in this weekend!" },
+        { ko: '밖에 비 오니까 우산 챙겨!', en: "Grab an umbrella, it's raining!" },
+        { ko: '우리 5분만 쉬자!', en: "Let's take a quick five-minute break!" }
+      ];
+      return bank.map(it => ({ weekLabel: `${gLabel} · ${sLabel}`, korean: it.ko, english: it.en, hint: buildChallengeHint(it.en), exp: `상황(${sLabel})에서 자연스럽게 쓰는 원어민 표현입니다.` }));
+    }
+
+    function resolveHotPotatoSeconds() {
+      if (hotPotatoDurationSetting === 'random') return Math.floor(Math.random() * (45 - 15 + 1)) + 15;
+      const n = parseInt(hotPotatoDurationSetting, 10);
+      return [15, 30, 45, 60].includes(n) ? n : 30;
+    }
+
+    function stopHotPotatoTimer() {
+      if (hotPotatoTimerId) { clearInterval(hotPotatoTimerId); hotPotatoTimerId = null; }
+      hotPotatoIsRunning = false;
+    }
+
+    function getHpAudioCtx() {
+      try {
+        const AC = window.AudioContext || window.webkitAudioContext;
+        if (!AC) return null;
+        if (!hotPotatoAudioCtx) hotPotatoAudioCtx = new AC();
+        if (hotPotatoAudioCtx.state === 'suspended') hotPotatoAudioCtx.resume().catch(() => {});
+        return hotPotatoAudioCtx;
+      } catch (_) { return null; }
+    }
+
+    function playHpSound(type) {
+      if (isHotPotatoMuted) return;
+      const ctx = getHpAudioCtx();
+      if (!ctx) return;
+      try {
+        const now = ctx.currentTime;
+        const osc = ctx.createOscillator();
+        const gain = ctx.createGain();
+        if (type === 'boom') {
+          osc.type = 'sawtooth'; osc.frequency.setValueAtTime(140, now); osc.frequency.exponentialRampToValueAtTime(36, now + 0.4);
+          gain.gain.setValueAtTime(0.25, now); gain.gain.exponentialRampToValueAtTime(0.001, now + 0.42);
+          osc.connect(gain); gain.connect(ctx.destination); osc.start(); osc.stop(now + 0.43);
+        } else if (type === 'pass') {
+          osc.type = 'sine'; osc.frequency.setValueAtTime(587, now); osc.frequency.setValueAtTime(880, now + 0.06);
+          gain.gain.setValueAtTime(0.1, now); gain.gain.exponentialRampToValueAtTime(0.001, now + 0.16);
+          osc.connect(gain); gain.connect(ctx.destination); osc.start(); osc.stop(now + 0.17);
+        } else {
+          osc.type = type === 'urgent' ? 'triangle' : 'sine';
+          osc.frequency.setValueAtTime(type === 'urgent' ? 980 : 680, now);
+          gain.gain.setValueAtTime(type === 'urgent' ? 0.12 : 0.07, now);
+          gain.gain.exponentialRampToValueAtTime(0.001, now + 0.07);
+          osc.connect(gain); gain.connect(ctx.destination); osc.start(); osc.stop(now + 0.075);
+        }
+      } catch (_) {}
+    }
+
+    function triggerHotPotatoExplosion() {
+      stopHotPotatoTimer();
+      hotPotatoTimeLeft = 0; isExploded = true; isHotPotatoOverlayDismissed = false; isChallengeAnswerVisible = true;
+      hotPotatoResults[challengeIndex] = 'exploded';
+      challengeResults[challengeIndex] = 'retry';
+      playHpSound('boom');
+      const box = document.getElementById('challenge-modal-box');
+      if (box) { box.classList.remove('hot-potato-screen-shake'); void box.offsetWidth; box.classList.add('hot-potato-screen-shake'); }
+      renderChallengeUI();
+    }
+
+    function startHotPotatoTimer(resetTime = false) {
+      stopHotPotatoTimer();
+      if (!isChallengeOpen || !isHotPotatoMode || challengeStage !== 'playing' || challengeIsLoading) return;
+      if (resetTime) { hotPotatoSeconds = resolveHotPotatoSeconds(); hotPotatoTimeLeft = hotPotatoSeconds; isExploded = false; isHotPotatoOverlayDismissed = false; isChallengeAnswerVisible = false; }
+      if (isExploded || hotPotatoTimeLeft <= 0) { triggerHotPotatoExplosion(); return; }
+      hotPotatoIsRunning = true;
+      playHpSound(hotPotatoTimeLeft <= 3 ? 'urgent' : 'tick');
+      renderChallengeUI();
+      hotPotatoTimerId = setInterval(() => {
+        if (!isChallengeOpen || !isHotPotatoMode || challengeStage !== 'playing') { stopHotPotatoTimer(); return; }
+        hotPotatoTimeLeft = Math.max(0, hotPotatoTimeLeft - 1);
+        if (hotPotatoTimeLeft <= 0) { triggerHotPotatoExplosion(); return; }
+        playHpSound(hotPotatoTimeLeft <= 3 ? 'urgent' : 'tick');
+        if (!isHotPotatoTimeHidden) {
+          const countEl = document.getElementById('hp-timer-count');
+          const gaugeEl = document.getElementById('hp-timer-gauge');
+          if (countEl) countEl.innerText = `${hotPotatoTimeLeft}s`;
+          if (gaugeEl) gaugeEl.style.width = `${Math.max(0, Math.min(100, (hotPotatoTimeLeft / Math.max(1, hotPotatoSeconds)) * 100))}%`;
+        }
+      }, 1000);
+    }
+
+    window.openChallengeModal = () => {
+      if (!window.currentClass) { window.showTemporaryToast('클래스를 먼저 선택해 주세요.'); return; }
+      stopHotPotatoTimer();
+      isChallengeOpen = true; challengeStage = 'setup'; challengeIsLoading = false; challengeIsRetryRound = false;
+      isExploded = false; isHotPotatoOverlayDismissed = false; hotPotatoResults = {}; hotPotatoRelayCount = 0;
+      const weeks = getAvailableClassWeeks(window.currentClass.id);
+      challengeStartWeek = weeks[0]; challengeEndWeek = weeks[weeks.length - 1];
+      const badge = document.getElementById('challenge-class-badge');
+      if (badge) badge.innerText = window.currentClass.name;
+      document.getElementById('challenge-modal')?.classList.remove('hidden');
+      document.body.style.overflow = 'hidden';
+      renderChallengeUI();
+    };
+
+    window.closeChallengeModal = () => {
+      stopHotPotatoTimer(); isChallengeOpen = false;
+      if (window.speechSynthesis) window.speechSynthesis.cancel();
+      document.getElementById('challenge-modal')?.classList.add('hidden');
+      if (document.getElementById('view-modal')?.classList.contains('hidden')) document.body.style.overflow = 'auto';
+    };
+
+    window.setChallengeSourceMode = (m) => { stopHotPotatoTimer(); challengeSourceMode = m === 'customGrammar' ? 'customGrammar' : 'weeks'; renderChallengeUI(); };
+    window.setChallengeWeekRange = (bound, val) => {
+      const n = parseInt(val, 10); if (isNaN(n)) return;
+      if (bound === 'start') { challengeStartWeek = n; if (challengeStartWeek > challengeEndWeek) challengeEndWeek = n; }
+      else { challengeEndWeek = n; if (challengeEndWeek < challengeStartWeek) challengeStartWeek = n; }
+      renderChallengeUI();
+    };
+    window.toggleChallengeApiKeyBox = () => { showChallengeApiKeyBox = !showChallengeApiKeyBox; renderChallengeUI(); };
+    window.saveChallengeApiKey = () => {
+      const val = document.getElementById('challenge-api-key-input')?.value.trim() || '';
+      if (val) { safeStorageSet('howspeak_gemini_api_key', val); window.showTemporaryToast('Gemini API 키가 저장되었습니다!'); }
+      else { safeStorageRemove('howspeak_gemini_api_key'); window.showTemporaryToast('기본 모드로 전환되었습니다.'); }
+      showChallengeApiKeyBox = false; renderChallengeUI();
+    };
+    window.toggleHotPotatoMode = (en) => { stopHotPotatoTimer(); isHotPotatoMode = Boolean(en); hotPotatoSeconds = resolveHotPotatoSeconds(); hotPotatoTimeLeft = hotPotatoSeconds; isExploded = false; renderChallengeUI(); };
+    window.setHotPotatoSeconds = (val) => { stopHotPotatoTimer(); hotPotatoDurationSetting = val; hotPotatoSeconds = resolveHotPotatoSeconds(); hotPotatoTimeLeft = hotPotatoSeconds; isExploded = false; renderChallengeUI(); };
+    window.toggleHotPotatoTimeHidden = () => { isHotPotatoTimeHidden = !isHotPotatoTimeHidden; renderChallengeUI(); };
+    window.toggleHotPotatoMute = () => { isHotPotatoMuted = !isHotPotatoMuted; renderChallengeUI(); };
+    window.startOrPauseHotPotatoTimer = () => { if (hotPotatoIsRunning) { stopHotPotatoTimer(); renderChallengeUI(); } else { startHotPotatoTimer(hotPotatoTimeLeft <= 0); } };
+    window.dismissHotPotatoOverlay = () => { isHotPotatoOverlayDismissed = true; renderChallengeUI(); };
+
+    window.startClassChallenge = async () => {
+      if (!window.currentClass || challengeIsLoading) return;
+      stopHotPotatoTimer();
+      const clsId = window.currentClass.id;
+      const sW = Math.min(challengeStartWeek, challengeEndWeek), eW = Math.max(challengeStartWeek, challengeEndWeek);
+      const pool = collectClassExistingSentences(clsId, sW, eW);
+      if (pool.length === 0) { window.showTemporaryToast('선택한 주차 범위에 저장된 문장이 없습니다.'); return; }
+      challengeQuestions = pool.slice(0, 10);
+      appliedChallengeLabel = `${sW}~${eW}주차 범위`;
+      challengeIndex = 0; challengeResults = {}; hotPotatoResults = {}; hotPotatoRelayCount = 0;
+      challengeIsRetryRound = false; isChallengeAnswerVisible = false; isChallengeHintVisible = false; isExploded = false;
+      hotPotatoSeconds = resolveHotPotatoSeconds(); hotPotatoTimeLeft = hotPotatoSeconds;
+      challengeStage = 'playing'; renderChallengeUI();
+    };
+
+    window.startCustomGrammarChallenge = async () => {
+      if (!window.currentClass || challengeIsLoading) return;
+      const gInp = document.getElementById('challenge-custom-topic-input'); if (gInp) customGrammarTopic = gInp.value.trim();
+      const sInp = document.getElementById('challenge-custom-situation-input'); if (sInp) customSituation = sInp.value.trim();
+      if (!customGrammarTopic && !customSituation) { window.showTemporaryToast('문법 또는 대화 상황을 입력해 주세요.'); return; }
+      stopHotPotatoTimer();
+      challengeIsLoading = true; challengeStage = 'playing'; renderChallengeUI();
+      let items = [];
+      const apiKey = getActiveGeminiApiKey();
+      if (apiKey) {
+        try {
+          const ep = `https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash:generateContent?key=${apiKey}`;
+          const prompt = `Create 10 natural conversational English sentences combining grammar "${customGrammarTopic || 'everyday grammar'}" and situation "${customSituation || 'daily life'}". Class level: ${window.currentClass.name}. Output pure JSON array only: [{"korean":"...","english":"...","exp":"..."}].`;
+          const resp = await fetch(ep, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ contents: [{ parts: [{ text: prompt }] }] }) });
+          if (resp.ok) {
+            const j = await resp.json();
+            const raw = (j?.candidates?.[0]?.content?.parts?.[0]?.text || '').replace(/```(?:json)?|```/gi, '').trim();
+            const parsed = JSON.parse(raw);
+            if (Array.isArray(parsed) && parsed.length > 0) {
+              items = parsed.slice(0, 10).map(it => ({ weekLabel: `${customGrammarTopic || '회화'} · ${customSituation || '일상'}`, korean: it.korean || '', english: it.english || '', hint: buildChallengeHint(it.english), exp: it.exp || '' }));
+            }
+          }
+        } catch (err) { console.warn('Combo AI fallback:', err); }
+      }
+      if (items.length === 0) items = buildLocalComboFallback(customGrammarTopic, customSituation);
+      challengeQuestions = items; appliedChallengeLabel = `${customGrammarTopic || '자유 문법'} × ${customSituation || '일상'}`;
+      challengeIndex = 0; challengeResults = {}; hotPotatoResults = {}; hotPotatoRelayCount = 0;
+      challengeIsRetryRound = false; isChallengeAnswerVisible = false; isChallengeHintVisible = false; isExploded = false;
+      hotPotatoSeconds = resolveHotPotatoSeconds(); hotPotatoTimeLeft = hotPotatoSeconds;
+      challengeIsLoading = false; renderChallengeUI();
+    };
+
+    window.toggleChallengeHint = () => { isChallengeHintVisible = !isChallengeHintVisible; renderChallengeUI(); };
+    window.toggleChallengeAnswer = () => { isChallengeAnswerVisible = !isChallengeAnswerVisible; renderChallengeUI(); };
+    window.speakChallengeText = (custom) => {
+      const txt = custom || challengeQuestions[challengeIndex]?.english || '';
+      if (!txt || !('speechSynthesis' in window)) return;
+      try { window.speechSynthesis.cancel(); const u = new SpeechSynthesisUtterance(txt); u.lang = 'en-US'; u.rate = 0.92; window.speechSynthesis.speak(u); } catch (_) {}
+    };
+    window.prevChallengeQuestion = () => { if (challengeIndex > 0) { challengeIndex--; isChallengeAnswerVisible = false; isChallengeHintVisible = false; renderChallengeUI(); } };
+    window.nextChallengeQuestion = () => {
+      if (isHotPotatoMode) {
+        if (isExploded) return;
+        hotPotatoResults[challengeIndex] = 'pass'; challengeResults[challengeIndex] = 'pass'; hotPotatoRelayCount++; playHpSound('pass');
+        challengeIndex = (challengeIndex + 1) % challengeQuestions.length;
+        isChallengeAnswerVisible = false; isChallengeHintVisible = false; renderChallengeUI(); return;
+      }
+      if (challengeIndex < challengeQuestions.length - 1) { challengeIndex++; isChallengeAnswerVisible = false; isChallengeHintVisible = false; renderChallengeUI(); }
+      else { window.finishChallengeSummary(); }
+    };
+    window.markChallengeResult = (status) => { challengeResults[challengeIndex] = status === 'pass' ? 'pass' : 'retry'; window.nextChallengeQuestion(); };
+    window.startNextHotPotatoRound = () => {
+      isExploded = false; isHotPotatoOverlayDismissed = false; isChallengeAnswerVisible = false; isChallengeHintVisible = false;
+      hotPotatoRelayCount = 0; hotPotatoResults = {}; challengeResults = {};
+      challengeIndex = (challengeIndex + 1) % Math.max(1, challengeQuestions.length);
+      startHotPotatoTimer(true);
+    };
+    window.finishChallengeSummary = () => { stopHotPotatoTimer(); challengeStage = 'summary'; renderChallengeUI(); };
+    window.goChallengeSetup = () => { stopHotPotatoTimer(); challengeStage = 'setup'; renderChallengeUI(); };
+    window.retryWrongChallengeQuestions = () => {
+      const wrong = challengeQuestions.filter((_, i) => challengeResults[i] !== 'pass');
+      if (wrong.length === 0) return;
+      challengeQuestions = wrong; challengeIndex = 0; challengeResults = {}; challengeIsRetryRound = true; challengeStage = 'playing'; renderChallengeUI();
+    };
+    window.copyChallengeSentences = () => {
+      const txt = challengeQuestions.map((q, i) => `${i + 1}. ${q.korean}\n${q.english}`).join('\n\n');
+      const ta = document.createElement('textarea'); ta.value = txt; ta.style.position = 'fixed'; ta.style.opacity = '0';
+      document.body.appendChild(ta); ta.select();
+      try { document.execCommand('copy'); window.showTemporaryToast('10문장이 복사되었습니다!'); } finally { document.body.removeChild(ta); }
+    };
+
+    function renderHpControlsBar() {
+      return `<div class="rounded-2xl border ${isHotPotatoMode ? 'bg-amber-50 border-amber-300' : 'bg-slate-50 border-slate-200'} p-3 flex flex-wrap items-center justify-between gap-2">
+        <div class="flex items-center gap-1.5">
+          <button type="button" onclick="window.toggleHotPotatoMode(false)" class="px-3 py-1.5 rounded-xl text-xs font-black ${!isHotPotatoMode ? 'bg-indigo-600 text-white' : 'bg-white text-slate-500 border'}">📘 일반 연습</button>
+          <button type="button" onclick="window.toggleHotPotatoMode(true)" class="px-3 py-1.5 rounded-xl text-xs font-black ${isHotPotatoMode ? 'bg-amber-500 text-white' : 'bg-white text-slate-500 border'}">🥔 핫포테이토</button>
+        </div>
+        ${isHotPotatoMode ? `<div class="flex flex-wrap items-center gap-1">
+          ${[['random', '랜덤(15~45s)'], [15, '15s'], [30, '30s'], [45, '45s'], [60, '60s']].map(([v, l]) => `<button type="button" onclick="window.setHotPotatoSeconds('${v}')" class="px-2 py-1 rounded-lg text-[11px] font-black border ${String(hotPotatoDurationSetting) === String(v) ? 'bg-amber-600 text-white border-amber-600' : 'bg-white text-amber-900 border-amber-200'}">${l}</button>`).join('')}
+          <button type="button" onclick="window.toggleHotPotatoTimeHidden()" class="px-2 py-1 rounded-lg text-[11px] font-black border ${isHotPotatoTimeHidden ? 'bg-slate-900 text-amber-300' : 'bg-white text-slate-600'}">${isHotPotatoTimeHidden ? '시간 숨김' : '시간 표시'}</button>
+          <button type="button" onclick="window.toggleHotPotatoMute()" class="px-2 py-1 rounded-lg text-[11px] font-black border bg-white text-slate-600"><i class="fas ${isHotPotatoMuted ? 'fa-volume-xmark text-rose-500' : 'fa-volume-high'}"></i></button>
+        </div>` : `<span class="text-[11px] font-bold text-slate-400">폭탄 릴레이 게임이 필요하면 핫포테이토를 켜세요!</span>`}
+      </div>`;
+    }
+
+    function renderChallengeUI() {
+      const body = document.getElementById('challenge-modal-body');
+      if (!body || !window.currentClass) return;
+      const clsId = window.currentClass.id;
+      const clsData = window.lessonData[clsId] || {};
+
+      if (challengeIsLoading) {
+        body.innerHTML = `<div class="py-16 text-center space-y-3"><i class="fas fa-wand-magic-sparkles fa-spin text-3xl text-indigo-600"></i><div class="text-base font-black text-slate-800">원어민 10문장을 생성하고 있습니다...</div></div>`;
+        return;
+      }
+
+      if (challengeStage === 'setup') {
+        const weeks = getAvailableClassWeeks(clsId);
+        const sW = Math.min(challengeStartWeek, challengeEndWeek), eW = Math.max(challengeStartWeek, challengeEndWeek);
+        const cnt = collectClassExistingSentences(clsId, sW, eW).length;
+        body.innerHTML = `<div class="space-y-4">
+          <div class="flex bg-slate-100 p-1.5 rounded-2xl gap-1.5">
+            <button type="button" onclick="window.setChallengeSourceMode('weeks')" class="flex-1 py-2.5 rounded-xl text-xs sm:text-sm font-black ${challengeSourceMode !== 'customGrammar' ? 'bg-white text-indigo-700 shadow-sm' : 'text-slate-500'}">📚 주차별 범위 출제</button>
+            <button type="button" onclick="window.setChallengeSourceMode('customGrammar')" class="flex-1 py-2.5 rounded-xl text-xs sm:text-sm font-black ${challengeSourceMode === 'customGrammar' ? 'bg-white text-fuchsia-700 shadow-sm' : 'text-slate-500'}">🎯 문법 × 상황 생성</button>
+          </div>
+          ${challengeSourceMode === 'customGrammar' ? `
+            <div class="rounded-3xl border-2 border-fuchsia-200 bg-fuchsia-50/30 p-5 space-y-4">
+              <div class="flex justify-between items-center"><h4 class="text-sm font-black text-slate-900">🎯 문법 + 📍 상황 동시 맞춤 생성</h4><button type="button" onclick="window.toggleChallengeApiKeyBox()" class="px-2.5 py-1 rounded-full text-[11px] font-black border bg-white text-slate-600">🔑 ${getActiveGeminiApiKey() ? 'API 키 적용됨' : 'API 키 설정'}</button></div>
+              ${showChallengeApiKeyBox ? `<div class="bg-slate-900 p-3 rounded-2xl flex gap-2"><input id="challenge-api-key-input" type="password" value="${escapeChallengeHtml(getActiveGeminiApiKey())}" placeholder="AIza..." class="flex-1 px-3 py-2 rounded-xl bg-slate-800 text-white text-xs outline-none"><button type="button" onclick="window.saveChallengeApiKey()" class="px-4 py-2 rounded-xl bg-amber-400 text-slate-950 text-xs font-black">저장</button></div>` : ''}
+              <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                <input id="challenge-custom-topic-input" type="text" value="${escapeChallengeHtml(customGrammarTopic)}" placeholder="예: I'm doing, 조동사 should" class="w-full px-4 py-3 rounded-2xl border-2 border-indigo-200 bg-white text-sm font-bold outline-none">
+                <input id="challenge-custom-situation-input" type="text" value="${escapeChallengeHtml(customSituation)}" placeholder="예: 식당 주문, 친구랑 영화 대화" class="w-full px-4 py-3 rounded-2xl border-2 border-fuchsia-200 bg-white text-sm font-bold outline-none">
+              </div>
+              ${renderHpControlsBar()}
+              <button type="button" onclick="window.startCustomGrammarChallenge()" class="w-full py-3.5 rounded-2xl bg-indigo-600 hover:bg-indigo-700 text-white font-black text-sm shadow-lg"><i class="fas fa-wand-magic-sparkles mr-1"></i> 문법 × 상황 10문장 생성</button>
+            </div>
+          ` : `
+            <div class="rounded-3xl border-2 border-indigo-100 bg-white p-5 space-y-4">
+              <div class="flex justify-between items-center"><h4 class="text-sm font-black text-slate-900">📚 주차별 범위 선택</h4><span class="text-xs font-black px-3 py-1 rounded-full bg-indigo-50 text-indigo-700">저장 문장 ${cnt}개</span></div>
+              <div class="grid grid-cols-2 gap-3">
+                <select onchange="window.setChallengeWeekRange('start', this.value)" class="px-3 py-2.5 rounded-xl border bg-slate-50 text-sm font-black">${weeks.map(w => `<option value="${w}" ${sW === w ? 'selected' : ''}>${w}주차 · ${escapeChallengeHtml((clsData[w]?.title || '').slice(0, 14))}</option>`).join('')}</select>
+                <select onchange="window.setChallengeWeekRange('end', this.value)" class="px-3 py-2.5 rounded-xl border bg-slate-50 text-sm font-black">${weeks.map(w => `<option value="${w}" ${eW === w ? 'selected' : ''}>${w}주차 · ${escapeChallengeHtml((clsData[w]?.title || '').slice(0, 14))}</option>`).join('')}</select>
+              </div>
+              ${renderHpControlsBar()}
+              <button type="button" onclick="window.startClassChallenge()" class="w-full py-3.5 rounded-2xl bg-indigo-600 hover:bg-indigo-700 text-white font-black text-sm shadow-lg"><i class="fas fa-dice mr-1"></i> ${sW}~${eW}주차 랜덤 10문장 시작</button>
+            </div>
+          `}
+        </div>`;
+        return;
+      }
+
+      if (challengeStage === 'summary') {
+        const total = challengeQuestions.length;
+        const pass = Object.values(challengeResults).filter(v => v === 'pass').length;
+        const boom = Object.values(hotPotatoResults).filter(v => v === 'exploded').length;
+        const retry = challengeQuestions.filter((_, i) => challengeResults[i] !== 'pass').length;
+        body.innerHTML = `<div class="space-y-4">
+          <div class="grid grid-cols-3 gap-3 text-center">
+            <div class="bg-emerald-50 border border-emerald-200 rounded-2xl p-4"><div class="text-xs font-black text-emerald-700">⭕ 통과</div><div class="text-2xl font-black text-emerald-600">${pass}</div></div>
+            <div class="bg-rose-50 border border-rose-200 rounded-2xl p-4"><div class="text-xs font-black text-rose-700">${isHotPotatoMode ? '💥 폭발' : '❌ 다시 연습'}</div><div class="text-2xl font-black text-rose-600">${isHotPotatoMode ? boom : retry}</div></div>
+            <div class="bg-indigo-50 border border-indigo-200 rounded-2xl p-4"><div class="text-xs font-black text-indigo-700">${isHotPotatoMode ? '🥔 릴레이' : '📊 달성률'}</div><div class="text-2xl font-black text-indigo-600">${isHotPotatoMode ? `${hotPotatoRelayCount}회` : `${total ? Math.round((pass / total) * 100) : 0}%`}</div></div>
+          </div>
+          <div class="flex flex-wrap gap-2">
+            <button type="button" onclick="window.copyChallengeSentences()" class="flex-1 py-2.5 px-4 rounded-xl bg-indigo-50 text-indigo-700 border border-indigo-200 text-xs font-black"><i class="far fa-copy mr-1"></i> 전체 복사</button>
+            ${retry > 0 ? `<button type="button" onclick="window.retryWrongChallengeQuestions()" class="flex-1 py-2.5 px-4 rounded-xl bg-amber-500 text-white text-xs font-black">🔄 틀린 ${retry}문장 다시 풀기</button>` : ''}
+            <button type="button" onclick="window.goChallengeSetup()" class="py-2.5 px-4 rounded-xl bg-slate-100 text-slate-700 text-xs font-black">⚙️ 설정</button>
+          </div>
+          <div class="space-y-2 max-h-[42vh] overflow-y-auto">${challengeQuestions.map((it, i) => `<div class="p-3 rounded-2xl border bg-white flex justify-between gap-3"><div><div class="text-xs font-black text-indigo-600">${i + 1}.</div><div class="text-sm font-black text-slate-800">${escapeChallengeHtml(it.korean)}</div><div class="text-sm font-black text-indigo-700 rounded-en">${escapeChallengeHtml(it.english)}</div></div><button type="button" onclick="window.speakChallengeText('${escapeChallengeHtml(it.english)}')" class="w-8 h-8 rounded-xl bg-indigo-50 text-indigo-600 shrink-0"><i class="fas fa-volume-high text-xs"></i></button></div>`).join('')}</div>
+        </div>`;
+        return;
+      }
+
+      const q = challengeQuestions[challengeIndex] || challengeQuestions[0];
+      const ratio = Math.max(0, Math.min(100, (hotPotatoTimeLeft / Math.max(1, hotPotatoSeconds)) * 100));
+      body.innerHTML = `<div class="relative space-y-4">
+        <div class="flex flex-wrap justify-between items-center gap-2">
+          <div class="flex items-center gap-2"><span class="px-3 py-1 rounded-full bg-slate-900 text-white text-xs font-black">${challengeIndex + 1} / ${challengeQuestions.length}</span><span class="text-xs font-bold text-slate-500">${escapeChallengeHtml(appliedChallengeLabel)}</span></div>
+          <div class="flex gap-1.5"><button type="button" onclick="window.copyChallengeSentences()" class="px-3 py-1.5 rounded-xl bg-slate-100 text-slate-700 text-xs font-black">복사</button><button type="button" onclick="window.goChallengeSetup()" class="px-3 py-1.5 rounded-xl bg-white border text-slate-500 text-xs font-black">설정</button></div>
+        </div>
+        ${isHotPotatoMode ? `<div class="rounded-2xl border-2 p-3 ${isExploded ? 'bg-rose-50 border-rose-300' : 'bg-amber-50 border-amber-200'} space-y-2">
+          <div class="flex justify-between items-center">
+            <span class="text-xs font-black text-amber-900">${isHotPotatoTimeHidden ? '💣 비밀 폭탄 작동 중' : '🥔 핫포테이토 타이머'} · 릴레이 ${hotPotatoRelayCount}회</span>
+            <div class="flex items-center gap-2">
+              ${!isExploded ? `<button type="button" onclick="window.startOrPauseHotPotatoTimer()" class="px-3 py-1 rounded-xl text-xs font-black text-white ${hotPotatoIsRunning ? 'bg-amber-600' : 'bg-emerald-600'}">${hotPotatoIsRunning ? '일시정지' : '시작'}</button>` : ''}
+              <span id="hp-timer-count" class="text-2xl font-black tabular-nums ${isExploded ? 'text-rose-600' : 'text-amber-700'}">${isHotPotatoTimeHidden ? '???' : (isExploded ? 'BOOM!' : `${hotPotatoTimeLeft}s`)}</span>
+            </div>
+          </div>
+          ${!isHotPotatoTimeHidden ? `<div class="w-full h-2.5 bg-white rounded-full overflow-hidden border"><div id="hp-timer-gauge" class="h-full transition-all duration-700 ${hotPotatoTimeLeft <= 3 ? 'bg-rose-500' : 'bg-emerald-500'}" style="width:${isExploded ? 0 : ratio}%;"></div></div>` : ''}
+        </div>` : ''}
+        <div class="bg-slate-50 border-2 border-slate-200 rounded-3xl p-6 text-center space-y-4">
+          <span class="px-3 py-1 rounded-full bg-indigo-100 text-indigo-700 text-[11px] font-black">Korean → English</span>
+          <div class="text-2xl sm:text-3xl font-black text-slate-900 break-keep">${escapeChallengeHtml(q.korean)}</div>
+          <div><button type="button" onclick="window.toggleChallengeHint()" class="px-4 py-1.5 rounded-full text-xs font-black border bg-white text-slate-600">${isChallengeHintVisible ? '힌트 숨기기' : '💡 단어 힌트 보기'}</button>${isChallengeHintVisible ? `<div class="mt-2 inline-block px-4 py-1.5 rounded-xl bg-amber-50 border border-amber-200 text-xs font-black text-amber-900">Hint: ${escapeChallengeHtml(q.hint || '')}</div>` : ''}</div>
+          <div class="pt-3 border-t border-slate-200">
+            ${!isChallengeAnswerVisible ? `<button type="button" onclick="window.toggleChallengeAnswer()" class="px-7 py-3 rounded-2xl bg-slate-900 text-white font-black text-sm shadow-lg"><i class="fas fa-eye mr-1"></i> 정답 확인 (Space)</button>` : `<div class="space-y-2 fade-in"><div class="text-xl sm:text-2xl font-black text-indigo-700 rounded-en">${escapeChallengeHtml(q.english)}</div><button type="button" onclick="window.speakChallengeText()" class="px-4 py-1.5 rounded-full bg-indigo-600 text-white text-xs font-black"><i class="fas fa-volume-high mr-1"></i> 발음 듣기 (S)</button>${q.exp ? `<div class="text-xs font-bold text-slate-500">${escapeChallengeHtml(q.exp)}</div>` : ''}</div>`}
+          </div>
+        </div>
+        <div class="flex justify-between items-center gap-2">
+          <button type="button" onclick="window.prevChallengeQuestion()" class="px-4 py-3 rounded-xl border text-xs font-black text-slate-600">이전 (←)</button>
+          <div class="flex gap-2">
+            ${isHotPotatoMode ? (isExploded ? `<button type="button" onclick="window.startNextHotPotatoRound()" class="px-6 py-3 rounded-xl bg-amber-500 text-white text-sm font-black">🔄 다음 라운드</button>` : `<button type="button" onclick="window.nextChallengeQuestion()" class="px-6 py-3 rounded-xl bg-emerald-600 text-white text-sm font-black">통과(O) → 다음 사람</button>`) : `<button type="button" onclick="window.markChallengeResult('retry')" class="px-4 py-3 rounded-xl bg-rose-50 text-rose-700 border border-rose-200 text-xs font-black">❌ 다시</button><button type="button" onclick="window.markChallengeResult('pass')" class="px-6 py-3 rounded-xl bg-emerald-600 text-white text-xs font-black">⭕ 맞혔어요</button>`}
+          </div>
+          <button type="button" onclick="window.finishChallengeSummary()" class="px-4 py-3 rounded-xl bg-slate-100 text-xs font-black text-slate-700">결과</button>
+        </div>
+        ${isHotPotatoMode && isExploded && !isHotPotatoOverlayDismissed ? `<div class="absolute inset-0 z-30 bg-rose-950/92 backdrop-blur-sm rounded-3xl flex flex-col items-center justify-center p-6 text-center boom-pop-anim">
+          <div class="text-6xl mb-2 animate-bounce">💥</div>
+          <h3 class="text-2xl font-black text-white mb-3">펑! (BOOM!) 지금 차례인 사람 당첨!</h3>
+          <div class="bg-white rounded-2xl p-4 w-full max-w-md mb-4 text-slate-900"><div class="text-sm font-black">${escapeChallengeHtml(q.korean)}</div><div class="text-lg font-black text-indigo-700 rounded-en">${escapeChallengeHtml(q.english)}</div></div>
+          <div class="flex gap-2"><button type="button" onclick="window.startNextHotPotatoRound()" class="px-6 py-3 rounded-2xl bg-amber-400 text-amber-950 font-black text-sm">🔄 다음 라운드</button><button type="button" onclick="window.dismissHotPotatoOverlay()" class="px-4 py-3 rounded-2xl bg-white/20 text-white font-black text-xs">카드 확인</button></div>
+        </div>` : ''}
+      </div>`;
+    }
+
+    document.addEventListener('keydown', (e) => {
+      if (!isChallengeOpen || challengeStage !== 'playing' || challengeIsLoading) return;
+      const tag = document.activeElement?.tagName;
+      if (tag === 'INPUT' || tag === 'TEXTAREA' || tag === 'SELECT') return;
+      if (e.code === 'Space' || e.key === ' ') { e.preventDefault(); window.toggleChallengeAnswer(); }
+      else if (e.key === 'ArrowRight') { e.preventDefault(); window.nextChallengeQuestion(); }
+      else if (e.key === 'ArrowLeft') { e.preventDefault(); window.prevChallengeQuestion(); }
+      else if (e.key === 's' || e.key === 'S') { e.preventDefault(); window.speakChallengeText(); }
+    });
+
+    // =========================================================================
+    // [6단계] PDF 다중 다운로드(병합 안정화) + URL 해시 복원 + 최종 오류 점검
+    // =========================================================================
+    function syncUrlHash(clsId = '', partNum = '', mode = '') {
+      try {
+        const currentHash = window.location.hash || '';
+        const isAppHash = /(^#|&)cls=/.test(currentHash);
+        const params = new URLSearchParams();
+        if (clsId) params.set('cls', clsId);
+        if (partNum) params.set('part', String(partNum));
+        if (mode) params.set('mode', mode);
+        const nextHash = params.toString() ? `#${params.toString()}` : '';
+        if (!nextHash && !isAppHash) return;
+        if (currentHash !== nextHash) {
+          try {
+            window.history.replaceState(null, '', nextHash || (window.location.pathname + window.location.search));
+          } catch (_) {
+            if (nextHash) window.location.hash = nextHash;
+          }
+        }
+      } catch (_) {}
+    }
+
+    function restoreViewFromUrl() {
+      try {
+        const hashQuery = window.location.hash ? window.location.hash.replace(/^#/, '') : '';
+        const searchQuery = window.location.search ? window.location.search.replace(/^\?/, '') : '';
+        const hashParams = new URLSearchParams(hashQuery);
+        const searchParams = new URLSearchParams(searchQuery);
+        const clsId = (hashParams.get('cls') || searchParams.get('cls') || '').trim().toLowerCase();
+        const partNum = parseInt(hashParams.get('part') || searchParams.get('part') || '', 10);
+        const mode = (hashParams.get('mode') || searchParams.get('mode') || 'giu').trim();
+        const targetCls = classes.find(c => c.id === clsId);
+        if (!targetCls) return false;
+        window.renderClassParts(targetCls);
+        if (!isNaN(partNum) && window.lessonData[targetCls.id]?.[partNum]) {
+          const allowedModes = ['textbook', 'giu', 'homework', 'expansion', 'quiz'];
+          window.openModal(partNum, allowedModes.includes(mode) ? mode : 'giu');
+        }
+        return true;
+      } catch (_) {
+        return false;
+      }
+    }
+
+    window.openPdfModal = () => {
+      document.getElementById('pdf-modal')?.classList.remove('hidden');
+      if (window.currentPart) {
+        document.getElementById('pdf-start-part').value = window.currentPart;
+        document.getElementById('pdf-end-part').value = window.currentPart;
+      }
+      const giuCheck = document.getElementById('pdf-content-giu');
+      if (giuCheck && window.activeMode === 'giu') {
+        giuCheck.checked = true;
+        document.getElementById('pdf-content-textbook').checked = false;
+        document.getElementById('pdf-content-problems').checked = false;
+      }
+    };
+
+    window.closePdfModal = () => {
+      document.getElementById('pdf-modal')?.classList.add('hidden');
+    };
+
+    async function captureContainerToPdf(containerId, pdf, isFirstPage) {
+      const container = document.getElementById(containerId);
+      if (!container) return isFirstPage;
+      const pages = Array.from(container.querySelectorAll('.paper-container, .giu-page'));
+      if (pages.length === 0) return isFirstPage;
+
+      // 뷰포트 정위치(0,0) 전용 캡처 스테이지로 백지화(Culling) 현상 원천 차단
+      const stage = document.createElement('div');
+      stage.style.cssText = 'position:fixed; top:0; left:0; width:210mm; background:#ffffff; z-index:240; pointer-events:none; margin:0; padding:0;';
+      document.body.appendChild(stage);
+      document.body.classList.add('pdf-capturing');
+
+      try {
+        for (let i = 0; i < pages.length; i++) {
+          const clonedPage = pages[i].cloneNode(true);
+          clonedPage.style.margin = '0';
+          clonedPage.style.boxShadow = 'none';
+          clonedPage.querySelectorAll('.handwriting-en[contenteditable="true"]').forEach(el => { el.innerHTML = ''; });
+          stage.innerHTML = '';
+          stage.appendChild(clonedPage);
+
+          await new Promise(r => requestAnimationFrame(() => requestAnimationFrame(r)));
+          await new Promise(r => setTimeout(r, 80));
+
+          const canvas = await html2canvas(clonedPage, {
+            scale: 2.0,
+            useCORS: true,
+            backgroundColor: '#ffffff',
+            scrollX: 0,
+            scrollY: 0,
+            width: clonedPage.offsetWidth,
+            height: clonedPage.offsetHeight,
+            windowWidth: clonedPage.offsetWidth,
+            windowHeight: clonedPage.offsetHeight
+          });
+          if (!isFirstPage) pdf.addPage();
+          isFirstPage = false;
+          pdf.addImage(canvas.toDataURL('image/jpeg', 0.95), 'JPEG', 0, 0, 210, 297, undefined, 'FAST');
+        }
+      } finally {
+        document.body.classList.remove('pdf-capturing');
+        stage.remove();
+      }
+      return isFirstPage;
+    }
+
+    window.executePdfDownload = async () => {
+      if (!window.currentClass) { window.showTemporaryToast('클래스를 먼저 선택해주세요.'); return; }
+      if (!window.jspdf || !window.html2canvas) {
+        window.showTemporaryToast('PDF 라이브러리를 불러오는 중입니다. 잠시 후 다시 시도해 주세요.');
+        return;
+      }
+      const start = parseInt(document.getElementById('pdf-start-part').value, 10);
+      const end = parseInt(document.getElementById('pdf-end-part').value, 10);
+      if (isNaN(start) || isNaN(end) || start > end || start < 1) {
+        window.showTemporaryToast('올바른 시작~종료 파트 구간을 설정해주세요.');
+        return;
+      }
+      const optTextbook = document.getElementById('pdf-content-textbook')?.checked;
+      const optGiu = document.getElementById('pdf-content-giu')?.checked;
+      const optProblems = document.getElementById('pdf-content-problems')?.checked;
+      const optHomework = document.getElementById('pdf-content-homework')?.checked;
+      if (!optTextbook && !optGiu && !optProblems && !optHomework) {
+        window.showTemporaryToast('출력할 내용을 최소 하나 이상 선택해주세요.');
+        return;
+      }
+
+      const btn = document.getElementById('pdf-execute-btn');
+      const origHtml = btn ? btn.innerHTML : '';
+      if (btn) {
+        btn.disabled = true;
+        btn.innerHTML = '<i class="fas fa-spinner fa-spin mr-2"></i> PDF 생성 중...';
+      }
+
+      const { jsPDF } = window.jspdf;
+      const pdf = new jsPDF({ orientation: 'portrait', unit: 'mm', format: 'a4' });
+      let isFirstPage = true;
+      const originalMode = window.activeMode;
+      const originalPart = window.currentPart;
+      const viewModal = document.getElementById('view-modal');
+      const wasModalHidden = viewModal && viewModal.classList.contains('hidden');
+
+      try {
+        if (wasModalHidden && viewModal) {
+          viewModal.style.visibility = 'hidden';
+          viewModal.classList.remove('hidden');
+        }
+
+        for (let i = start; i <= end; i++) {
+          if (!window.lessonData[window.currentClass.id]?.[i]) continue;
+          window.currentPart = i;
+          if (optTextbook) {
+            window.activeMode = 'textbook';
+            await loadAndTranslateSentences();
+            renderTextbook();
+            isFirstPage = await captureContainerToPdf('pages-container', pdf, isFirstPage);
+          }
+          if (optGiu) {
+            window.activeMode = 'giu';
+            await loadAndTranslateSentences();
+            renderGIU();
+            isFirstPage = await captureContainerToPdf('giu-container', pdf, isFirstPage);
+          }
+          if (optProblems) {
+            window.activeMode = 'quiz';
+            if (await loadAndTranslateSentences()) {
+              renderQuiz();
+              isFirstPage = await captureContainerToPdf('quiz-container', pdf, isFirstPage);
+            }
+            window.activeMode = 'expansion';
+            renderExpansion();
+            isFirstPage = await captureContainerToPdf('expansion-container', pdf, isFirstPage);
+          }
+          if (optHomework) {
+            window.activeMode = 'homework';
+            if (await loadAndTranslateSentences()) {
+              renderHomework();
+              isFirstPage = await captureContainerToPdf('homework-container', pdf, isFirstPage);
+            }
+          }
+        }
+
+        if (wasModalHidden && viewModal) {
+          viewModal.classList.add('hidden');
+          viewModal.style.visibility = '';
+        }
+
+        if (isFirstPage) {
+          window.showTemporaryToast('해당 구간에 출력할 내용이 없습니다.');
+        } else {
+          pdf.save(`HowSpeak_${window.currentClass.name}_Part_${start}-${end}.pdf`);
+          window.showTemporaryToast('PDF 생성 및 다운로드가 완료되었습니다!');
+          window.closePdfModal();
+        }
+
+        window.activeMode = originalMode;
+        window.currentPart = originalPart;
+        if (!wasModalHidden && originalMode) window.switchMode(originalMode);
+      } catch (err) {
+        console.error('PDF Export Error:', err);
+        window.showTemporaryToast('PDF 생성 중 오류가 발생했습니다.');
+      } finally {
+        if (wasModalHidden && viewModal) {
+          viewModal.classList.add('hidden');
+          viewModal.style.visibility = '';
+        }
+        if (btn) { btn.disabled = false; btn.innerHTML = origHtml; }
+      }
+    };
+
+    // 최종 앱 초기화 (URL 해시 복원 우선 실행 + hashchange 연동)
+    function initFinalApp() {
+      try {
+        if (!restoreViewFromUrl()) window.renderHome();
+      } catch (e) {
+        console.error('Initial render error:', e);
+        window.renderHome();
+      }
+      window.addEventListener('hashchange', () => {
+        if (/(^#|&)cls=/.test(window.location.hash || '')) restoreViewFromUrl();
+      });
+    }
+    initFinalApp();
+  </script>
+</body>
+</html>
