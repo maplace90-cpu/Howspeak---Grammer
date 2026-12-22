@@ -568,6 +568,73 @@
       <div id="homework-container" class="flex flex-col items-center font-black w-full hidden"></div>
       <div id="expansion-container" class="flex flex-col items-center font-black w-full hidden"></div>
       <div id="quiz-container" class="flex flex-col items-center font-black w-full hidden"></div>
+
+      <!-- [복원] 문장 연습 1 / 문장확장연습 카드뉴스 영역 -->
+      <div id="practice-container" class="w-full max-w-5xl flex flex-col md:flex-row gap-8 items-start h-full fade-in font-black hidden">
+        <div class="w-full md:w-80 bg-white rounded-3xl shadow-xl border border-slate-100 overflow-hidden sticky top-0">
+          <div class="p-5 border-b bg-slate-50 flex items-center justify-between text-slate-800 font-black">
+            <div><i class="fas fa-list-check text-teal-600" id="practice-list-icon"></i> 학습 목록</div>
+            <button type="button" onclick="window.copyPracticeSentences()" class="bg-indigo-50 text-indigo-600 px-3 py-1.5 rounded-lg text-[10px] font-black hover:bg-indigo-100 transition-colors flex items-center gap-1 shadow-sm">
+              <i class="far fa-copy"></i> 전체 복사
+            </button>
+          </div>
+          <div id="sentence-list" class="max-h-[60vh] overflow-y-auto p-2 space-y-1 text-xs font-black"></div>
+        </div>
+        <div class="flex-1 bg-white rounded-3xl shadow-2xl border border-slate-100 p-8 md:p-12 flex flex-col items-center justify-center min-h-[60vh] relative text-center font-black w-full">
+          <div class="absolute top-6 right-8 text-slate-300 font-black text-2xl" id="practice-index">01 / 01</div>
+          <div class="w-full space-y-4">
+            <div class="flex justify-center items-center gap-4 relative">
+              <button type="button" onclick="window.moveSentenceUp()" class="absolute left-0 w-8 h-8 rounded-full bg-slate-100 hover:bg-slate-200 flex items-center justify-center text-slate-500 transition-colors" title="문장 위로 이동"><i class="fas fa-arrow-up"></i></button>
+              <span class="uppercase tracking-widest text-sm font-black px-4 py-1.5 rounded-full text-teal-900 bg-teal-50" id="practice-ko-label">Korean</span>
+              <button type="button" onclick="window.moveSentenceDown()" class="absolute right-0 w-8 h-8 rounded-full bg-slate-100 hover:bg-slate-200 flex items-center justify-center text-slate-500 transition-colors" title="문장 아래로 이동"><i class="fas fa-arrow-down"></i></button>
+            </div>
+            <div id="practice-ko-container" class="w-full mt-2"></div>
+          </div>
+          <div class="h-px w-32 bg-slate-100 mx-auto my-8"></div>
+          <div id="practice-en-box" class="space-y-4 opacity-0 transition-opacity duration-300 font-black w-full" style="opacity:0;">
+            <span class="text-emerald-500 uppercase tracking-widest text-sm font-black bg-emerald-50 px-4 py-1.5 rounded-full">English</span>
+            <div id="practice-en-container" class="space-y-3 mt-4 font-black"></div>
+          </div>
+          <div class="mt-12 flex items-center gap-4 sm:gap-6 font-black">
+            <button type="button" onclick="window.prevSentence()" class="w-14 h-14 sm:w-16 sm:h-16 rounded-2xl border-2 border-slate-100 text-slate-400 hover:bg-slate-50 flex items-center justify-center transition-all"><i class="fas fa-arrow-left text-xl"></i></button>
+            <button type="button" onclick="window.toggleAnswer()" id="reveal-btn" class="bg-slate-900 text-white px-8 sm:px-10 py-4 sm:py-5 rounded-2xl font-black shadow-xl flex items-center gap-3 hover:scale-105 transition-all"><i class="fas fa-eye"></i> 정답 확인</button>
+            <button type="button" onclick="window.nextSentence()" id="next-btn-ui" class="w-14 h-14 sm:w-16 sm:h-16 rounded-2xl text-white shadow-lg flex items-center justify-center hover:scale-105 transition-all bg-teal-600"><i class="fas fa-arrow-right text-xl"></i></button>
+          </div>
+        </div>
+      </div>
+
+      <!-- [복원] 대화 연습(Dialogue Practice) 카드 영역 -->
+      <div id="practice-dialogue-container" class="w-full max-w-5xl flex flex-col items-center justify-center h-full fade-in font-black mt-6 hidden">
+        <div class="bg-white w-full rounded-3xl shadow-2xl border border-slate-100 p-8 md:p-12 flex flex-col min-h-[60vh] relative font-black">
+          <div class="absolute top-6 left-8 flex items-center gap-2">
+            <button type="button" onclick="window.copyDialogueSentences()" class="bg-indigo-50 text-indigo-600 px-4 py-2 rounded-xl text-xs font-black hover:bg-indigo-100 transition-colors flex items-center gap-1.5 shadow-sm border border-indigo-100">
+              <i class="far fa-copy"></i> 대화 전체 복사
+            </button>
+          </div>
+          <div class="absolute top-6 right-8 text-slate-300 font-black text-2xl" id="practice-dialogue-index">01 / 01</div>
+          <div class="text-center mb-8 mt-4">
+            <span class="uppercase tracking-widest text-sm font-black px-4 py-1.5 rounded-full text-indigo-900 bg-indigo-50">
+              <i class="fas fa-comments"></i> Dialogue Practice
+            </span>
+          </div>
+          <div class="flex flex-col gap-8 w-full mt-4 max-w-3xl mx-auto flex-1 justify-center">
+            <div class="flex items-start gap-4">
+              <div class="bg-indigo-100 text-indigo-700 w-12 h-12 rounded-full flex items-center justify-center font-black text-xl flex-none shadow-sm">A</div>
+              <div id="dialogue-a-box" onclick="window.toggleDialogueBox('A')" class="flex-1 p-6 rounded-2xl text-2xl md:text-3xl font-black cursor-pointer hover:opacity-80 transition-colors shadow-sm text-left leading-snug bg-slate-50 border border-slate-200 text-slate-800"></div>
+            </div>
+            <div class="flex items-start gap-4 flex-row-reverse">
+              <div class="bg-emerald-100 text-emerald-700 w-12 h-12 rounded-full flex items-center justify-center font-black text-xl flex-none shadow-sm">B</div>
+              <div id="dialogue-b-box" onclick="window.toggleDialogueBox('B')" class="flex-1 p-6 rounded-2xl font-black cursor-pointer hover:bg-emerald-50 transition-colors shadow-sm text-center border-2 border-dashed border-emerald-200 bg-white">
+                <div class="text-emerald-400 opacity-60 text-xl flex items-center justify-center h-full gap-2"><i class="fas fa-lock"></i> B 대화 가려짐 (클릭하여 확인)</div>
+              </div>
+            </div>
+          </div>
+          <div class="mt-12 flex items-center justify-center gap-6 font-black w-full">
+            <button type="button" onclick="window.prevDialogueState()" class="w-16 h-16 rounded-2xl border-2 border-slate-100 text-slate-400 hover:bg-slate-50 flex items-center justify-center transition-all"><i class="fas fa-arrow-left text-xl"></i></button>
+            <button type="button" onclick="window.nextDialogueState()" class="bg-indigo-600 text-white px-10 py-5 rounded-2xl font-black shadow-xl flex items-center gap-3 hover:scale-105 transition-all">다음 진행 <i class="fas fa-arrow-right ml-2"></i></button>
+          </div>
+        </div>
+      </div>
     </div>
 
     <!-- Bottom Actions Bar -->
@@ -580,6 +647,9 @@
           <button type="button" onclick="window.switchMode('homework')" id="tab-homework" class="px-4 py-2 rounded-lg text-sm transition-all text-slate-500 hover:text-indigo-600 font-black flex items-center gap-1.5">쓰기 연습</button>
           <button type="button" onclick="window.switchMode('expansion')" id="tab-expansion" class="px-4 py-2 rounded-lg text-sm transition-all text-slate-500 hover:text-indigo-600 font-black flex items-center gap-1.5">문장 확장</button>
           <button type="button" onclick="window.switchMode('quiz')" id="tab-quiz" class="px-4 py-2 rounded-lg text-sm transition-all text-slate-500 hover:text-indigo-600 font-black flex items-center gap-1.5">문제 파트</button>
+          <button type="button" onclick="window.switchMode('practice')" id="tab-practice" class="px-4 py-2 rounded-lg text-sm transition-all text-slate-500 hover:text-indigo-600 font-black flex items-center gap-1.5">문장 연습 1</button>
+          <button type="button" onclick="window.switchMode('practice2')" id="tab-practice2" class="px-4 py-2 rounded-lg text-sm transition-all text-slate-500 hover:text-indigo-600 font-black flex items-center gap-1.5">문장확장연습</button>
+          <button type="button" onclick="window.switchMode('practice3')" id="tab-practice3" class="px-4 py-2 rounded-lg text-sm transition-all text-slate-500 hover:text-indigo-600 font-black flex items-center gap-1.5">대화 연습</button>
         </div>
       </div>
       <div class="flex items-center gap-3 mr-4 font-black">
@@ -1674,14 +1744,19 @@
       window.isInlineEditMode = false;
       const inlineEditBtn = document.getElementById('inline-edit-btn');
       if (inlineEditBtn) {
-        inlineEditBtn.className = 'bg-amber-100 text-amber-700 px-5 py-2.5 rounded-xl text-sm font-black hover:bg-amber-200 transition-all flex items-center gap-2 shadow-sm';
-        inlineEditBtn.innerHTML = '<i class="fas fa-pen-to-square"></i> 화면 직접 편집';
+        if (mode === 'practice' || mode === 'practice2' || mode === 'practice3') {
+          inlineEditBtn.classList.add('hidden');
+        } else {
+          inlineEditBtn.classList.remove('hidden');
+          inlineEditBtn.className = 'bg-amber-100 text-amber-700 px-5 py-2.5 rounded-xl text-sm font-black hover:bg-amber-200 transition-all flex items-center gap-2 shadow-sm';
+          inlineEditBtn.innerHTML = '<i class="fas fa-pen-to-square"></i> 화면 직접 편집';
+        }
       }
 
-      ['pages-container', 'giu-container', 'homework-container', 'expansion-container', 'quiz-container'].forEach(id => {
+      ['pages-container', 'giu-container', 'homework-container', 'expansion-container', 'quiz-container', 'practice-container', 'practice-dialogue-container'].forEach(id => {
         document.getElementById(id)?.classList.add('hidden');
       });
-      ['textbook', 'giu', 'homework', 'expansion', 'quiz'].forEach(m => {
+      ['textbook', 'giu', 'homework', 'expansion', 'quiz', 'practice', 'practice2', 'practice3'].forEach(m => {
         const btn = document.getElementById(`tab-${m}`);
         if (!btn) return;
         if (m === mode) {
@@ -1689,13 +1764,30 @@
           if (m === 'giu') activeColor = 'text-indigo-700';
           if (m === 'expansion') activeColor = 'text-fuchsia-600';
           if (m === 'quiz') activeColor = 'text-amber-600';
+          if (m === 'practice2') activeColor = 'text-teal-600';
+          if (m === 'practice3') activeColor = 'text-rose-600';
           btn.className = `px-4 py-2 rounded-lg text-sm font-black transition-all bg-white shadow-sm flex items-center gap-1.5 ${activeColor}`;
         } else {
           btn.className = 'px-4 py-2 rounded-lg text-sm transition-all text-slate-500 hover:text-indigo-600 font-black flex items-center gap-1.5';
         }
       });
 
-      if (mode === 'giu') {
+      if (mode === 'practice' || mode === 'practice2') {
+        document.getElementById('practice-container')?.classList.remove('hidden');
+        const listIcon = document.getElementById('practice-list-icon');
+        if (listIcon) listIcon.className = `fas fa-list-check ${mode === 'practice2' ? 'text-teal-600' : theme.iconActive}`;
+        const nextBtn = document.getElementById('next-btn-ui');
+        if (nextBtn) nextBtn.className = `w-14 h-14 sm:w-16 sm:h-16 rounded-2xl text-white shadow-lg flex items-center justify-center hover:scale-105 transition-all ${mode === 'practice2' ? 'bg-teal-600' : theme.btnBg}`;
+        let ok = false;
+        if (mode === 'practice') { window.practiceTargetField = 'p2'; ok = await loadAndTranslateSentences(); }
+        else { ok = await loadExpansionSentences(); }
+        if (ok) { renderSentenceLibrary(); showSentence(0); }
+        else { window.showTemporaryToast(mode === 'practice2' ? '문장 확장 파트에 입력된 문장이 없습니다.' : 'Part 3(문장 쑥쑥!)에 입력된 문장이 없습니다.'); window.switchMode('textbook'); }
+      } else if (mode === 'practice3') {
+        document.getElementById('practice-dialogue-container')?.classList.remove('hidden');
+        const ok = await loadDialoguePractice();
+        if (!ok) window.switchMode('textbook');
+      } else if (mode === 'giu') {
         document.getElementById('giu-container')?.classList.remove('hidden');
         await loadAndTranslateSentences();
         renderGIU();
@@ -1716,6 +1808,191 @@
       }
       const scrollArea = document.getElementById('modal-scroll-area');
       if (scrollArea) scrollArea.scrollTop = 0;
+    };
+
+    // --- [복원] 문장 연습 1 / 문장확장연습 / 대화 연습 로직 ---
+    window.practiceTargetField = 'p2';
+    window.dialoguePairs = [];
+    window.currentDialogueIndex = 0;
+    window.isAEnglish = false;
+    window.isBEnglish = false;
+    window.isBVisible = false;
+
+    async function loadExpansionSentences() {
+      if (!window.currentClass || !window.currentPart) return false;
+      const data = window.lessonData[window.currentClass.id]?.[window.currentPart];
+      const text = data?.expansion || '';
+      if (!text.trim()) return false;
+      window.sentences = text.split('\n').map(l => l.trim()).filter(Boolean).map(line => {
+        const parts = line.split('/');
+        return { ko: (parts[0] || '').trim(), en: [parts.length > 1 ? parts.slice(1).join('/').trim() : ''] };
+      });
+      window.practiceTargetField = 'expansion';
+      return window.sentences.length > 0;
+    }
+
+    window.syncPracticeToData = async () => {
+      if (!window.currentClass || !window.currentPart) return;
+      const clsId = window.currentClass.id;
+      const data = window.lessonData[clsId]?.[window.currentPart];
+      if (!data) return;
+      if (window.activeMode === 'practice2' || window.practiceTargetField === 'expansion') {
+        data.expansion = window.sentences.map(s => (s.en?.[0] ? `${s.ko} / ${s.en[0]}` : s.ko)).join('\n');
+        const el = document.getElementById('edit-expansion'); if (el) el.value = data.expansion;
+      } else {
+        data[window.practiceTargetField] = window.sentences.map(s => (s.en?.length ? `${s.ko}\n${s.en.join('\n')}` : s.ko)).join('\n');
+        const el = document.getElementById(`edit-${window.practiceTargetField}`); if (el) el.value = data[window.practiceTargetField];
+      }
+      await window.saveClassCloud(clsId);
+    };
+
+    window.updatePracticeKo = (e, idx) => {
+      const val = e.target.innerText.trim();
+      if (window.sentences[idx] && window.sentences[idx].ko !== val) {
+        window.sentences[idx].ko = val;
+        window.syncPracticeToData();
+        renderSentenceLibrary();
+      }
+    };
+    window.updatePracticeEn = (e, idx, enIdx) => {
+      const val = e.target.innerText.trim();
+      if (window.sentences[idx] && window.sentences[idx].en[enIdx] !== val) {
+        window.sentences[idx].en[enIdx] = val;
+        window.syncPracticeToData();
+      }
+    };
+    window.moveSentenceUp = () => {
+      if (window.currentIndex <= 0) return;
+      [window.sentences[window.currentIndex], window.sentences[window.currentIndex - 1]] = [window.sentences[window.currentIndex - 1], window.sentences[window.currentIndex]];
+      window.syncPracticeToData();
+      showSentence(window.currentIndex - 1);
+    };
+    window.moveSentenceDown = () => {
+      if (window.currentIndex >= window.sentences.length - 1) return;
+      [window.sentences[window.currentIndex], window.sentences[window.currentIndex + 1]] = [window.sentences[window.currentIndex + 1], window.sentences[window.currentIndex]];
+      window.syncPracticeToData();
+      showSentence(window.currentIndex + 1);
+    };
+
+    function renderSentenceLibrary() {
+      const list = document.getElementById('sentence-list');
+      if (!list || !window.currentClass) return;
+      list.innerHTML = '';
+      const activeCls = window.activeMode === 'practice2' ? 'bg-teal-50 border-teal-200 text-teal-900' : 'bg-indigo-50 border-indigo-200 text-indigo-900';
+      window.sentences.forEach((s, i) => {
+        const btn = document.createElement('button');
+        btn.type = 'button';
+        btn.className = `w-full text-left p-3 rounded-xl transition-all border font-black ${i === window.currentIndex ? activeCls : 'border-transparent text-slate-500 hover:bg-slate-50'}`;
+        btn.innerHTML = `<span class="opacity-40 mr-2">${i + 1}</span>${(s.ko || '').substring(0, 18)}...`;
+        btn.onclick = () => showSentence(i);
+        list.appendChild(btn);
+      });
+    }
+
+    function showSentence(index) {
+      if (!window.sentences || window.sentences.length === 0) return;
+      window.currentIndex = index;
+      renderSentenceLibrary();
+      const s = window.sentences[index];
+      document.getElementById('practice-ko-container').innerHTML = `<div contenteditable="true" onblur="window.updatePracticeKo(event, ${index})" class="text-2xl sm:text-3xl md:text-4xl text-slate-900 leading-tight font-black focus:bg-white rounded-xl p-2">${s.ko || ''}</div>`;
+      document.getElementById('practice-en-container').innerHTML = (s.en || []).map((line, enIdx) => `<div contenteditable="true" onblur="window.updatePracticeEn(event, ${index}, ${enIdx})" class="text-xl sm:text-2xl md:text-3xl text-slate-800 italic font-black rounded-en focus:bg-white rounded-xl p-2">${line}</div>`).join('');
+      const enBox = document.getElementById('practice-en-box');
+      if (enBox) enBox.style.opacity = '0';
+      document.getElementById('practice-index').innerText = `${String(index + 1).padStart(2, '0')} / ${String(window.sentences.length).padStart(2, '0')}`;
+    }
+
+    window.prevSentence = () => { if (window.currentIndex > 0) showSentence(window.currentIndex - 1); };
+    window.nextSentence = () => { if (window.currentIndex < window.sentences.length - 1) showSentence(window.currentIndex + 1); else showSentence(0); };
+    window.toggleAnswer = () => {
+      const box = document.getElementById('practice-en-box');
+      if (box) box.style.opacity = box.style.opacity === '1' ? '0' : '1';
+    };
+    window.copyPracticeSentences = () => {
+      if (!window.sentences || window.sentences.length === 0) { window.showTemporaryToast('복사할 문장이 없습니다.'); return; }
+      const text = window.sentences.map((s, i) => `${i + 1}. ${s.ko}${s.en?.length ? '\n' + s.en.join('\n') : ''}`).join('\n\n');
+      const ta = document.createElement('textarea'); ta.value = text; ta.style.position = 'fixed'; ta.style.opacity = '0';
+      document.body.appendChild(ta); ta.select();
+      try { document.execCommand('copy'); window.showTemporaryToast('문장 전체가 복사되었습니다!'); }
+      catch (_) { window.showTemporaryToast('복사에 실패했습니다.'); }
+      finally { document.body.removeChild(ta); }
+    };
+
+    window.loadDialoguePractice = async () => {
+      if (!window.currentClass || !window.currentPart) return false;
+      const text = window.lessonData[window.currentClass.id]?.[window.currentPart]?.p3 || '';
+      if (!text.trim()) { window.showTemporaryToast('대화 톡톡(Part 4)에 입력된 문장이 없습니다.'); return false; }
+      const pairs = [];
+      let cur = { A: { ko: '', en: '' }, B: { ko: '', en: '' } };
+      text.split('\n').map(l => l.trim()).filter(Boolean).forEach(line => {
+        const parts = line.split('/');
+        const first = (parts[0] || '').trim();
+        const second = parts.length > 1 ? parts.slice(1).join('/').trim() : '';
+        if (/^A\s*[:\.]/i.test(first)) {
+          if (cur.A.ko) { pairs.push({ ...cur }); cur = { A: { ko: '', en: '' }, B: { ko: '', en: '' } }; }
+          cur.A = { ko: first.replace(/^A\s*[:\.]\s*/i, '').trim(), en: second };
+        } else if (/^B\s*[:\.]/i.test(first)) {
+          cur.B = { ko: first.replace(/^B\s*[:\.]\s*/i, '').trim(), en: second };
+          pairs.push({ ...cur });
+          cur = { A: { ko: '', en: '' }, B: { ko: '', en: '' } };
+        }
+      });
+      if (cur.A.ko) pairs.push(cur);
+      if (pairs.length === 0) return false;
+      window.dialoguePairs = pairs;
+      window.currentDialogueIndex = 0;
+      window.isAEnglish = false; window.isBEnglish = false; window.isBVisible = false;
+      window.updateDialogueDisplay();
+      return true;
+    };
+
+    window.updateDialogueDisplay = () => {
+      if (!window.dialoguePairs.length) return;
+      const pair = window.dialoguePairs[window.currentDialogueIndex];
+      document.getElementById('practice-dialogue-index').innerText = `${String(window.currentDialogueIndex + 1).padStart(2, '0')} / ${String(window.dialoguePairs.length).padStart(2, '0')}`;
+      const aBox = document.getElementById('dialogue-a-box');
+      aBox.innerText = window.isAEnglish ? (pair.A.en || pair.A.ko) : pair.A.ko;
+      aBox.className = `flex-1 p-6 rounded-2xl text-2xl md:text-3xl font-black cursor-pointer hover:opacity-80 transition-colors shadow-sm text-left leading-snug ${window.isAEnglish ? 'bg-indigo-600 text-white rounded-en' : 'bg-slate-50 border border-slate-200 text-slate-800'}`;
+      const bBox = document.getElementById('dialogue-b-box');
+      if (pair.B.ko || pair.B.en) {
+        bBox.parentElement.classList.remove('hidden');
+        if (!window.isBVisible) {
+          bBox.innerHTML = '<div class="text-emerald-400 opacity-60 text-xl flex items-center justify-center h-full gap-2"><i class="fas fa-lock"></i> B 대화 가려짐 (클릭하여 확인)</div>';
+          bBox.className = 'flex-1 p-6 rounded-2xl font-black cursor-pointer hover:bg-emerald-50 transition-colors shadow-sm text-center border-2 border-dashed border-emerald-200 bg-white';
+        } else {
+          bBox.innerText = window.isBEnglish ? (pair.B.en || pair.B.ko) : pair.B.ko;
+          bBox.className = `flex-1 p-6 rounded-2xl text-2xl md:text-3xl font-black cursor-pointer hover:opacity-80 transition-colors shadow-sm text-right leading-snug ${window.isBEnglish ? 'bg-rose-500 text-white rounded-en' : 'bg-emerald-50 border border-emerald-200 text-emerald-900'}`;
+        }
+      } else { bBox.parentElement.classList.add('hidden'); }
+    };
+
+    window.toggleDialogueBox = (speaker) => {
+      if (speaker === 'A') window.isAEnglish = !window.isAEnglish;
+      else { if (!window.isBVisible) { window.isBVisible = true; window.isBEnglish = false; } else { window.isBEnglish = !window.isBEnglish; } }
+      window.updateDialogueDisplay();
+    };
+    window.nextDialogueState = () => {
+      window.currentDialogueIndex = window.currentDialogueIndex < window.dialoguePairs.length - 1 ? window.currentDialogueIndex + 1 : 0;
+      window.isAEnglish = false; window.isBEnglish = false; window.isBVisible = false;
+      window.updateDialogueDisplay();
+    };
+    window.prevDialogueState = () => {
+      window.currentDialogueIndex = window.currentDialogueIndex > 0 ? window.currentDialogueIndex - 1 : window.dialoguePairs.length - 1;
+      window.isAEnglish = false; window.isBEnglish = false; window.isBVisible = false;
+      window.updateDialogueDisplay();
+    };
+    window.copyDialogueSentences = () => {
+      if (!window.dialoguePairs.length) { window.showTemporaryToast('복사할 대화 문장이 없습니다.'); return; }
+      const text = window.dialoguePairs.map((p, i) => {
+        const lines = [`#${i + 1}`];
+        if (p.A?.ko || p.A?.en) lines.push(p.A.en ? `A: ${p.A.ko} / ${p.A.en}` : `A: ${p.A.ko}`);
+        if (p.B?.ko || p.B?.en) lines.push(p.B.en ? `B: ${p.B.ko} / ${p.B.en}` : `B: ${p.B.ko}`);
+        return lines.join('\n');
+      }).join('\n\n');
+      const ta = document.createElement('textarea'); ta.value = text; ta.style.position = 'fixed'; ta.style.opacity = '0';
+      document.body.appendChild(ta); ta.select();
+      try { document.execCommand('copy'); window.showTemporaryToast('대화 전체가 복사되었습니다!'); }
+      catch (_) { window.showTemporaryToast('복사에 실패했습니다.'); }
+      finally { document.body.removeChild(ta); }
     };
 
     // 1) 기본 교재 A4 렌더러
@@ -2492,6 +2769,7 @@
     let customSituation = '';
     let selectedComboWeek = '';
     let selectedChallengeWeeks = []; // 범위 지정 또는 특정 주차 다중 선택 배열
+    let challengeWeekSentenceType = 'basic'; // 'basic' | 'expansion' | 'all'
     let appliedChallengeLabel = '';
     let showChallengeApiKeyBox = false;
 
@@ -2540,14 +2818,27 @@
     }
 
     function formatSelectedWeeksLabel(weeks) {
-      if (!weeks || weeks.length === 0) return '전체 주차';
-      if (weeks.length === 1) return `${weeks[0]}주차`;
-      const isContiguous = weeks.every((w, i) => i === 0 || w === weeks[i - 1] + 1);
-      if (isContiguous) return `${weeks[0]}~${weeks[weeks.length - 1]}주차`;
-      return `${weeks.join(', ')}주차`;
+      const sorted = (Array.isArray(weeks) ? weeks : [])
+        .map(Number)
+        .filter(n => !isNaN(n))
+        .sort((a, b) => a - b);
+      if (sorted.length === 0) return '선택된 주차 없음';
+      if (sorted.length === 1) return `${sorted[0]}주차`;
+
+      // 연속된 주차인지 확인
+      let isContiguous = true;
+      for (let i = 1; i < sorted.length; i++) {
+        if (sorted[i] !== sorted[i - 1] + 1) {
+          isContiguous = false;
+          break;
+        }
+      }
+      if (isContiguous) return `${sorted[0]}~${sorted[sorted.length - 1]}주차`;
+      if (sorted.length <= 4) return sorted.map(w => `${w}주차`).join(', ');
+      return `${sorted[0]}주차 외 ${sorted.length - 1}개 주차`;
     }
 
-    function collectClassExistingSentences(clsId, startWeekOrWeeks, endWeek) {
+    function collectClassExistingSentences(clsId, startWeekOrWeeks, endWeek, sentenceType = 'all') {
       const clsData = window.lessonData[clsId] || {};
       const sortedWeeks = Array.isArray(startWeekOrWeeks)
         ? [...startWeekOrWeeks].map(Number).filter(n => !isNaN(n) && clsData[n]).sort((a, b) => a - b)
@@ -2562,11 +2853,45 @@
         seen.add(k);
         pool.push({ weekLabel, korean: cKo, english: cEn, hint: buildChallengeHint(cEn), exp: exp || '주어와 동사 어순을 소리 내어 연습해 보세요.' });
       };
+      const includeBasic = sentenceType === 'basic' || sentenceType === 'all';
+      const includeExpansion = sentenceType === 'expansion' || sentenceType === 'all';
+      const includeStory = sentenceType === 'all';
+
       sortedWeeks.forEach(wNum => {
         const w = clsData[wNum];
         const wLabel = `${wNum}주차 · ${(w.title || '').replace(/^(part|no\.?)\s*\d+[\.\:\-]?\s*/i, '').trim()}`;
-        [...getSentenceSets(w.p1 || ''), ...getSentenceSets(w.p2 || '')].forEach(s => { if (s.ko && s.en?.[0]) pushItem(wLabel, s.ko, s.en[0], (w.keyExp || '').split('\n')[0]); });
-        (w.expansion || '').split('\n').forEach(line => { if (line.includes('/')) { const pts = line.split('/'); pushItem(wLabel, pts[0], pts.slice(1).join('/'), ''); } });
+        const tipFromKey = (w.keyExp || '').split('\n')[0] || '';
+        if (includeBasic) {
+          // 1) Part 2(말하며 배우는 문법), Part 3(문장 쑥쑥), Part 5(라이팅)
+          [...getSentenceSets(w.p1 || ''), ...getSentenceSets(w.p2 || ''), ...getSentenceSets(w.p4 || '')].forEach(s => {
+            if (s.ko && s.en?.[0]) pushItem(wLabel, s.ko, s.en[0], tipFromKey);
+          });
+          // 2) Part 4(대화 톡톡: A:/B: 한글 / 영어)
+          (w.p3 || '').split('\n').forEach(line => {
+            const m = line.trim().match(/^[AB]\s*[:\.]\s*(.+)$/i);
+            if (m && m[1].includes('/')) {
+              const pts = m[1].split('/');
+              pushItem(`${wLabel} (대화)`, pts[0], pts.slice(1).join('/'), tipFromKey);
+            }
+          });
+        }
+        if (includeExpansion) {
+          // 3) 문장 확장(expansion)
+          (w.expansion || '').split('\n').forEach(line => {
+            if (line.includes('/')) {
+              const pts = line.split('/');
+              pushItem(`${wLabel} (확장)`, pts[0], pts.slice(1).join('/'), tipFromKey);
+            }
+          });
+        }
+        if (includeStory) {
+          // 4) 양면교재 스토리(longStory)
+          if (w.longStory && Array.isArray(w.longStory.sentences)) {
+            w.longStory.sentences.forEach(st => {
+              if (st && st.korean && st.english) pushItem(`${wLabel} (스토리)`, st.korean, st.english, w.longStory.exp || tipFromKey);
+            });
+          }
+        }
       });
       return pool.sort(() => 0.5 - Math.random());
     }
@@ -2787,6 +3112,10 @@
       selectedChallengeWeeks = [];
       renderChallengeUI();
     };
+    window.setChallengeWeekSentenceType = (type) => {
+      challengeWeekSentenceType = ['basic', 'expansion', 'all'].includes(type) ? type : 'basic';
+      renderChallengeUI();
+    };
     window.selectComboWeek = (val) => {
       selectedComboWeek = String(val || '').trim();
       if (!selectedComboWeek || !window.currentClass) return;
@@ -2815,17 +3144,24 @@
     window.startClassChallenge = async () => {
       if (!window.currentClass || challengeIsLoading) return;
       stopHotPotatoTimer();
+      challengeSourceMode = 'weeks'; // 교재 내 문장 전용 모드 강제
       const clsId = window.currentClass.id;
       const targetWeeks = getActiveSelectedWeeks(clsId);
       if (targetWeeks.length === 0) { window.showTemporaryToast('출제할 주차를 1개 이상 선택해 주세요.'); return; }
-      const pool = collectClassExistingSentences(clsId, targetWeeks);
-      if (pool.length === 0) { window.showTemporaryToast('선택한 주차에 저장된 문장이 없습니다.'); return; }
+      const typeLabelMap = { basic: '기본 문장', expansion: '문장 확장', all: '전체(기본+확장+스토리)' };
+      const typeLabel = typeLabelMap[challengeWeekSentenceType] || '기본 문장';
+      const pool = collectClassExistingSentences(clsId, targetWeeks, null, challengeWeekSentenceType);
+      if (pool.length === 0) {
+        window.showTemporaryToast(`선택한 주차에 저장된 [${typeLabel}] 데이터가 없습니다.`);
+        return;
+      }
       challengeQuestions = pool.slice(0, 10);
-      appliedChallengeLabel = formatSelectedWeeksLabel(targetWeeks);
+      appliedChallengeLabel = `${formatSelectedWeeksLabel(targetWeeks)} · ${typeLabel}`;
       challengeIndex = 0; challengeResults = {}; hotPotatoResults = {}; hotPotatoRelayCount = 0;
       challengeIsRetryRound = false; isChallengeAnswerVisible = false; isChallengeHintVisible = false; isExploded = false;
       hotPotatoSeconds = resolveHotPotatoSeconds(); hotPotatoTimeLeft = hotPotatoSeconds;
       challengeStage = 'playing'; renderChallengeUI();
+      window.showTemporaryToast(`[${typeLabel}]에서 ${challengeQuestions.length}개를 랜덤 출제했습니다!`);
     };
 
     window.startCustomGrammarChallenge = async () => {
@@ -2839,8 +3175,10 @@
         return;
       }
       stopHotPotatoTimer();
+      challengeSourceMode = 'customGrammar'; // AI 신규 문장 생성 전용 모드 강제
       challengeIsLoading = true; challengeStage = 'playing'; renderChallengeUI();
       let items = [];
+      let usedAi = false;
       const apiKey = getActiveGeminiApiKey();
       const weeksLabel = formatSelectedWeeksLabel(targetWeeks);
       const clsData = window.lessonData[clsId] || {};
@@ -2876,6 +3214,7 @@
             const raw = (j?.candidates?.[0]?.content?.parts?.[0]?.text || '').replace(/```(?:json)?|```/gi, '').trim();
             const parsed = JSON.parse(raw);
             if (Array.isArray(parsed) && parsed.length > 0) {
+              usedAi = true;
               const badgeStr = `${weeksLabel}${customGrammarTopic ? `(${customGrammarTopic})` : ''} · ${customSituation || '일상'}`;
               items = parsed.slice(0, 10).map(it => ({ weekLabel: badgeStr, korean: it.korean || '', english: it.english || '', hint: buildChallengeHint(it.english), exp: it.exp || '' }));
             }
@@ -2884,11 +3223,12 @@
       }
       if (items.length === 0) items = buildLocalComboFallback(`${weeksLabel}${customGrammarTopic ? `(${customGrammarTopic})` : ''}`, customSituation);
       challengeQuestions = items;
-      appliedChallengeLabel = `${weeksLabel}${customGrammarTopic ? `(${customGrammarTopic})` : ''} × ${customSituation || '일상'}`;
+      appliedChallengeLabel = `${weeksLabel}${customGrammarTopic ? `(${customGrammarTopic})` : ''} × ${customSituation || '일상'}${usedAi ? ' · AI 신규' : ' · 로컬 폴백'}`;
       challengeIndex = 0; challengeResults = {}; hotPotatoResults = {}; hotPotatoRelayCount = 0;
       challengeIsRetryRound = false; isChallengeAnswerVisible = false; isChallengeHintVisible = false; isExploded = false;
       hotPotatoSeconds = resolveHotPotatoSeconds(); hotPotatoTimeLeft = hotPotatoSeconds;
       challengeIsLoading = false; renderChallengeUI();
+      window.showTemporaryToast(usedAi ? 'AI가 완전히 새로운 10문장을 생성했습니다!' : 'API 미연결/오프라인으로 상황별 로컬 폴백 10문장이 출제되었습니다.');
     };
 
     window.toggleChallengeHint = () => { isChallengeHintVisible = !isChallengeHintVisible; renderChallengeUI(); };
@@ -2987,7 +3327,7 @@
         const weeks = getAvailableClassWeeks(clsId);
         const sW = Math.min(challengeStartWeek, challengeEndWeek), eW = Math.max(challengeStartWeek, challengeEndWeek);
         const activeWeeks = getActiveSelectedWeeks(clsId);
-        const cnt = collectClassExistingSentences(clsId, activeWeeks).length;
+        const cnt = collectClassExistingSentences(clsId, activeWeeks, null, challengeWeekSentenceType).length;
         const weeksLabel = formatSelectedWeeksLabel(activeWeeks);
         body.innerHTML = `<div class="space-y-4">
           <div class="flex bg-slate-100 p-1.5 rounded-2xl gap-1.5">
@@ -3012,6 +3352,11 @@
           ` : `
             <div class="rounded-3xl border-2 border-indigo-100 bg-white p-5 space-y-4">
               <div class="flex justify-between items-center"><h4 class="text-sm font-black text-slate-900">📚 주차별 범위 / 다중 선택</h4><span class="text-xs font-black px-3 py-1 rounded-full bg-indigo-50 text-indigo-700">저장 문장 ${cnt}개</span></div>
+              <div class="grid grid-cols-3 gap-2 bg-slate-100 p-1 rounded-2xl">
+                <button type="button" onclick="window.setChallengeWeekSentenceType('basic')" class="py-2 rounded-xl text-xs font-black transition-all ${challengeWeekSentenceType === 'basic' ? 'bg-white text-indigo-700 shadow-sm' : 'text-slate-500 hover:text-slate-700'}">📘 기본 문장</button>
+                <button type="button" onclick="window.setChallengeWeekSentenceType('expansion')" class="py-2 rounded-xl text-xs font-black transition-all ${challengeWeekSentenceType === 'expansion' ? 'bg-white text-fuchsia-700 shadow-sm' : 'text-slate-500 hover:text-slate-700'}">✨ 문장 확장</button>
+                <button type="button" onclick="window.setChallengeWeekSentenceType('all')" class="py-2 rounded-xl text-xs font-black transition-all ${challengeWeekSentenceType === 'all' ? 'bg-white text-emerald-700 shadow-sm' : 'text-slate-500 hover:text-slate-700'}">📦 전체</button>
+              </div>
               ${renderChallengeWeekSelectorUI(clsId, clsData, weeks, sW, eW)}
               ${renderHpControlsBar()}
               <button type="button" onclick="window.startClassChallenge()" class="w-full py-3.5 rounded-2xl bg-indigo-600 hover:bg-indigo-700 text-white font-black text-sm shadow-lg"><i class="fas fa-dice mr-1"></i> ${escapeChallengeHtml(weeksLabel)} 랜덤 10문장 시작</button>
@@ -3092,13 +3437,31 @@
     }
 
     document.addEventListener('keydown', (e) => {
-      if (!isChallengeOpen || challengeStage !== 'playing' || challengeIsLoading) return;
       const tag = document.activeElement?.tagName;
-      if (tag === 'INPUT' || tag === 'TEXTAREA' || tag === 'SELECT') return;
-      if (e.code === 'Space' || e.key === ' ') { e.preventDefault(); window.toggleChallengeAnswer(); }
-      else if (e.key === 'ArrowRight') { e.preventDefault(); window.nextChallengeQuestion(); }
-      else if (e.key === 'ArrowLeft') { e.preventDefault(); window.prevChallengeQuestion(); }
-      else if (e.key === 's' || e.key === 'S') { e.preventDefault(); window.speakChallengeText(); }
+      if (tag === 'INPUT' || tag === 'TEXTAREA' || tag === 'SELECT' || document.activeElement?.isContentEditable) return;
+      if (isChallengeOpen && challengeStage === 'playing' && !challengeIsLoading) {
+        if (e.code === 'Space' || e.key === ' ') { e.preventDefault(); window.toggleChallengeAnswer(); }
+        else if (e.key === 'ArrowRight') { e.preventDefault(); window.nextChallengeQuestion(); }
+        else if (e.key === 'ArrowLeft') { e.preventDefault(); window.prevChallengeQuestion(); }
+        else if (e.key === 's' || e.key === 'S') { e.preventDefault(); window.speakChallengeText(); }
+        return;
+      }
+      const vm = document.getElementById('view-modal');
+      if (!vm || vm.classList.contains('hidden')) return;
+      if (window.activeMode === 'practice' || window.activeMode === 'practice2') {
+        if (e.key === 'ArrowRight') { e.preventDefault(); window.nextSentence(); }
+        else if (e.key === 'ArrowLeft') { e.preventDefault(); window.prevSentence(); }
+        else if (e.code === 'Space' || e.key === ' ') { e.preventDefault(); window.toggleAnswer(); }
+      } else if (window.activeMode === 'practice3') {
+        if (e.key === 'ArrowRight') { e.preventDefault(); window.nextDialogueState(); }
+        else if (e.key === 'ArrowLeft') { e.preventDefault(); window.prevDialogueState(); }
+        else if (e.code === 'Space' || e.key === ' ') {
+          e.preventDefault();
+          if (!window.isAEnglish) window.toggleDialogueBox('A');
+          else if (!window.isBVisible || !window.isBEnglish) window.toggleDialogueBox('B');
+          else { window.toggleDialogueBox('A'); window.toggleDialogueBox('B'); }
+        }
+      }
     });
 
     // =========================================================================
