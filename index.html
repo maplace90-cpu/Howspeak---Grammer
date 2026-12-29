@@ -70,29 +70,29 @@
       width: 210mm;
       min-height: 297mm;
       height: auto !important;
-      padding: 10mm 14mm;
+      padding: 8.5mm 12mm;
       margin: 0 auto 28px auto;
       position: relative;
-      color: #1e293b;
+      color: #0f172a;
       box-sizing: border-box;
       display: flex;
       flex-direction: column;
       justify-content: space-between;
       box-shadow: 0 0 25px rgba(0,0,0,0.12);
-      font-size: 9.5pt;
-      line-height: 1.32;
+      font-size: 10pt;
+      line-height: 1.35;
     }
     .giu-ex-badge {
-      min-width: 28px;
-      height: 20px;
-      padding: 0 6px;
+      min-width: 32px;
+      height: 22px;
+      padding: 0 7px;
       display: inline-flex;
       align-items: center;
       justify-content: center;
       border-radius: 6px;
       color: #ffffff !important;
       font-weight: 900;
-      font-size: 8.5pt;
+      font-size: 9.5pt;
       line-height: 1;
       flex-shrink: 0;
     }
@@ -2960,30 +2960,30 @@ Provide 2 to 3 balanced groups.`;
       const rowsHtml = matchData.pairs.map((p, i) => {
         const r = matchData.shuffledRight[i];
         return `
-          <div class="grid grid-cols-12 gap-2 items-center text-[8.3pt]">
-            <div class="col-span-5 flex items-center justify-between gap-1.5 px-2 py-1 rounded-lg border border-slate-200 bg-slate-50/70">
-              <span class="rounded-en font-bold text-slate-800 leading-tight"><strong class="${theme.numColor} mr-1">${i + 1}.</strong>${escapeHtml(p.left)}</span>
-              <span class="text-[9pt] shrink-0" style="color:${theme.giuHex};">●</span>
+          <div class="grid grid-cols-12 gap-1.5 items-center text-[9.5pt]">
+            <div class="col-span-5 flex items-center justify-between gap-1.5 px-2.5 py-1 rounded-lg border border-slate-300 bg-slate-50/80">
+              <span class="rounded-en font-bold text-slate-900 leading-snug"><strong class="${theme.numColor} mr-1">${i + 1}.</strong>${escapeHtml(p.left)}</span>
+              <span class="text-[9.5pt] shrink-0" style="color:${theme.giuHex};">●</span>
             </div>
-            <div class="col-span-2 border-b border-dashed border-slate-300 h-1"></div>
-            <div class="col-span-5 flex items-center gap-1.5 px-2 py-1 rounded-lg border border-slate-200 bg-white">
-              <span class="text-[9pt] shrink-0" style="color:${theme.giuAccentHex};">●</span>
-              <span class="rounded-en font-bold text-slate-800 leading-tight"><strong class="text-slate-500 mr-1">${letters[i]}.</strong>${escapeHtml(r.text)}</span>
+            <div class="col-span-2 border-b border-dashed border-slate-400 h-1"></div>
+            <div class="col-span-5 flex items-center gap-1.5 px-2.5 py-1 rounded-lg border border-slate-300 bg-white">
+              <span class="text-[9.5pt] shrink-0" style="color:${theme.giuAccentHex};">●</span>
+              <span class="rounded-en font-bold text-slate-900 leading-snug"><strong class="text-slate-600 mr-1">${letters[i]}.</strong>${escapeHtml(r.text)}</span>
             </div>
           </div>
         `;
       }).join('');
 
       return `
-        <div class="space-y-1.5">
+        <div class="space-y-1">
           ${rowsHtml}
-          <div class="flex items-center justify-between gap-2 pt-1 text-[7.8pt] font-bold text-slate-600 flex-wrap">
+          <div class="flex items-center justify-between gap-2 pt-0.5 text-[8.6pt] font-bold text-slate-700 flex-wrap">
             <span>답안: 1-( &nbsp; ) &nbsp; 2-( &nbsp; ) &nbsp; 3-( &nbsp; ) ${matchData.pairs.length >= 4 ? '&nbsp; 4-( &nbsp; )' : ''}</span>
-            <span class="text-[7.4pt] text-amber-700 bg-amber-50 px-2 py-0.5 rounded border border-amber-200">Tip: 부사절이 앞에 오면 쉼표(,)를 써요!</span>
+            <span class="text-[8.2pt] text-amber-800 bg-amber-50 px-2 py-0.5 rounded border border-amber-300">Tip: 부사절이 앞에 오면 쉼표(,)를 써요!</span>
           </div>
-          <div class="grid grid-cols-2 gap-2 pt-0.5 text-[7.8pt] text-slate-500">
-            <div class="border-b border-slate-400 h-4">1.</div>
-            <div class="border-b border-slate-400 h-4">2.</div>
+          <div class="grid grid-cols-2 gap-2.5 pt-0.5 text-[8.8pt] font-bold text-slate-700">
+            <div class="border-b-2 border-slate-500 h-5">1.</div>
+            <div class="border-b-2 border-slate-500 h-5">2.</div>
           </div>
         </div>
       `;
@@ -3154,11 +3154,11 @@ Provide 2 to 3 balanced groups.`;
       const step1Html = choiceItems.length > 0 ? `
         <div class="grid grid-cols-2 gap-2.5">
           ${choiceItems.map((q, idx) => `
-            <div class="p-3 rounded-2xl border-2 border-slate-200 bg-white space-y-1">
-              <div class="rounded-en text-[12pt] font-black text-slate-900 leading-snug">
+            <div class="p-3 rounded-2xl border-2 border-slate-300 bg-white space-y-1">
+              <div class="rounded-en text-[12.8pt] font-black text-slate-900 leading-snug">
                 <span class="${theme.numColor} mr-1">${idx + 1}.</span>${q.promptHtml}
               </div>
-              ${q.ko ? `<div class="text-[9.5pt] font-bold text-slate-500">${escapeHtml(q.ko)}</div>` : ''}
+              ${q.ko ? `<div class="text-[10.2pt] font-bold text-slate-700">${escapeHtml(q.ko)}</div>` : ''}
             </div>
           `).join('')}
         </div>
@@ -3198,11 +3198,11 @@ Provide 2 to 3 balanced groups.`;
           </div>
           <div class="grid grid-cols-2 gap-2.5">
             ${fillCandidates.map((item, idx) => `
-              <div class="p-3 rounded-2xl border-2 border-slate-200 bg-white space-y-1">
-                <div class="rounded-en text-[12.2pt] font-black text-slate-900 leading-snug">
+              <div class="p-3 rounded-2xl border-2 border-slate-300 bg-white space-y-1">
+                <div class="rounded-en text-[12.8pt] font-black text-slate-900 leading-snug">
                   <span class="${theme.numColor} mr-1">${idx + 1}.</span>${item.blankedHtml}
                 </div>
-                ${item.ko ? `<div class="text-[9.5pt] font-bold text-slate-500">${escapeHtml(item.ko)}</div>` : ''}
+                ${item.ko ? `<div class="text-[10.2pt] font-bold text-slate-700">${escapeHtml(item.ko)}</div>` : ''}
               </div>
             `).join('')}
           </div>
@@ -3234,12 +3234,12 @@ Provide 2 to 3 balanced groups.`;
             return `
               <div class="p-3 rounded-2xl border-2 border-indigo-100 bg-indigo-50/30 space-y-1.5">
                 <div class="flex items-center justify-between gap-2 flex-wrap">
-                  <div class="text-[10.5pt] font-black text-slate-800">
+                  <div class="text-[11pt] font-black text-slate-900">
                     <span class="text-indigo-700 mr-1">${idx + 1}.</span>${escapeHtml(it.ko || '알맞은 순서로 써 보세요!')}
                   </div>
                   <div class="flex items-center gap-1.5 flex-wrap">
                     ${scrambled.map(w => `<span class="basic-word-chip">${escapeHtml(w)}</span>`).join('')}
-                    ${endPunct ? `<span class="text-[13pt] font-black text-slate-400">${escapeHtml(endPunct)}</span>` : ''}
+                    ${endPunct ? `<span class="text-[13pt] font-black text-slate-600">${escapeHtml(endPunct)}</span>` : ''}
                   </div>
                 </div>
                 ${renderFourLineRow('large', '')}
@@ -3278,7 +3278,7 @@ Provide 2 to 3 balanced groups.`;
             <!-- 1단계: 동그라미 치기 -->
             <div>
               <div class="basic-sec-title">
-                <span>1단계. 알맞은 말에 동그라미 치기 <span class="text-[9pt] font-bold text-slate-400 ml-1">Circle the right word!</span></span>
+                <span>1단계. 알맞은 말에 동그라미 치기 <span class="text-[9.2pt] font-bold text-slate-600 ml-1">Circle the right word!</span></span>
               </div>
               ${step1Html}
             </div>
@@ -3286,7 +3286,7 @@ Provide 2 to 3 balanced groups.`;
             <!-- 2단계: Word Bank 빈칸 채우기 -->
             <div>
               <div class="basic-sec-title" style="border-color:#e11d48;color:#be123c;">
-                <span>2단계. 보기에서 골라 빈칸 채우기 <span class="text-[9pt] font-bold text-rose-400 ml-1">Word Bank Fill-in</span></span>
+                <span>2단계. 보기에서 골라 빈칸 채우기 <span class="text-[9.2pt] font-bold text-rose-600 ml-1">Word Bank Fill-in</span></span>
               </div>
               ${step2Html}
             </div>
@@ -3294,8 +3294,8 @@ Provide 2 to 3 balanced groups.`;
             <!-- 3단계: 짧은 3~4단어 어순 배열 -->
             <div>
               <div class="basic-sec-title" style="border-color:#4f46e5;color:#4338ca;">
-                <span>3단계. 단어 카드로 문장 만들기 <span class="text-[9pt] font-bold text-indigo-400 ml-1">Put in order!</span></span>
-                <span class="text-[8.5pt] font-bold text-indigo-500">짧은 3~4단어 · 큰 4선 칸</span>
+                <span>3단계. 단어 카드로 문장 만들기 <span class="text-[9.2pt] font-bold text-indigo-600 ml-1">Put in order!</span></span>
+                <span class="text-[8.8pt] font-bold text-indigo-700">짧은 3~4단어 · 큰 4선 칸</span>
               </div>
               ${step3Html}
             </div>
@@ -3329,13 +3329,13 @@ Provide 2 to 3 balanced groups.`;
         const words = it.en.replace(/[.?!]+$/, '').split(/\s+/).filter(Boolean);
         const scrambled = deterministicShuffle(words, `${seedBase}_ex1_${idx}`).join(' / ');
         return `
-          <div class="p-1.5 rounded-lg border border-slate-200 bg-slate-50/50 space-y-1">
-            <div class="flex items-center justify-between gap-1.5 text-[8.2pt]">
-              <span class="font-bold text-slate-700 truncate"><strong class="${theme.numColor} mr-1">${idx + 1}.</strong>${escapeHtml(it.ko || '알맞은 어순으로 배열하세요.')}</span>
-              ${it.source === 'p4' ? '<span class="px-1.5 py-0.5 rounded bg-indigo-100 text-indigo-700 text-[6.8pt] font-black shrink-0">핵심</span>' : ''}
+          <div class="p-2 rounded-xl border border-slate-300 bg-slate-50/60 space-y-1">
+            <div class="flex items-start justify-between gap-1.5 text-[9.4pt] leading-snug">
+              <span class="font-bold text-slate-800"><strong class="${theme.numColor} mr-1">${idx + 1}.</strong>${escapeHtml(it.ko || '알맞은 어순으로 배열하세요.')}</span>
+              ${it.source === 'p4' ? '<span class="px-1.5 py-0.5 rounded bg-indigo-100 text-indigo-800 text-[7.5pt] font-black shrink-0">핵심</span>' : ''}
             </div>
-            <div class="rounded-en text-[8.2pt] font-bold text-slate-500">[ ${escapeHtml(scrambled)} ]</div>
-            <div class="border-b border-slate-400 h-3.5"></div>
+            <div class="rounded-en text-[9.8pt] font-bold text-slate-800 leading-snug">[ ${escapeHtml(scrambled)} ]</div>
+            <div class="border-b-2 border-slate-500 h-5"></div>
           </div>
         `;
       }).join('') : '<div class="text-xs text-slate-400 p-2">등록된 기본 예문이 없습니다.</div>';
@@ -3351,11 +3351,11 @@ Provide 2 to 3 balanced groups.`;
       } else {
         const choicePool = pool.map((it, idx) => buildGiuChoiceQuestion(it, `${seedBase}_c_${idx}`)).filter(Boolean).slice(0, 4);
         ex2BodyHtml = choicePool.length > 0 ? `
-          <div class="grid grid-cols-2 gap-1.5">
+          <div class="grid grid-cols-2 gap-2">
             ${choicePool.map((q, idx) => `
-              <div class="p-1.5 rounded-lg border border-slate-200 bg-white text-[8.2pt] leading-snug">
+              <div class="p-2 rounded-xl border border-slate-300 bg-white text-[10pt] leading-snug">
                 <div class="rounded-en font-bold text-slate-900"><strong class="${theme.numColor} mr-1">${idx + 1}.</strong>${q.promptHtml}</div>
-                ${q.ko ? `<div class="text-[7.2pt] font-bold text-slate-400 mt-0.5">${escapeHtml(q.ko)}</div>` : ''}
+                ${q.ko ? `<div class="text-[8.5pt] font-bold text-slate-600 mt-0.5">${escapeHtml(q.ko)}</div>` : ''}
               </div>
             `).join('')}
           </div>
@@ -3365,13 +3365,13 @@ Provide 2 to 3 balanced groups.`;
       // X.3 틀린 곳 바르게 고치기 (4문항)
       const errPool = pool.slice().reverse().map((it, idx) => buildGiuErrorFixQuestion(it, `${seedBase}_e_${idx}`)).filter(Boolean).slice(0, 4);
       const ex3Html = errPool.length > 0 ? `
-        <div class="grid grid-cols-2 gap-1.5">
+        <div class="grid grid-cols-2 gap-2">
           ${errPool.map((q, idx) => `
-            <div class="p-1.5 rounded-lg border border-rose-100 bg-rose-50/30 space-y-1 text-[8.2pt]">
-              <div class="rounded-en font-bold text-slate-800"><strong class="text-rose-600 mr-1">${idx + 1}.</strong>${q.promptHtml}</div>
-              <div class="flex items-center gap-1.5 text-[7.5pt] text-slate-500">
+            <div class="p-2 rounded-xl border border-rose-200 bg-rose-50/35 space-y-1 text-[10pt] leading-snug">
+              <div class="rounded-en font-bold text-slate-900"><strong class="text-rose-600 mr-1">${idx + 1}.</strong>${q.promptHtml}</div>
+              <div class="flex items-center gap-1.5 text-[9pt] font-bold text-slate-700">
                 <span class="shrink-0">→</span>
-                <span class="flex-1 border-b border-slate-400 h-3"></span>
+                <span class="flex-1 border-b-2 border-slate-500 h-5"></span>
               </div>
             </div>
           `).join('')}
@@ -3413,24 +3413,24 @@ Provide 2 to 3 balanced groups.`;
       return `
         <!-- 통합 교재 2쪽: 문법 연습 (Exercises) -->
         <div class="giu-page ${isHidden ? 'hidden' : ''}" data-sheet="grammar" style="--basic-main:${theme.giuHex};">
-          <div class="space-y-2.5">
+          <div class="${useClauseMatch ? 'space-y-2' : 'space-y-2.5'}">
             <!-- 헤더 -->
             <div class="flex items-center justify-between gap-3 border-b-2 pb-1.5" style="border-color:${theme.giuHex};">
               <div class="flex items-center gap-2.5 min-w-0">
                 <div class="px-2.5 py-1 rounded-xl text-white font-black text-center leading-tight shrink-0" style="background-color:${theme.giuHex};">
-                  <div class="text-[6.5pt] uppercase opacity-80">UNIT</div>
-                  <div class="text-[12pt]">${pNumStr}</div>
+                  <div class="text-[6.8pt] uppercase opacity-85">UNIT</div>
+                  <div class="text-[12.5pt]">${pNumStr}</div>
                 </div>
                 <div class="min-w-0">
-                  <div class="text-[7.5pt] font-black uppercase tracking-wider text-slate-400">
+                  <div class="text-[8pt] font-black uppercase tracking-wider text-slate-500">
                     <span style="color:${theme.giuHex};">HOWSPEAK GRAMMAR</span> · ${escapeHtml(window.currentClass.name)} · EXERCISES
                   </div>
-                  <h2 class="text-[12pt] font-black text-slate-900 leading-tight truncate">${escapeHtml(data.title || `Part ${pNum}`)} — 문법 실전 연습</h2>
+                  <h2 class="text-[13pt] font-black text-slate-900 leading-tight truncate">${escapeHtml(data.title || `Part ${pNum}`)} — 문법 실전 연습</h2>
                 </div>
               </div>
               <div class="flex items-center gap-2 shrink-0">
                 ${renderGiuIllustSvg('header', theme, 32)}
-                <div class="text-right text-[7.8pt] font-bold text-slate-500 leading-snug">
+                <div class="text-right text-[8.5pt] font-bold text-slate-700 leading-snug">
                   <div>Score: _____ / 20</div>
                   <div>Name: ____________</div>
                 </div>
@@ -3440,20 +3440,20 @@ Provide 2 to 3 balanced groups.`;
             <!-- X.1 어순 배열 -->
             <div class="space-y-1">
               <div class="flex items-center justify-between gap-2">
-                <div class="flex items-center gap-1.5 font-black text-[9pt] text-slate-900">
+                <div class="flex items-center gap-1.5 font-black text-[10.5pt] text-slate-900">
                   <span class="giu-ex-badge" style="background-color:${theme.giuHex};">${pNum}.1</span>
-                  <span>어순 배열하여 문장 완성하기 <span class="text-[7.8pt] font-bold text-slate-400">Put the words in the right order.</span></span>
+                  <span>어순 배열하여 문장 완성하기 <span class="text-[8.5pt] font-bold text-slate-600">Put the words in the right order.</span></span>
                 </div>
               </div>
-              <div class="grid grid-cols-2 gap-1.5">${ex1Html}</div>
+              <div class="grid grid-cols-2 gap-2">${ex1Html}</div>
             </div>
 
             <!-- X.2 2-Box 연결 또는 둘 중 하나 고르기 -->
             <div class="space-y-1">
               <div class="flex items-center justify-between gap-2">
-                <div class="flex items-center gap-1.5 font-black text-[9pt] text-slate-900">
+                <div class="flex items-center gap-1.5 font-black text-[10.5pt] text-slate-900">
                   <span class="giu-ex-badge" style="background-color:${theme.giuHex};">${pNum}.2</span>
-                  <span>${useClauseMatch ? '두 상자의 문장을 알맞게 연결하기 <span class="text-[7.8pt] font-bold text-slate-400">Match Box A &amp; Box B.</span>' : '알맞은 표현 고르기 <span class="text-[7.8pt] font-bold text-slate-400">Circle the right answer.</span>'}</span>
+                  <span>${useClauseMatch ? '두 상자의 문장을 알맞게 연결하기 <span class="text-[8.5pt] font-bold text-slate-600">Match Box A &amp; Box B.</span>' : '알맞은 표현 고르기 <span class="text-[8.5pt] font-bold text-slate-600">Circle the right answer.</span>'}</span>
                 </div>
                 ${matchData ? `
                 <div class="concept-ai-btn flex items-center gap-1">
@@ -3466,9 +3466,9 @@ Provide 2 to 3 balanced groups.`;
 
             <!-- X.3 틀린 곳 바르게 고치기 -->
             <div class="space-y-1">
-              <div class="flex items-center gap-1.5 font-black text-[9pt] text-slate-900">
+              <div class="flex items-center gap-1.5 font-black text-[10.5pt] text-slate-900">
                 <span class="giu-ex-badge" style="background-color:#e11d48;">${pNum}.3</span>
-                <span>밑줄 친 틀린 부분을 바르게 고쳐 쓰기 <span class="text-[7.8pt] font-bold text-slate-400">Correct the underlined mistakes.</span></span>
+                <span>밑줄 친 틀린 부분을 바르게 고쳐 쓰기 <span class="text-[8.5pt] font-bold text-slate-600">Correct the underlined mistakes.</span></span>
               </div>
               ${ex3Html}
             </div>
@@ -3476,20 +3476,20 @@ Provide 2 to 3 balanced groups.`;
             <!-- X.4 문법 스토리 리딩 -->
             <div class="space-y-1">
               <div class="flex items-center justify-between gap-2">
-                <div class="flex items-center gap-1.5 font-black text-[9pt] text-slate-900">
+                <div class="flex items-center gap-1.5 font-black text-[10.5pt] text-slate-900">
                   <span class="giu-ex-badge" style="background-color:#d97706;">${pNum}.4</span>
-                  <span>문법 스토리 리딩 <span class="text-[7.8pt] font-bold text-slate-400">Read the story &amp; check the grammar!</span></span>
+                  <span>문법 스토리 리딩 <span class="text-[8.5pt] font-bold text-slate-600">Read the story &amp; check the grammar!</span></span>
                 </div>
                 <button type="button" onclick="window.refreshGiuStory(this)" class="giu-story-refresh-btn px-2 py-0.5 rounded-full bg-amber-50 hover:bg-amber-100 border border-amber-200 text-amber-800 text-[9px] font-black">
                   <i class="fas fa-wand-magic-sparkles mr-1"></i>AI 스토리 새로고침
                 </button>
               </div>
-              <div class="p-2 rounded-xl border border-amber-200 bg-amber-50/40 flex items-start gap-2.5">
+              <div class="p-2.5 rounded-xl border border-amber-300 bg-amber-50/45 flex items-start gap-2.5">
                 ${renderGiuIllustSvg('story', theme, 34)}
                 <div class="flex-1 min-w-0 space-y-1">
-                  <div class="rounded-en text-[8.8pt] font-bold text-slate-900 leading-snug">${escapeHtml(storyEn || '스토리 AI 버튼을 눌러 이 단원의 짧은 영어 스토리를 생성해 보세요!')}</div>
-                  ${storyKo ? `<div class="text-[7.5pt] font-bold text-slate-500 leading-snug">${escapeHtml(storyKo)}</div>` : ''}
-                  ${storyQ ? `<div class="text-[7.8pt] font-black text-amber-800">★ Mission: ${escapeHtml(storyQ)}</div>` : ''}
+                  <div class="rounded-en text-[10.2pt] font-bold text-slate-900 leading-snug">${escapeHtml(storyEn || '스토리 AI 버튼을 눌러 이 단원의 짧은 영어 스토리를 생성해 보세요!')}</div>
+                  ${storyKo ? `<div class="text-[8.5pt] font-bold text-slate-700 leading-snug">${escapeHtml(storyKo)}</div>` : ''}
+                  ${storyQ ? `<div class="text-[9pt] font-black text-amber-900">★ Mission: ${escapeHtml(storyQ)}</div>` : ''}
                 </div>
               </div>
             </div>
@@ -3497,27 +3497,27 @@ Provide 2 to 3 balanced groups.`;
             <!-- X.5 핵심 문장 영작 & 자유 작문 -->
             <div class="space-y-1">
               <div class="flex items-center justify-between gap-2">
-                <div class="flex items-center gap-1.5 font-black text-[9pt] text-slate-900">
+                <div class="flex items-center gap-1.5 font-black text-[10.5pt] text-slate-900">
                   <span class="giu-ex-badge" style="background-color:#059669;">${pNum}.5</span>
-                  <span>핵심 문장 영작 &amp; 나만의 문장 쓰기 <span class="text-[7.8pt] font-bold text-slate-400">Write your own sentences.</span></span>
+                  <span>핵심 문장 영작 &amp; 나만의 문장 쓰기 <span class="text-[8.5pt] font-bold text-slate-600">Write your own sentences.</span></span>
                 </div>
-                ${renderGiuIllustSvg('writing', theme, 24)}
+                ${renderGiuIllustSvg('writing', theme, 26)}
               </div>
-              <div class="grid grid-cols-2 gap-1.5">
+              <div class="grid grid-cols-2 gap-2">
                 ${writingPrompts.map((wp, idx) => `
-                  <div class="p-1.5 rounded-lg border border-emerald-200 bg-emerald-50/20 space-y-1">
-                    <div class="flex items-center justify-between gap-1 text-[7.8pt]">
-                      <span class="font-bold text-slate-700 truncate"><strong class="text-emerald-700 mr-1">${idx + 1}.</strong>${escapeHtml(wp.ko)}</span>
-                      ${wp.hint ? `<span class="text-[7pt] font-black text-emerald-700 rounded-en shrink-0">${escapeHtml(wp.hint)}</span>` : ''}
+                  <div class="p-2 rounded-xl border border-emerald-300 bg-emerald-50/25 space-y-1">
+                    <div class="flex items-start justify-between gap-1.5 text-[9.2pt] leading-snug">
+                      <span class="font-bold text-slate-800"><strong class="text-emerald-700 mr-1">${idx + 1}.</strong>${escapeHtml(wp.ko)}</span>
+                      ${wp.hint ? `<span class="text-[8.2pt] font-black text-emerald-800 rounded-en shrink-0">${escapeHtml(wp.hint)}</span>` : ''}
                     </div>
-                    <div class="border-b border-slate-400 h-3.5"></div>
+                    <div class="border-b-2 border-slate-500 h-5"></div>
                   </div>
                 `).join('')}
               </div>
             </div>
           </div>
 
-          <div class="mt-2 pt-1.5 border-t border-slate-200 flex items-center justify-between text-[7.8pt] font-black text-slate-500">
+          <div class="mt-2 pt-1.5 border-t border-slate-300 flex items-center justify-between text-[8.4pt] font-black text-slate-600">
             <span>HowSpeak Grammar Exercises · Unit ${pNumStr}</span>
             <span>Sheet 2 · 선생님 확인: ( &nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp; )</span>
           </div>
