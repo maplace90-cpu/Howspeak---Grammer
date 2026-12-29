@@ -7,14 +7,15 @@
   <title>HowSpeak Grammar - Cloud Pro (Unified Modular)</title>
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Caveat:wght@500;600;700&family=Fredoka:wght@400;600;700&family=Noto+Sans+KR:wght@400;500;700;900&display=swap">
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Caveat:wght@500;600;700&family=Fredoka:wght@400;600;700&family=Noto+Sans+KR:wght@400;500;700;900&display=swap" crossorigin="anonymous">
   <script src="https://cdn.tailwindcss.com"></script>
   <script>
     try {
       if (window.tailwind) window.tailwind.config = { darkMode: 'class' };
     } catch (_) {}
   </script>
-  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css" crossorigin="anonymous">
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/html-to-image/1.11.11/html-to-image.min.js" crossorigin="anonymous" defer></script>
   <script src="https://cdnjs.cloudflare.com/ajax/libs/html2canvas/1.4.1/html2canvas.min.js" crossorigin="anonymous" defer></script>
   <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js" crossorigin="anonymous" defer></script>
   <style>
@@ -435,10 +436,7 @@
       line-height: 1.2;
     }
 
-    /* PDF 캡처(html2canvas) 전용 텍스트 하강·잘림 방지 및 A4 1:1 보정 */
-    .pdf-capturing img {
-      display: inline-block !important;
-    }
+    /* PDF 캡처(html-to-image 기본) 공통 A4 1:1 정리 — 화면 레이아웃 그대로 보존 */
     .pdf-capturing .giu-page,
     .pdf-capturing .basic-page {
       box-shadow: none !important;
@@ -451,9 +449,14 @@
       overflow: visible !important;
       text-overflow: clip !important;
       white-space: normal !important;
-      padding-bottom: 2px;
     }
-    .pdf-capturing .giu-ex-badge {
+
+    /* html2canvas 폴백 실행 시에만 적용되는 텍스트 하강·잘림 보정 */
+    .pdf-capturing-h2c img {
+      display: inline !important;
+      vertical-align: baseline !important;
+    }
+    .pdf-capturing-h2c .giu-ex-badge {
       display: inline-block !important;
       text-align: center !important;
       height: auto !important;
@@ -461,50 +464,50 @@
       padding: 2px 7px 3px 7px !important;
       vertical-align: middle !important;
     }
-    .pdf-capturing .basic-word-chip {
+    .pdf-capturing-h2c .basic-word-chip {
       display: inline-block !important;
       line-height: 1.35 !important;
       padding: 3px 10px 4px 10px !important;
       vertical-align: middle !important;
     }
-    .pdf-capturing .basic-word-bank-chip {
+    .pdf-capturing-h2c .basic-word-bank-chip {
       display: inline-block !important;
       line-height: 1.35 !important;
       padding: 3px 12px 4px 12px !important;
       vertical-align: middle !important;
     }
-    .pdf-capturing .answer-key-pill {
+    .pdf-capturing-h2c .answer-key-pill {
       display: inline-block !important;
       line-height: 1.35 !important;
       padding: 1px 6px 2px 6px !important;
       vertical-align: middle !important;
     }
-    .pdf-capturing .basic-page span.rounded-full,
-    .pdf-capturing .giu-page span.rounded-full,
-    .pdf-capturing .basic-page span.rounded-md,
-    .pdf-capturing .giu-page span.rounded-md {
+    .pdf-capturing-h2c .basic-page span.rounded-full,
+    .pdf-capturing-h2c .giu-page span.rounded-full,
+    .pdf-capturing-h2c .basic-page span.rounded-md,
+    .pdf-capturing-h2c .giu-page span.rounded-md {
       line-height: 1.35 !important;
       padding-bottom: 3px !important;
     }
-    .pdf-capturing .basic-speak-dots,
-    .pdf-capturing .basic-simple-stars {
+    .pdf-capturing-h2c .basic-speak-dots,
+    .pdf-capturing-h2c .basic-simple-stars {
       line-height: 1.25 !important;
     }
-    .pdf-capturing .hs-four-line {
+    .pdf-capturing-h2c .hs-four-line {
       overflow: visible !important;
     }
-    .pdf-capturing .hs-fl-trace-text {
+    .pdf-capturing-h2c .hs-fl-trace-text {
       overflow-x: hidden !important;
       overflow-y: visible !important;
       line-height: 1.15 !important;
     }
-    .pdf-capturing .hs-four-line-xl .hs-fl-trace-text {
+    .pdf-capturing-h2c .hs-four-line-xl .hs-fl-trace-text {
       padding-top: 11px !important;
     }
-    .pdf-capturing .hs-four-line-lg .hs-fl-trace-text {
+    .pdf-capturing-h2c .hs-four-line-lg .hs-fl-trace-text {
       padding-top: 6px !important;
     }
-    .pdf-capturing .hs-four-line-md .hs-fl-trace-text {
+    .pdf-capturing-h2c .hs-four-line-md .hs-fl-trace-text {
       padding-top: 3px !important;
     }
 
@@ -5040,6 +5043,92 @@ Return pure JSON only: {"english":"...","korean":"...","question":"..."}`;
       document.getElementById('pdf-modal')?.classList.add('hidden');
     };
 
+    let cachedPdfFontEmbedCss = null;
+
+    async function renderSheetCanvasNativeOrFallback(clone, captureW, captureH) {
+      // 1순위: html-to-image (브라우저 네이티브 SVG foreignObject 렌더링 → 화면과 1:1 일치, 글자 쳐짐 원천 해결)
+      if (window.htmlToImage && typeof window.htmlToImage.toCanvas === 'function') {
+        const baseOpts = {
+          pixelRatio: 2,
+          backgroundColor: '#ffffff',
+          width: captureW,
+          height: captureH,
+          skipAutoScale: true,
+          cacheBust: false,
+          style: {
+            margin: '0',
+            boxShadow: 'none',
+            transform: 'none'
+          }
+        };
+
+        try {
+          if (cachedPdfFontEmbedCss === null && typeof window.htmlToImage.getFontEmbedCSS === 'function') {
+            try {
+              cachedPdfFontEmbedCss = await window.htmlToImage.getFontEmbedCSS(clone);
+            } catch (fontErr) {
+              console.warn('Font embed pre-fetch skipped:', fontErr?.message || fontErr);
+              cachedPdfFontEmbedCss = '';
+            }
+          }
+          const opts = cachedPdfFontEmbedCss ? { ...baseOpts, fontEmbedCSS: cachedPdfFontEmbedCss } : baseOpts;
+          const canvas = await window.htmlToImage.toCanvas(clone, opts);
+          if (canvas && canvas.width > 0 && canvas.height > 0) {
+            const imgData = canvas.toDataURL('image/jpeg', 0.94);
+            return { canvas, imgData, engine: 'html-to-image' };
+          }
+        } catch (htiErr) {
+          console.warn('html-to-image (with fonts) failed, retrying skipFonts:', htiErr?.message || htiErr);
+          try {
+            const canvas = await window.htmlToImage.toCanvas(clone, { ...baseOpts, skipFonts: true });
+            if (canvas && canvas.width > 0 && canvas.height > 0) {
+              const imgData = canvas.toDataURL('image/jpeg', 0.94);
+              return { canvas, imgData, engine: 'html-to-image-skipFonts' };
+            }
+          } catch (htiErr2) {
+            console.warn('html-to-image failed, falling back to html2canvas:', htiErr2?.message || htiErr2);
+          }
+        }
+      }
+
+      // 2순위 안전 폴백: html2canvas (로컬 file:// 환경 등 예외 시에만 동작)
+      if (!window.html2canvas) {
+        throw new Error('No PDF capture engine available');
+      }
+      document.body.classList.add('pdf-capturing-h2c');
+      try {
+        await new Promise(resolve => requestAnimationFrame(resolve));
+        const canvas = await window.html2canvas(clone, {
+          scale: 2,
+          useCORS: true,
+          backgroundColor: '#ffffff',
+          logging: false,
+          scrollX: 0,
+          scrollY: 0,
+          windowWidth: 794,
+          width: captureW,
+          height: captureH,
+          onclone: (clonedDoc, clonedEl) => {
+            const clonedStage = clonedDoc.getElementById('pdf-capture-stage');
+            if (clonedStage) {
+              clonedStage.style.position = 'absolute';
+              clonedStage.style.left = '0px';
+              clonedStage.style.top = '0px';
+              clonedStage.style.zIndex = '99999';
+            }
+            if (clonedEl) {
+              clonedEl.style.margin = '0';
+              clonedEl.style.boxShadow = 'none';
+            }
+          }
+        });
+        const imgData = canvas.toDataURL('image/jpeg', 0.94);
+        return { canvas, imgData, engine: 'html2canvas' };
+      } finally {
+        document.body.classList.remove('pdf-capturing-h2c');
+      }
+    }
+
     async function captureSelectedSheetsToPdf(containerId, pdf, isFirstPage, selectedSheets) {
       const container = document.getElementById(containerId);
       if (!container) return isFirstPage;
@@ -5080,33 +5169,11 @@ Return pure JSON only: {"english":"...","korean":"...","question":"..."}`;
 
           await new Promise(resolve => requestAnimationFrame(() => requestAnimationFrame(resolve)));
 
-          const captureW = Math.round(clone.offsetWidth || 794);
-          const captureH = Math.round(clone.scrollHeight || clone.offsetHeight || 1123);
-          const canvas = await window.html2canvas(clone, {
-            scale: 2,
-            useCORS: true,
-            backgroundColor: '#ffffff',
-            logging: false,
-            scrollX: 0,
-            scrollY: 0,
-            windowWidth: 794,
-            width: captureW,
-            height: captureH,
-            onclone: (clonedDoc, clonedEl) => {
-              const clonedStage = clonedDoc.getElementById('pdf-capture-stage');
-              if (clonedStage) {
-                clonedStage.style.position = 'absolute';
-                clonedStage.style.left = '0px';
-                clonedStage.style.top = '0px';
-                clonedStage.style.zIndex = '99999';
-              }
-              if (clonedEl) {
-                clonedEl.style.margin = '0';
-                clonedEl.style.boxShadow = 'none';
-              }
-            }
-          });
-          const imgData = canvas.toDataURL('image/jpeg', 0.94);
+          const rect = clone.getBoundingClientRect();
+          const captureW = Math.ceil(rect.width || clone.offsetWidth || 794);
+          const captureH = Math.ceil(Math.max(clone.scrollHeight, rect.height, clone.offsetHeight) || 1123);
+
+          const { canvas, imgData } = await renderSheetCanvasNativeOrFallback(clone, captureW, captureH);
           if (!isFirstPage) pdf.addPage();
           isFirstPage = false;
 
@@ -5131,6 +5198,7 @@ Return pure JSON only: {"english":"...","korean":"...","question":"..."}`;
       } finally {
         if (stage.parentNode) stage.parentNode.removeChild(stage);
         document.body.classList.remove('pdf-capturing');
+        document.body.classList.remove('pdf-capturing-h2c');
         if (wasHidden) container.classList.add('hidden');
       }
       return isFirstPage;
@@ -5141,7 +5209,7 @@ Return pure JSON only: {"english":"...","korean":"...","question":"..."}`;
         window.showTemporaryToast('클래스를 먼저 선택해 주세요.');
         return;
       }
-      if (!window.html2canvas || !window.jspdf) {
+      if ((!window.htmlToImage && !window.html2canvas) || !window.jspdf) {
         window.showTemporaryToast('PDF 라이브러리를 불러오는 중입니다. 잠시 후 다시 시도해 주세요.');
         return;
       }
