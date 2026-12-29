@@ -7,9 +7,8 @@
   <title>HowSpeak Grammar - Cloud Pro (Unified Modular)</title>
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-  <link rel="stylesheet" href="https://fonts.googleapis.com/css?family=Caveat:wght@500;600;700&family=Noto+Sans+KR:wght@300;400;500;700;900&family=Fredoka:wght@400;600;700&display=swap">
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Caveat:wght@500;600;700&family=Fredoka:wght@400;600;700&family=Noto+Sans+KR:wght@400;500;700;900&display=swap">
   <script src="https://cdn.tailwindcss.com"></script>
-  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/tailwindcss/2.2.19/tailwind.min.css" crossorigin="anonymous">
   <script>
     try {
       if (window.tailwind) window.tailwind.config = { darkMode: 'class' };
@@ -434,6 +433,79 @@
       font-size: 12pt;
       color: #be123c;
       line-height: 1.2;
+    }
+
+    /* PDF 캡처(html2canvas) 전용 텍스트 하강·잘림 방지 및 A4 1:1 보정 */
+    .pdf-capturing img {
+      display: inline-block !important;
+    }
+    .pdf-capturing .giu-page,
+    .pdf-capturing .basic-page {
+      box-shadow: none !important;
+      margin: 0 !important;
+      width: 210mm !important;
+      min-height: 297mm !important;
+    }
+    .pdf-capturing .giu-page .truncate,
+    .pdf-capturing .basic-page .truncate {
+      overflow: visible !important;
+      text-overflow: clip !important;
+      white-space: normal !important;
+      padding-bottom: 2px;
+    }
+    .pdf-capturing .giu-ex-badge {
+      display: inline-block !important;
+      text-align: center !important;
+      height: auto !important;
+      line-height: 1.35 !important;
+      padding: 2px 7px 3px 7px !important;
+      vertical-align: middle !important;
+    }
+    .pdf-capturing .basic-word-chip {
+      display: inline-block !important;
+      line-height: 1.35 !important;
+      padding: 3px 10px 4px 10px !important;
+      vertical-align: middle !important;
+    }
+    .pdf-capturing .basic-word-bank-chip {
+      display: inline-block !important;
+      line-height: 1.35 !important;
+      padding: 3px 12px 4px 12px !important;
+      vertical-align: middle !important;
+    }
+    .pdf-capturing .answer-key-pill {
+      display: inline-block !important;
+      line-height: 1.35 !important;
+      padding: 1px 6px 2px 6px !important;
+      vertical-align: middle !important;
+    }
+    .pdf-capturing .basic-page span.rounded-full,
+    .pdf-capturing .giu-page span.rounded-full,
+    .pdf-capturing .basic-page span.rounded-md,
+    .pdf-capturing .giu-page span.rounded-md {
+      line-height: 1.35 !important;
+      padding-bottom: 3px !important;
+    }
+    .pdf-capturing .basic-speak-dots,
+    .pdf-capturing .basic-simple-stars {
+      line-height: 1.25 !important;
+    }
+    .pdf-capturing .hs-four-line {
+      overflow: visible !important;
+    }
+    .pdf-capturing .hs-fl-trace-text {
+      overflow-x: hidden !important;
+      overflow-y: visible !important;
+      line-height: 1.15 !important;
+    }
+    .pdf-capturing .hs-four-line-xl .hs-fl-trace-text {
+      padding-top: 11px !important;
+    }
+    .pdf-capturing .hs-four-line-lg .hs-fl-trace-text {
+      padding-top: 6px !important;
+    }
+    .pdf-capturing .hs-four-line-md .hs-fl-trace-text {
+      padding-top: 3px !important;
     }
 
     /* 핫포테이토 타이머 애니메이션 */
@@ -4975,36 +5047,89 @@ Return pure JSON only: {"english":"...","korean":"...","question":"..."}`;
       if (wasHidden) container.classList.remove('hidden');
       document.body.classList.add('pdf-capturing');
 
+      const stage = document.createElement('div');
+      stage.id = 'pdf-capture-stage';
+      stage.style.position = 'fixed';
+      stage.style.left = '-10000px';
+      stage.style.top = '0';
+      stage.style.width = '210mm';
+      stage.style.backgroundColor = '#ffffff';
+      stage.style.zIndex = '-1';
+      stage.style.pointerEvents = 'none';
+      stage.style.overflow = 'visible';
+      document.body.appendChild(stage);
+
       const allSheets = Array.from(container.querySelectorAll('[data-sheet]'));
-      const prevHiddenStates = allSheets.map(el => el.classList.contains('hidden'));
 
       try {
+        if (document.fonts && document.fonts.ready) {
+          await document.fonts.ready;
+        }
+
         for (let idx = 0; idx < allSheets.length; idx++) {
           const pageEl = allSheets[idx];
           const sheetKey = pageEl.getAttribute('data-sheet');
           if (!selectedSheets.includes(sheetKey)) continue;
 
-          pageEl.classList.remove('hidden');
-          const canvas = await window.html2canvas(pageEl, {
+          stage.innerHTML = '';
+          const clone = pageEl.cloneNode(true);
+          clone.classList.remove('hidden');
+          clone.removeAttribute('contenteditable');
+          clone.querySelectorAll('[contenteditable]').forEach(el => el.removeAttribute('contenteditable'));
+          stage.appendChild(clone);
+
+          await new Promise(resolve => requestAnimationFrame(() => requestAnimationFrame(resolve)));
+
+          const captureW = Math.round(clone.offsetWidth || 794);
+          const captureH = Math.round(clone.scrollHeight || clone.offsetHeight || 1123);
+          const canvas = await window.html2canvas(clone, {
             scale: 2,
             useCORS: true,
             backgroundColor: '#ffffff',
-            logging: false
+            logging: false,
+            scrollX: 0,
+            scrollY: 0,
+            windowWidth: 794,
+            width: captureW,
+            height: captureH,
+            onclone: (clonedDoc, clonedEl) => {
+              const clonedStage = clonedDoc.getElementById('pdf-capture-stage');
+              if (clonedStage) {
+                clonedStage.style.position = 'absolute';
+                clonedStage.style.left = '0px';
+                clonedStage.style.top = '0px';
+                clonedStage.style.zIndex = '99999';
+              }
+              if (clonedEl) {
+                clonedEl.style.margin = '0';
+                clonedEl.style.boxShadow = 'none';
+              }
+            }
           });
           const imgData = canvas.toDataURL('image/jpeg', 0.94);
           if (!isFirstPage) pdf.addPage();
           isFirstPage = false;
+
           const pageW = pdf.internal.pageSize.getWidth();
           const pageH = pdf.internal.pageSize.getHeight();
-          const ratio = Math.min(pageW / canvas.width, pageH / canvas.height);
-          const drawW = canvas.width * ratio;
-          const drawH = canvas.height * ratio;
-          pdf.addImage(imgData, 'JPEG', (pageW - drawW) / 2, 0, drawW, drawH);
+          const projectedH = pageW * (canvas.height / canvas.width);
+          let drawW = pageW;
+          let drawH = projectedH;
+          let offsetX = 0;
+          if (projectedH <= pageH + 1.5) {
+            drawW = pageW;
+            drawH = Math.min(projectedH, pageH);
+            offsetX = 0;
+          } else {
+            const ratio = Math.min(pageW / canvas.width, pageH / canvas.height);
+            drawW = canvas.width * ratio;
+            drawH = canvas.height * ratio;
+            offsetX = (pageW - drawW) / 2;
+          }
+          pdf.addImage(imgData, 'JPEG', offsetX, 0, drawW, drawH);
         }
       } finally {
-        allSheets.forEach((el, idx) => {
-          el.classList.toggle('hidden', prevHiddenStates[idx]);
-        });
+        if (stage.parentNode) stage.parentNode.removeChild(stage);
         document.body.classList.remove('pdf-capturing');
         if (wasHidden) container.classList.add('hidden');
       }
