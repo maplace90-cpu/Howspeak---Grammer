@@ -6301,10 +6301,58 @@ Provide 2 to 3 balanced groups.`;
     };
 
     document.addEventListener('keydown', (e) => {
+      const tag = (e.target && e.target.tagName) ? e.target.tagName.toLowerCase() : '';
+      const isTyping = tag === 'input' || tag === 'textarea' || tag === 'select' || Boolean(e.target?.isContentEditable);
+
+      // [Step 8-F] 랜덤 문장 챌린지 모달 전용 키보드 단축키 (칠판 집중 모드 Esc와 충돌 방지)
+      const challengeModal = document.getElementById('challenge-modal');
+      if (challengeModal && !challengeModal.classList.contains('hidden')) {
+        if (isTyping) return;
+        if (e.key === 'Escape') {
+          e.preventDefault();
+          window.closeChallengeModal();
+          return;
+        }
+        if (!e.ctrlKey && !e.metaKey && !e.altKey && challengeInPlay) {
+          if (e.code === 'KeyR') {
+            e.preventDefault();
+            window.shuffleAndRestartChallenge();
+            return;
+          }
+          if (!challengeInSummary) {
+            if (e.code === 'ArrowLeft') {
+              e.preventDefault();
+              window.prevChallengeSentence();
+              return;
+            }
+            if (e.code === 'ArrowRight') {
+              e.preventDefault();
+              window.nextChallengeSentence();
+              return;
+            }
+            if (e.code === 'Space') {
+              e.preventDefault();
+              window.revealChallengeAnswer();
+              return;
+            }
+            if (e.code === 'KeyO' || e.key === '1') {
+              e.preventDefault();
+              window.markChallengeSentence('correct');
+              return;
+            }
+            if (e.code === 'KeyX' || e.key === '2') {
+              e.preventDefault();
+              window.markChallengeSentence('retry');
+              return;
+            }
+          }
+        }
+        return;
+      }
+
       const modal = document.getElementById('view-modal');
       if (!modal || modal.classList.contains('hidden')) return;
-      const tag = (e.target && e.target.tagName) ? e.target.tagName.toLowerCase() : '';
-      if (tag === 'input' || tag === 'textarea' || e.target?.isContentEditable || isInlineEditing) return;
+      if (isTyping || isInlineEditing) return;
 
       if (e.key === 'Escape' && isTvFocusMode) {
         e.preventDefault();
@@ -6453,13 +6501,66 @@ Return pure JSON only: {"english":"...","korean":"...","question":"..."}`;
     let challengeSourceMode = 'saved'; // 'saved' | 'ai'
     let challengeAiSituation = '';
     const CHALLENGE_AI_SITUATION_PRESETS = ['학교', '여행', '음식·카페', '친구 대화', '주말 일상', '가족'];
+    let challengeAiGrammar = '';
+    const CHALLENGE_AI_GRAMMAR_PRESETS = ['Be동사', '과거시제', '현재진행', '조동사', '조건문/접속사', '수동태'];
+    let challengeAiDifficultyOverride = 'auto'; // 'auto' | 'easy' | 'medium' | 'hard'
+    const CHALLENGE_DIFFICULTY_PROFILES = {
+      easy: {
+        shortLabel: '쉬운 단문',
+        label: '쉬운 단문 (Baby·Boy)',
+        desc: '짧고 직관적인 단문 (4~8단어 · 수식어 최소화)',
+        badgeClass: 'bg-emerald-50 text-emerald-700 border-emerald-200',
+        minWords: 3,
+        maxWords: 9,
+        promptRule: 'EASY SHORT SIMPLE SENTENCES ONLY (4 to 8 English words per sentence). Use direct Subject + Verb + Object/Complement structure with basic everyday vocabulary. Minimize extra modifiers and avoid complex subordinate clauses unless the selected unit itself teaches them.'
+      },
+      medium: {
+        shortLabel: '중문·보통',
+        label: '중문·보통 (Gentleman)',
+        desc: '전치사구·조동사·이유/비교 결합 (7~13단어)',
+        badgeClass: 'bg-blue-50 text-blue-700 border-blue-200',
+        minWords: 5,
+        maxWords: 15,
+        promptRule: 'INTERMEDIATE MEDIUM-LENGTH SENTENCES (7 to 13 English words per sentence). Naturally combine prepositional phrases, modal verbs, comparisons, or simple reasons appropriate for upper-elementary / middle-school learners.'
+      },
+      hard: {
+        shortLabel: '복문·확장',
+        label: '복문·확장 (Speaker)',
+        desc: '부사절·관계/조건절·자연스러운 회화 (10~18단어)',
+        badgeClass: 'bg-violet-50 text-violet-700 border-violet-200',
+        minWords: 7,
+        maxWords: 24,
+        promptRule: 'ADVANCED COMPLEX & EXPANDED SENTENCES (10 to 18 English words per sentence). Use rich adverbial, conditional, or relative clauses and natural conversational nuances.'
+      }
+    };
     let challengeAiLoading = false;
+
+    function getDefaultDifficultyKeyForClass(clsId) {
+      if (clsId === 'baby' || clsId === 'boy') return 'easy';
+      if (clsId === 'gentleman') return 'medium';
+      return 'hard';
+    }
+
+    function getEffectiveChallengeDifficulty(clsId) {
+      const autoKey = getDefaultDifficultyKeyForClass(clsId);
+      const isOverride = challengeAiDifficultyOverride !== 'auto' && Boolean(CHALLENGE_DIFFICULTY_PROFILES[challengeAiDifficultyOverride]);
+      const key = isOverride ? challengeAiDifficultyOverride : autoKey;
+      return {
+        key,
+        autoKey,
+        isOverride,
+        profile: CHALLENGE_DIFFICULTY_PROFILES[key] || CHALLENGE_DIFFICULTY_PROFILES.easy
+      };
+    }
     let challengeTimerMode = 'off';
     let challengeTimerSeconds = 7;
     let challengeItems = [];
+    let challengeOriginalItems = [];
     let challengeIndex = 0;
+    let challengeMarks = {}; // { [index]: 'correct' | 'retry' }
     let challengeAnswerVisible = false;
     let challengeInPlay = false;
+    let challengeInSummary = false;
     let challengeTimerInterval = null;
     let challengeTimerRemaining = 0;
     let challengeBoom = false;
@@ -6553,7 +6654,10 @@ Return pure JSON only: {"english":"...","korean":"...","question":"..."}`;
       const clsData = window.lessonData[window.currentClass.id] || {};
       const allNums = Object.keys(clsData).map(Number).filter(n => !isNaN(n) && clsData[n]).sort((a, b) => a - b);
       challengeSelectedWeeks = new Set(allNums);
+      challengeAiDifficultyOverride = 'auto';
       challengeInPlay = false;
+      challengeInSummary = false;
+      challengeMarks = {};
       stopChallengeTimer();
       const badge = document.getElementById('challenge-class-badge');
       if (badge) badge.innerText = window.currentClass.name;
@@ -6575,50 +6679,206 @@ Return pure JSON only: {"english":"...","korean":"...","question":"..."}`;
       challengeAiSituation = (challengeAiSituation.trim() === c) ? '' : c;
       renderChallengeUI();
     };
+    window.setChallengeAiGrammar = (val, shouldRender = false) => {
+      challengeAiGrammar = String(val || '');
+      if (shouldRender) renderChallengeUI();
+    };
+    window.toggleChallengeAiGrammarChip = (chip) => {
+      const c = String(chip || '').trim();
+      challengeAiGrammar = (challengeAiGrammar.trim() === c) ? '' : c;
+      renderChallengeUI();
+    };
+    window.setChallengeAiDifficultyOverride = (key) => {
+      challengeAiDifficultyOverride = (key === 'auto' || CHALLENGE_DIFFICULTY_PROFILES[key]) ? key : 'auto';
+      renderChallengeUI();
+    };
 
-    async function generateAiChallengeSentences(clsId, weeks, sentenceType, situation = '') {
+    function matchesTargetGrammarHeuristic(enStr, grammarPoint) {
+      const gp = String(grammarPoint || '').trim().toLowerCase();
+      if (!gp) return true;
+      const en = String(enStr || '').trim();
+      if (!en) return false;
+      if (/(be동사|be|am\s*\/\s*is|is\s*\/\s*are)/.test(gp)) {
+        return /(am|is|are|was|were|i'm|he's|she's|it's|you're|we're|they're|isn't|aren't|wasn't|weren't)/i.test(en);
+      }
+      if (/(과거|past)/.test(gp) && !/(진행|완료|분사)/.test(gp)) {
+        return /(was|were|did|didn't|went|ate|saw|bought|made|took|came|had|drank|wrote|gave|found|met|felt|kept|left|told|thought|said|got|ran|swam|slept|read|spent|heard|knew|brought|caught|taught|won|lost|sat|stood|spoke|broke|chose|drove|fell|flew|forgot|grew|held|paid|put|sent|sold|sang|wore|[a-z]{2,}ed)/i.test(en);
+      }
+      if (/(현재진행|진행형|\-ing|continuous)/.test(gp)) {
+        return /(am|is|are|was|were|i'm|he's|she's|it's|you're|we're|they're|isn't|aren't|wasn't|weren't)\s+(?:not\s+|always\s+|currently\s+|still\s+)?[a-z]+ing/i.test(en);
+      }
+      if (/(조동사|modal|can|should|must)/.test(gp)) {
+        return /(can|can't|cannot|could|couldn't|should|shouldn't|must|mustn't|may|might|will|won't|would|wouldn't|have\s+to|has\s+to|had\s+to)/i.test(en);
+      }
+      if (/(조건|접속사|부사절|when|if|because|although)/.test(gp)) {
+        return /(if|when|because|before|after|although|though|while|unless|until|since|as\s+soon\s+as)/i.test(en);
+      }
+      if (/(수동태|passive)/.test(gp)) {
+        return /(am|is|are|was|were|be|been|being)\s+(?:not\s+|often\s+|usually\s+|already\s+|just\s+)?(?:[a-z]{2,}ed|made|built|written|spoken|eaten|seen|taken|given|found|known|done|broken|chosen|driven|sold|sent|told|kept|left|held|bought|caught|taught|born|grown|drawn|sung|worn|thrown|shown|paid|put|cut|set)/i.test(en);
+      }
+      return true;
+    }
+
+    function countEnglishWords(enStr) {
+      return String(enStr || '').trim().split(/\s+/).filter(Boolean).length;
+    }
+
+    async function generateAiChallengeSentences(clsId, weeks, sentenceType, situation = '', grammarPoint = '', difficultyKey = '') {
       const apiKey = getActiveGeminiApiKey();
       const clsData = window.lessonData[clsId] || {};
-      const selectedParts = weeks.map(wNum => {
-        const w = clsData[wNum];
-        if (!w) return '';
-        return `Part ${wNum} (${w.title || ''}): keyExp=${w.keyExp || ''}; p2=${w.p2 || ''}; expansion=${w.expansion || ''}`;
-      }).filter(Boolean).join('\n');
+      const allowedWeeks = (Array.isArray(weeks) && weeks.length > 0)
+        ? weeks.map(Number).filter(n => !isNaN(n) && clsData[n])
+        : Object.keys(clsData).map(Number).filter(n => !isNaN(n) && clsData[n]).sort((a, b) => a - b);
 
       if (!apiKey) {
         return { items: [], fallbackReason: 'no_key' };
       }
+      if (allowedWeeks.length === 0) {
+        return { items: [], fallbackReason: 'no_weeks' };
+      }
+
+      const effDiff = difficultyKey && CHALLENGE_DIFFICULTY_PROFILES[difficultyKey]
+        ? { key: difficultyKey, profile: CHALLENGE_DIFFICULTY_PROFILES[difficultyKey] }
+        : getEffectiveChallengeDifficulty(clsId);
+      const diffProfile = effDiff.profile;
+
+      const selectedParts = allowedWeeks.map(wNum => {
+        const w = clsData[wNum];
+        const p2Sample = getSentenceSets(w.p2 || '').slice(0, 5).map(s => `${s.ko} / ${(s.en || []).join(' ')}`).join(' | ');
+        const expSample = (sentenceType !== 'basic' && w.expansion)
+          ? String(w.expansion).split('\n').map(l => l.trim()).filter(Boolean).slice(0, 3).join(' | ')
+          : '';
+        return `[Part ${wNum}] Title: ${w.title || ''}\n  Key Grammar: ${w.keyExp || ''}\n  Core Examples: ${p2Sample || '(none)'}${expSample ? `\n  Expansion Examples: ${expSample}` : ''}`;
+      }).join('\n\n');
 
       const cleanSituation = String(situation || '').trim();
-      const situationInstruction = cleanSituation
-        ? `\nSituation / Topic (MUST reflect this context naturally in every sentence): "${cleanSituation}".`
-        : '\nSituation / Topic: Free everyday situations appropriate for the students.';
+      const cleanGrammar = String(grammarPoint || '').trim();
+      const allowedWeeksSet = new Set(allowedWeeks);
+      const allowedWeeksText = allowedWeeks.map(n => `Part ${n} (${n}주차)`).join(', ');
 
-      try {
-        const prompt = `You are an English teacher for HowSpeak (${clsId}).
-Generate 10 fresh, natural Korean-English grammar speaking drill sentences based on these units:
+      const situationInstruction = cleanSituation
+        ? `SITUATION / TOPIC (MANDATORY): Reflect "${cleanSituation}" naturally in EVERY sentence.`
+        : 'SITUATION / TOPIC: Natural everyday situations suitable for the students.';
+
+      const grammarInstruction = cleanGrammar
+        ? `TARGET GRAMMAR POINT (STRICTLY MANDATORY): "${cleanGrammar}". EVERY sentence MUST clearly practice "${cleanGrammar}" while staying strictly inside the allowed units.`
+        : 'TARGET GRAMMAR POINT: Strictly use ONLY the grammar patterns and tenses taught in the allowed units above.';
+
+      const styleInstruction = sentenceType === 'expansion'
+        ? 'Sentence style preference: slightly richer expanded versions within the difficulty limit.'
+        : (sentenceType === 'all' ? 'Sentence style preference: natural mix of core and expanded sentences.' : 'Sentence style preference: clear core speaking drill sentences.');
+
+      const buildTag = () => {
+        const parts = ['AI'];
+        if (cleanGrammar) parts.push(cleanGrammar.slice(0, 8));
+        if (cleanSituation) parts.push(cleanSituation.slice(0, 8));
+        if (parts.length === 1) parts.push(diffProfile.shortLabel);
+        return parts.join(' · ');
+      };
+      const itemTag = buildTag();
+
+      const requestBatch = async (askCount, avoidEnList = []) => {
+        const avoidBlock = avoidEnList.length > 0
+          ? `\nDO NOT repeat or paraphrase these already generated sentences:\n- ${avoidEnList.join('\n- ')}`
+          : '';
+        const prompt = `You are an expert English grammar teacher for HowSpeak (${clsId}).
+Generate ${askCount} fresh, natural Korean-English speaking drill sentences.
+
+STRICT UNIT SCOPE (CRITICAL):
+- Allowed units ONLY: ${allowedWeeksText}
+- You MUST ONLY generate sentences using grammar structures and tenses from the allowed units below.
+- FORBIDDEN: Do NOT introduce grammar patterns or tenses from other unselected units.
+- Every object's "weekNum" MUST be one of [${allowedWeeks.join(', ')}].
+
+ALLOWED UNIT DATA:
 ${selectedParts}
-Sentence style: ${sentenceType === 'expansion' ? 'longer expanded sentences' : (sentenceType === 'all' ? 'mix of basic and expanded sentences' : 'clear core basic sentences')}.${situationInstruction}
-Return ONLY valid JSON array of 10 objects:
-[{"ko":"...","en":"...","weekNum":1,"tag":"AI 생성"}]`;
+
+CLASS DIFFICULTY LEVEL (${effDiff.key.toUpperCase()} - ${diffProfile.label}):
+- ${diffProfile.promptRule}
+- ${styleInstruction}
+
+${grammarInstruction}
+${situationInstruction}${avoidBlock}
+
+Return ONLY a valid JSON array of ${askCount} unique objects:
+[{"ko":"자연스러운 한국어 문장","en":"Natural English sentence.","weekNum":${allowedWeeks[0]}}]`;
+
         const { json } = await callGeminiGenerateContent(apiKey, {
           contents: [{ parts: [{ text: prompt }] }],
-          generationConfig: { temperature: 0.75, responseMimeType: 'application/json' }
+          generationConfig: { temperature: 0.7, responseMimeType: 'application/json' }
         });
         const text = json?.candidates?.[0]?.content?.parts?.[0]?.text || '';
         const parsed = JSON.parse(text.replace(/^```json\s*/i, '').replace(/```$/i, '').trim());
-        if (!Array.isArray(parsed) || parsed.length === 0) throw new Error('Empty AI list');
-        const cleaned = parsed
-          .filter(it => it && it.ko && it.en)
-          .slice(0, 10)
-          .map((it, i) => ({
-            ko: String(it.ko).trim(),
-            en: String(it.en).trim(),
-            weekNum: Number(it.weekNum) || weeks[i % weeks.length] || 1,
-            tag: cleanSituation ? `AI · ${cleanSituation.slice(0, 12)}` : 'AI 생성'
-          }));
-        if (cleaned.length === 0) throw new Error('Invalid AI items');
-        return { items: cleaned, fallbackReason: null };
+        return Array.isArray(parsed) ? parsed : [];
+      };
+
+      const seenEn = new Set();
+      const seenKo = new Set();
+      const tierStrict = [];
+      const tierRelaxedLen = [];
+      const tierFallback = [];
+
+      const ingestCandidates = (rawList) => {
+        rawList.forEach((it, idx) => {
+          if (!it || !it.ko || !it.en) return;
+          const ko = String(it.ko).trim();
+          const en = String(it.en).trim();
+          if (!ko || !en || !/[a-zA-Z]/.test(en) || !/[가-힣]/.test(ko)) return;
+          const enNorm = en.toLowerCase().replace(/[^a-z0-9]/g, '');
+          const koNorm = ko.toLowerCase().replace(/[^가-힣0-9]/g, '');
+          if (!enNorm || seenEn.has(enNorm) || (koNorm && seenKo.has(koNorm))) return;
+
+          const rawWeek = Number(it.weekNum);
+          const weekValid = allowedWeeksSet.has(rawWeek);
+          const assignedWeek = weekValid ? rawWeek : allowedWeeks[idx % allowedWeeks.length];
+          const grammarOk = matchesTargetGrammarHeuristic(en, cleanGrammar);
+          const wc = countEnglishWords(en);
+          const lengthOk = wc >= diffProfile.minWords && wc <= diffProfile.maxWords;
+
+          seenEn.add(enNorm);
+          if (koNorm) seenKo.add(koNorm);
+
+          const item = {
+            ko,
+            en,
+            weekNum: assignedWeek,
+            tag: itemTag,
+            difficulty: effDiff.key,
+            grammarPoint: cleanGrammar || '',
+            situation: cleanSituation || ''
+          };
+
+          if (weekValid && grammarOk && lengthOk) {
+            tierStrict.push(item);
+          } else if (grammarOk) {
+            tierRelaxedLen.push(item);
+          } else {
+            tierFallback.push(item);
+          }
+        });
+      };
+
+      try {
+        // 1차 생성: 검증 필터링 여유분 포함 14개 요청
+        const firstBatch = await requestBatch(14, []);
+        ingestCandidates(firstBatch);
+
+        // 엄격+문법 통과 문장이 10개 미만이면 부족분만큼 1회 보충 생성
+        const goodCount = tierStrict.length + tierRelaxedLen.length;
+        if (goodCount < 10) {
+          const need = Math.min(10, (10 - goodCount) + 4);
+          const existingEn = [...tierStrict, ...tierRelaxedLen].map(x => x.en);
+          try {
+            const secondBatch = await requestBatch(need, existingEn);
+            ingestCandidates(secondBatch);
+          } catch (retryErr) {
+            console.warn('AI challenge top-up retry skipped:', retryErr?.message || retryErr);
+          }
+        }
+
+        const finalItems = [...tierStrict, ...tierRelaxedLen, ...tierFallback].slice(0, 10);
+        if (finalItems.length === 0) throw new Error('Invalid AI items');
+        return { items: finalItems, fallbackReason: null, difficulty: effDiff };
       } catch (err) {
         console.warn('AI challenge fallback:', err?.message || err);
         return { items: [], fallbackReason: err?.message || 'error' };
@@ -6639,6 +6899,20 @@ Return ONLY valid JSON array of 10 objects:
     };
     window.setChallengeTimerMode = (mode) => { challengeTimerMode = mode; renderChallengeUI(); };
     window.setChallengeTimerSeconds = (sec) => { challengeTimerSeconds = Math.max(3, Math.min(30, Number(sec) || 7)); renderChallengeUI(); };
+    function beginChallengeSession(items, keepOriginal = false) {
+      challengeItems = Array.isArray(items) ? items.slice() : [];
+      if (!keepOriginal) {
+        challengeOriginalItems = challengeItems.slice();
+      }
+      challengeIndex = 0;
+      challengeMarks = {};
+      challengeAnswerVisible = false;
+      challengeInPlay = true;
+      challengeInSummary = false;
+      startChallengeTimer();
+      renderChallengeUI();
+    }
+
     window.startClassChallenge = async () => {
       if (!window.currentClass || challengeAiLoading) return;
       const weeks = getActiveSelectedWeeks(window.currentClass.id);
@@ -6648,14 +6922,10 @@ Return ONLY valid JSON array of 10 objects:
         challengeAiLoading = true;
         renderChallengeUI();
         try {
-          const aiRes = await generateAiChallengeSentences(window.currentClass.id, weeks, challengeWeekSentenceType, challengeAiSituation);
+          const effDiff = getEffectiveChallengeDifficulty(window.currentClass.id);
+          const aiRes = await generateAiChallengeSentences(window.currentClass.id, weeks, challengeWeekSentenceType, challengeAiSituation, challengeAiGrammar, effDiff.key);
           if (aiRes.items.length > 0) {
-            challengeItems = aiRes.items;
-            challengeIndex = 0;
-            challengeAnswerVisible = false;
-            challengeInPlay = true;
-            startChallengeTimer();
-            renderChallengeUI();
+            beginChallengeSession(aiRes.items, false);
             window.showTemporaryToast(`AI 새 문장 ${aiRes.items.length}개가 생성되었습니다!`);
             return;
           }
@@ -6675,12 +6945,7 @@ Return ONLY valid JSON array of 10 objects:
         return;
       }
       const shuffled = [...pool].sort(() => Math.random() - 0.5);
-      challengeItems = shuffled.slice(0, Math.min(10, shuffled.length));
-      challengeIndex = 0;
-      challengeAnswerVisible = false;
-      challengeInPlay = true;
-      startChallengeTimer();
-      renderChallengeUI();
+      beginChallengeSession(shuffled.slice(0, Math.min(10, shuffled.length)), false);
     };
     window.revealChallengeAnswer = () => {
       challengeAnswerVisible = !challengeAnswerVisible;
@@ -6689,19 +6954,84 @@ Return ONLY valid JSON array of 10 objects:
     };
     window.nextChallengeSentence = () => {
       if (!challengeItems.length) return;
-      challengeIndex = (challengeIndex + 1) % challengeItems.length;
+      if (challengeIndex >= challengeItems.length - 1) {
+        stopChallengeTimer();
+        challengeInSummary = true;
+        renderChallengeUI();
+        return;
+      }
+      challengeIndex++;
       challengeAnswerVisible = false;
       startChallengeTimer();
       renderChallengeUI();
     };
     window.prevChallengeSentence = () => {
       if (!challengeItems.length) return;
-      challengeIndex = (challengeIndex - 1 + challengeItems.length) % challengeItems.length;
+      if (challengeInSummary) {
+        challengeInSummary = false;
+        challengeIndex = challengeItems.length - 1;
+        challengeAnswerVisible = false;
+        startChallengeTimer();
+        renderChallengeUI();
+        return;
+      }
+      if (challengeIndex <= 0) {
+        window.showTemporaryToast('첫 번째 문장입니다.', 1200);
+        return;
+      }
+      challengeIndex--;
       challengeAnswerVisible = false;
       startChallengeTimer();
       renderChallengeUI();
     };
-    window.restartChallengeSetup = () => { stopChallengeTimer(); challengeInPlay = false; renderChallengeUI(); };
+    window.markChallengeSentence = (status) => {
+      if (!challengeItems.length || challengeInSummary) return;
+      challengeMarks[challengeIndex] = status === 'retry' ? 'retry' : 'correct';
+      if (challengeIndex >= challengeItems.length - 1) {
+        stopChallengeTimer();
+        challengeInSummary = true;
+        renderChallengeUI();
+        return;
+      }
+      challengeIndex++;
+      challengeAnswerVisible = false;
+      startChallengeTimer();
+      renderChallengeUI();
+    };
+    window.retryChallengeMissedOnly = () => {
+      const missed = challengeItems.filter((_, idx) => challengeMarks[idx] === 'retry');
+      if (missed.length === 0) {
+        window.showTemporaryToast('보류(❌)로 체크된 문장이 없습니다!');
+        return;
+      }
+      const shuffled = [...missed].sort(() => Math.random() - 0.5);
+      beginChallengeSession(shuffled, true);
+      window.showTemporaryToast(`보류 문장 ${shuffled.length}개만 다시 연습합니다!`);
+    };
+    window.shuffleAndRestartChallenge = () => {
+      const base = (challengeOriginalItems && challengeOriginalItems.length > 0) ? challengeOriginalItems : challengeItems;
+      if (!base.length) return;
+      const shuffled = [...base].sort(() => Math.random() - 0.5);
+      beginChallengeSession(shuffled, false);
+      window.showTemporaryToast(`${shuffled.length}문장을 다시 섞어 시작합니다!`);
+    };
+    window.copyChallengeSentences = () => {
+      if (!challengeItems.length) {
+        window.showTemporaryToast('복사할 문장이 없습니다.');
+        return;
+      }
+      const text = challengeItems.map((it, i) => `${i + 1}. ${it.ko}
+   ${it.en}`).join('
+
+');
+      copyTextToClipboardSafe(text, `📋 현재 챌린지 ${challengeItems.length}문장이 복사되었습니다!`);
+    };
+    window.restartChallengeSetup = () => {
+      stopChallengeTimer();
+      challengeInPlay = false;
+      challengeInSummary = false;
+      renderChallengeUI();
+    };
 
     function renderChallengeUI() {
       const body = document.getElementById('challenge-modal-body');
@@ -6748,20 +7078,69 @@ Return ONLY valid JSON array of 10 objects:
                 <button type="button" onclick="window.setChallengeWeekSentenceType('expansion')" class="py-2.5 rounded-xl text-xs font-black border transition-all ${challengeWeekSentenceType === 'expansion' ? 'bg-fuchsia-600 text-white border-fuchsia-600 shadow' : 'bg-white text-slate-600 border-slate-200'}">✨ 문장 확장</button>
                 <button type="button" onclick="window.setChallengeWeekSentenceType('all')" class="py-2.5 rounded-xl text-xs font-black border transition-all ${challengeWeekSentenceType === 'all' ? 'bg-slate-800 text-white border-slate-800 shadow' : 'bg-white text-slate-600 border-slate-200'}">📦 전체 섞기</button>
               </div>
-              ${challengeSourceMode === 'ai' ? `
-              <div class="pt-2.5 border-t border-indigo-200/70 space-y-2">
-                <div class="flex items-center justify-between gap-2">
-                  <label for="challenge-ai-situation-input" class="text-xs font-black text-indigo-950"><i class="fas fa-comments text-amber-500 mr-1.5"></i>AI 상황 / 주제 입력 <span class="text-[10.5px] font-bold text-slate-500">(선택 · 비워두면 자유 주제)</span></label>
-                  ${challengeAiSituation.trim() ? `<button type="button" onclick="window.setChallengeAiSituation('', true)" class="text-[10.5px] font-black text-rose-600 hover:underline">지우기</button>` : ''}
+              ${challengeSourceMode === 'ai' ? (() => {
+                const effDiff = getEffectiveChallengeDifficulty(clsId);
+                return `
+              <div class="pt-3 border-t border-indigo-200/70 space-y-3">
+                <!-- 클래스별 AI 난이도 자동 적용 + 교사 오버라이드 -->
+                <div class="bg-white/90 rounded-xl p-3 border border-indigo-200/80 space-y-2">
+                  <div class="flex items-center justify-between gap-2 flex-wrap">
+                    <div class="flex items-center gap-1.5">
+                      <span class="text-xs font-black text-indigo-950"><i class="fas fa-signal text-indigo-500 mr-1"></i>AI 난이도</span>
+                      <span class="px-2 py-0.5 rounded-full text-[10.5px] font-black border ${effDiff.profile.badgeClass}">${escapeHtml(effDiff.profile.label)}${effDiff.isOverride ? ' · 수동' : ' · 자동'}</span>
+                    </div>
+                    <span class="text-[10.5px] font-bold text-slate-500">${escapeHtml(effDiff.profile.desc)}</span>
+                  </div>
+                  <div class="flex flex-wrap gap-1.5">
+                    <button type="button" onclick="window.setChallengeAiDifficultyOverride('auto')" class="px-2.5 py-1 rounded-lg text-[11px] font-black border transition-all ${!effDiff.isOverride ? 'bg-indigo-600 text-white border-indigo-600 shadow-sm' : 'bg-slate-50 text-slate-600 border-slate-200 hover:bg-indigo-50'}">자동 (${escapeHtml(CHALLENGE_DIFFICULTY_PROFILES[effDiff.autoKey].shortLabel)})</button>
+                    <button type="button" onclick="window.setChallengeAiDifficultyOverride('easy')" class="px-2.5 py-1 rounded-lg text-[11px] font-black border transition-all ${effDiff.isOverride && effDiff.key === 'easy' ? 'bg-emerald-600 text-white border-emerald-600 shadow-sm' : 'bg-white text-slate-600 border-slate-200 hover:bg-emerald-50'}">쉬운 단문</button>
+                    <button type="button" onclick="window.setChallengeAiDifficultyOverride('medium')" class="px-2.5 py-1 rounded-lg text-[11px] font-black border transition-all ${effDiff.isOverride && effDiff.key === 'medium' ? 'bg-blue-600 text-white border-blue-600 shadow-sm' : 'bg-white text-slate-600 border-slate-200 hover:bg-blue-50'}">중문·보통</button>
+                    <button type="button" onclick="window.setChallengeAiDifficultyOverride('hard')" class="px-2.5 py-1 rounded-lg text-[11px] font-black border transition-all ${effDiff.isOverride && effDiff.key === 'hard' ? 'bg-violet-600 text-white border-violet-600 shadow-sm' : 'bg-white text-slate-600 border-slate-200 hover:bg-violet-50'}">복문·확장</button>
+                  </div>
                 </div>
-                <input id="challenge-ai-situation-input" type="text" value="${escapeHtml(challengeAiSituation)}" oninput="window.setChallengeAiSituation(this.value, false)" placeholder="예: 카페에서 주문하기, 제주도 가족 여행, 학교 체육대회..." class="w-full px-3 py-2 rounded-xl border border-indigo-200 bg-white text-xs font-bold text-slate-800 focus:outline-none focus:ring-2 focus:ring-amber-400">
-                <div class="flex flex-wrap gap-1.5">
-                  ${CHALLENGE_AI_SITUATION_PRESETS.map(chip => {
-                    const active = challengeAiSituation.trim() === chip;
-                    return `<button type="button" onclick="window.toggleChallengeAiSituationChip('${escapeHtml(chip)}')" class="px-2.5 py-1 rounded-full text-[11px] font-black border transition-all ${active ? 'bg-amber-500 text-white border-amber-500 shadow-sm' : 'bg-white text-slate-600 border-indigo-200 hover:bg-amber-50'}">#${escapeHtml(chip)}</button>`;
-                  }).join('')}
+
+                <!-- 문법 포인트 지정 + 상황/주제 입력 (2열 반응형) -->
+                <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                  <div class="space-y-1.5">
+                    <div class="flex items-center justify-between gap-2">
+                      <label for="challenge-ai-grammar-input" class="text-xs font-black text-indigo-950"><i class="fas fa-book text-indigo-600 mr-1.5"></i>문법 포인트 지정 <span class="text-[10px] font-bold text-slate-500">(비우면 주차 기본)</span></label>
+                      ${challengeAiGrammar.trim() ? `<button type="button" onclick="window.setChallengeAiGrammar('', true)" class="text-[10.5px] font-black text-rose-600 hover:underline">지우기</button>` : ''}
+                    </div>
+                    <input id="challenge-ai-grammar-input" type="text" value="${escapeHtml(challengeAiGrammar)}" oninput="window.setChallengeAiGrammar(this.value, false)" placeholder="예: 과거시제, can/should, when/if..." class="w-full px-3 py-2 rounded-xl border border-indigo-200 bg-white text-xs font-bold text-slate-800 focus:outline-none focus:ring-2 focus:ring-indigo-400">
+                    <div class="flex flex-wrap gap-1.5">
+                      ${CHALLENGE_AI_GRAMMAR_PRESETS.map(chip => {
+                        const active = challengeAiGrammar.trim() === chip;
+                        return `<button type="button" onclick="window.toggleChallengeAiGrammarChip('${escapeHtml(chip)}')" class="px-2 py-0.5 rounded-full text-[10.5px] font-black border transition-all ${active ? 'bg-indigo-600 text-white border-indigo-600 shadow-sm' : 'bg-white text-slate-600 border-indigo-200 hover:bg-indigo-50'}">#${escapeHtml(chip)}</button>`;
+                      }).join('')}
+                    </div>
+                  </div>
+
+                  <div class="space-y-1.5">
+                    <div class="flex items-center justify-between gap-2">
+                      <label for="challenge-ai-situation-input" class="text-xs font-black text-indigo-950"><i class="fas fa-comments text-amber-500 mr-1.5"></i>상황 / 주제 입력 <span class="text-[10px] font-bold text-slate-500">(비우면 자유)</span></label>
+                      ${challengeAiSituation.trim() ? `<button type="button" onclick="window.setChallengeAiSituation('', true)" class="text-[10.5px] font-black text-rose-600 hover:underline">지우기</button>` : ''}
+                    </div>
+                    <input id="challenge-ai-situation-input" type="text" value="${escapeHtml(challengeAiSituation)}" oninput="window.setChallengeAiSituation(this.value, false)" placeholder="예: 카페 주문, 제주도 여행, 학교..." class="w-full px-3 py-2 rounded-xl border border-indigo-200 bg-white text-xs font-bold text-slate-800 focus:outline-none focus:ring-2 focus:ring-amber-400">
+                    <div class="flex flex-wrap gap-1.5">
+                      ${CHALLENGE_AI_SITUATION_PRESETS.map(chip => {
+                        const active = challengeAiSituation.trim() === chip;
+                        return `<button type="button" onclick="window.toggleChallengeAiSituationChip('${escapeHtml(chip)}')" class="px-2 py-0.5 rounded-full text-[10.5px] font-black border transition-all ${active ? 'bg-amber-500 text-white border-amber-500 shadow-sm' : 'bg-white text-slate-600 border-indigo-200 hover:bg-amber-50'}">#${escapeHtml(chip)}</button>`;
+                      }).join('')}
+                    </div>
+                  </div>
                 </div>
-              </div>` : ''}
+
+                <!-- 엄격 범위 적용 요약 바 -->
+                <div class="px-3 py-1.5 rounded-xl bg-indigo-100/70 border border-indigo-200 text-[11px] font-black text-indigo-900 flex items-center gap-2 flex-wrap">
+                  <span><i class="fas fa-shield-halved text-indigo-600 mr-1"></i>엄격 범위:</span>
+                  <span>${escapeHtml(formatSelectedWeeksLabel(activeWeeks))} 한정</span>
+                  <span>·</span>
+                  <span>문법: ${escapeHtml(challengeAiGrammar.trim() || '선택 주차 기본 문법')}</span>
+                  <span>·</span>
+                  <span>난이도: ${escapeHtml(effDiff.profile.shortLabel)}</span>
+                </div>
+              </div>`;
+              })() : ''}
             </div>
 
             <div class="bg-amber-50/60 rounded-2xl p-4 border border-amber-200">
@@ -6782,7 +7161,78 @@ Return ONLY valid JSON array of 10 objects:
         return;
       }
 
+      if (challengeInSummary) {
+        const correctCount = challengeItems.filter((_, idx) => challengeMarks[idx] === 'correct').length;
+        const retryCount = challengeItems.filter((_, idx) => challengeMarks[idx] === 'retry').length;
+        const uncheckedCount = challengeItems.length - correctCount - retryCount;
+        const totalOrig = (challengeOriginalItems && challengeOriginalItems.length > 0) ? challengeOriginalItems.length : challengeItems.length;
+
+        body.innerHTML = `
+          <div class="space-y-5 py-2">
+            <div class="text-center space-y-2">
+              <div class="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-indigo-50 text-indigo-700 text-xs font-black">🎉 챌린지 완료!</div>
+              <h4 class="text-xl font-black text-slate-900">총 ${challengeItems.length}문장 연습 결과</h4>
+            </div>
+
+            <div class="grid grid-cols-3 gap-2.5 text-center">
+              <div class="p-3 rounded-2xl bg-emerald-50 border border-emerald-200">
+                <div class="text-[11px] font-black text-emerald-700">⭕ 맞음</div>
+                <div class="text-2xl font-black text-emerald-800 mt-0.5">${correctCount}</div>
+              </div>
+              <div class="p-3 rounded-2xl bg-rose-50 border border-rose-200">
+                <div class="text-[11px] font-black text-rose-700">❌ 다시(보류)</div>
+                <div class="text-2xl font-black text-rose-800 mt-0.5">${retryCount}</div>
+              </div>
+              <div class="p-3 rounded-2xl bg-slate-50 border border-slate-200">
+                <div class="text-[11px] font-black text-slate-500">미체크</div>
+                <div class="text-2xl font-black text-slate-700 mt-0.5">${uncheckedCount}</div>
+              </div>
+            </div>
+
+            <div class="grid grid-cols-1 sm:grid-cols-3 gap-2">
+              <button type="button" onclick="window.retryChallengeMissedOnly()" ${retryCount === 0 ? 'disabled' : ''} class="py-3 px-3 rounded-2xl text-xs font-black border transition-all ${retryCount > 0 ? 'bg-rose-600 hover:bg-rose-700 text-white border-rose-600 shadow-md' : 'bg-slate-100 text-slate-400 border-slate-200 cursor-not-allowed'}">
+                ❌ 보류 문장만 다시 연습 (${retryCount})
+              </button>
+              <button type="button" onclick="window.shuffleAndRestartChallenge()" class="py-3 px-3 rounded-2xl bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-black shadow-md transition-all">
+                🔁 ${totalOrig}문장 다시 섞기 (R)
+              </button>
+              <button type="button" onclick="window.copyChallengeSentences()" class="py-3 px-3 rounded-2xl bg-slate-900 hover:bg-slate-800 text-white text-xs font-black shadow-md transition-all">
+                📋 한/영 전체 복사
+              </button>
+            </div>
+
+            <div class="bg-slate-50 rounded-2xl border border-slate-200 p-3 max-h-60 overflow-y-auto space-y-2 text-left">
+              ${challengeItems.map((it, idx) => {
+                const mk = challengeMarks[idx];
+                const badge = mk === 'correct'
+                  ? '<span class="px-2 py-0.5 rounded-full bg-emerald-100 text-emerald-700 text-[10px] font-black shrink-0">⭕ 맞음</span>'
+                  : (mk === 'retry'
+                    ? '<span class="px-2 py-0.5 rounded-full bg-rose-100 text-rose-700 text-[10px] font-black shrink-0">❌ 보류</span>'
+                    : '<span class="px-2 py-0.5 rounded-full bg-slate-200 text-slate-600 text-[10px] font-black shrink-0">미체크</span>');
+                return `
+                  <div class="p-2.5 rounded-xl bg-white border border-slate-200 flex items-start justify-between gap-2">
+                    <div class="min-w-0 space-y-0.5">
+                      <div class="text-xs font-black text-slate-800">${idx + 1}. ${escapeHtml(it.ko)}</div>
+                      <div class="rounded-en text-xs font-bold text-emerald-700">${escapeHtml(it.en)}</div>
+                    </div>
+                    ${badge}
+                  </div>
+                `;
+              }).join('')}
+            </div>
+
+            <div class="flex items-center justify-between pt-1">
+              <button type="button" onclick="window.prevChallengeSentence()" class="px-3.5 py-2 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-600 text-xs font-black"><i class="fas fa-arrow-left mr-1"></i>마지막 문장으로</button>
+              <button type="button" onclick="window.restartChallengeSetup()" class="px-4 py-2 rounded-xl bg-indigo-50 hover:bg-indigo-100 text-indigo-700 text-xs font-black"><i class="fas fa-sliders mr-1"></i>설정으로 돌아가기</button>
+            </div>
+          </div>
+        `;
+        return;
+      }
+
       const cur = challengeItems[challengeIndex];
+      const curMark = challengeMarks[challengeIndex];
+      const isLastItem = challengeIndex >= challengeItems.length - 1;
       const timerBadge = challengeTimerMode === 'off' ? '' : (
         challengeBoom
           ? '<span class="boom-pop-anim inline-flex items-center gap-1.5 px-4 py-1.5 rounded-full bg-rose-600 text-white text-sm font-black">💥 BOOM! 시간 종료!</span>'
@@ -6792,9 +7242,12 @@ Return ONLY valid JSON array of 10 objects:
       );
 
       body.innerHTML = `
-        <div class="text-center space-y-6 py-4">
-          <div class="flex items-center justify-between">
-            <button type="button" onclick="window.restartChallengeSetup()" class="px-3 py-1.5 rounded-xl bg-slate-100 text-slate-600 text-xs font-black hover:bg-slate-200"><i class="fas fa-sliders mr-1"></i>설정으로</button>
+        <div class="text-center space-y-5 py-2">
+          <div class="flex items-center justify-between gap-2 flex-wrap">
+            <div class="flex items-center gap-1.5">
+              <button type="button" onclick="window.restartChallengeSetup()" class="px-3 py-1.5 rounded-xl bg-slate-100 text-slate-600 text-xs font-black hover:bg-slate-200"><i class="fas fa-sliders mr-1"></i>설정으로</button>
+              <button type="button" onclick="window.copyChallengeSentences()" class="px-3 py-1.5 rounded-xl bg-indigo-50 text-indigo-700 border border-indigo-200 text-xs font-black hover:bg-indigo-100" title="현재 챌린지 전체 한/영 문장 복사">📋 전체 복사</button>
+            </div>
             <div class="flex items-center gap-2">
               <span class="px-2.5 py-1 rounded-full bg-indigo-50 text-indigo-700 text-xs font-black">${cur.weekNum}주차 · ${escapeHtml(cur.tag)}</span>
               <span class="text-sm font-black text-slate-400">${challengeIndex + 1} / ${challengeItems.length}</span>
@@ -6803,16 +7256,31 @@ Return ONLY valid JSON array of 10 objects:
 
           ${timerBadge ? `<div>${timerBadge}</div>` : ''}
 
-          <div class="bg-slate-50 rounded-3xl p-8 border border-slate-200 space-y-5">
+          <div class="bg-slate-50 rounded-3xl p-7 sm:p-8 border border-slate-200 space-y-5 relative">
+            ${curMark ? `<span class="absolute top-3 right-3 px-2.5 py-0.5 rounded-full text-[11px] font-black ${curMark === 'correct' ? 'bg-emerald-100 text-emerald-700' : 'bg-rose-100 text-rose-700'}">${curMark === 'correct' ? '⭕ 맞음' : '❌ 다시(보류)'}</span>` : ''}
             <div class="text-2xl sm:text-3xl font-black text-slate-900 leading-snug">${escapeHtml(cur.ko)}</div>
             <div class="h-px w-24 bg-slate-200 mx-auto"></div>
             <div class="${challengeAnswerVisible ? 'opacity-100' : 'opacity-0'} transition-opacity duration-200 rounded-en text-2xl sm:text-3xl font-black text-emerald-700">${escapeHtml(cur.en)}</div>
           </div>
 
+          <!-- ⭕ 맞음 / ❌ 다시(보류) 체크 버튼 -->
+          <div class="grid grid-cols-2 gap-2.5 max-w-md mx-auto">
+            <button type="button" onclick="window.markChallengeSentence('correct')" class="py-2.5 px-4 rounded-2xl text-xs sm:text-sm font-black border transition-all ${curMark === 'correct' ? 'bg-emerald-600 text-white border-emerald-600 shadow-md' : 'bg-emerald-50 hover:bg-emerald-100 text-emerald-800 border-emerald-200'}">
+              ⭕ 맞음 <span class="text-[10.5px] opacity-75 ml-1">(O / 1)</span>
+            </button>
+            <button type="button" onclick="window.markChallengeSentence('retry')" class="py-2.5 px-4 rounded-2xl text-xs sm:text-sm font-black border transition-all ${curMark === 'retry' ? 'bg-rose-600 text-white border-rose-600 shadow-md' : 'bg-rose-50 hover:bg-rose-100 text-rose-800 border-rose-200'}">
+              ❌ 다시(보류) <span class="text-[10.5px] opacity-75 ml-1">(X / 2)</span>
+            </button>
+          </div>
+
           <div class="flex items-center justify-center gap-4">
-            <button type="button" onclick="window.prevChallengeSentence()" class="w-12 h-12 rounded-2xl bg-slate-100 text-slate-500 hover:bg-slate-200 flex items-center justify-center"><i class="fas fa-arrow-left"></i></button>
-            <button type="button" onclick="window.revealChallengeAnswer()" class="px-8 py-3.5 rounded-2xl bg-slate-900 text-white font-black text-sm shadow-lg">${challengeAnswerVisible ? '정답 숨기기' : '정답 확인'}</button>
-            <button type="button" onclick="window.nextChallengeSentence()" class="w-12 h-12 rounded-2xl bg-indigo-600 text-white hover:bg-indigo-700 flex items-center justify-center shadow-md"><i class="fas fa-arrow-right"></i></button>
+            <button type="button" onclick="window.prevChallengeSentence()" class="w-12 h-12 rounded-2xl bg-slate-100 text-slate-500 hover:bg-slate-200 flex items-center justify-center" title="이전 문장 (←)"><i class="fas fa-arrow-left"></i></button>
+            <button type="button" onclick="window.revealChallengeAnswer()" class="px-8 py-3.5 rounded-2xl bg-slate-900 text-white font-black text-sm shadow-lg" title="정답 확인/숨기기 (Space)">${challengeAnswerVisible ? '정답 숨기기' : '정답 확인'}</button>
+            <button type="button" onclick="window.nextChallengeSentence()" class="${isLastItem ? 'px-4 h-12' : 'w-12 h-12'} rounded-2xl bg-indigo-600 text-white hover:bg-indigo-700 flex items-center justify-center shadow-md text-xs font-black" title="${isLastItem ? '요약 결과 보기 (→)' : '다음 문장 (→)'}">${isLastItem ? '결과 보기 <i class="fas fa-flag-checkered ml-1.5"></i>' : '<i class="fas fa-arrow-right"></i>'}</button>
+          </div>
+
+          <div class="text-[11px] font-bold text-slate-400">
+            키보드: <kbd class="px-1.5 py-0.5 rounded bg-slate-100 border border-slate-200 text-slate-600">←/→</kbd> 이동 · <kbd class="px-1.5 py-0.5 rounded bg-slate-100 border border-slate-200 text-slate-600">Space</kbd> 정답 · <kbd class="px-1.5 py-0.5 rounded bg-slate-100 border border-slate-200 text-slate-600">O/1</kbd> 맞음 · <kbd class="px-1.5 py-0.5 rounded bg-slate-100 border border-slate-200 text-slate-600">X/2</kbd> 보류 · <kbd class="px-1.5 py-0.5 rounded bg-slate-100 border border-slate-200 text-slate-600">R</kbd> 섞기 · <kbd class="px-1.5 py-0.5 rounded bg-slate-100 border border-slate-200 text-slate-600">Esc</kbd> 닫기
           </div>
         </div>
       `;
