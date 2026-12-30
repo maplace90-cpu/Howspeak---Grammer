@@ -165,7 +165,8 @@
     .giu-page .giu-baby-ord-ko { font-size: var(--giu-baby-ord-ko) !important; font-weight: 900; color: #0f172a; line-height: 1.3; }
     .pdf-capturing .giu-story-refresh-btn,
     .pdf-capturing .concept-ai-btn,
-    .pdf-capturing .basic-toolbar { display: none !important; }
+    .pdf-capturing .basic-toolbar,
+    .pdf-capturing .hs-illust-edit-badge { display: none !important; }
     .giu-illust {
       display: inline-flex;
       align-items: center;
@@ -174,6 +175,48 @@
       line-height: 0;
     }
     .giu-illust svg { display: block; }
+    .hs-illust-slot {
+      position: relative;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      border-radius: 12px;
+      overflow: hidden;
+      cursor: pointer;
+      flex-shrink: 0;
+      background: #ffffff;
+      border: 1.5px solid #e2e8f0;
+      transition: transform 0.15s ease, border-color 0.15s ease, box-shadow 0.15s ease;
+    }
+    body:not(.pdf-capturing) .hs-illust-slot:hover {
+      border-color: #6366f1;
+      box-shadow: 0 4px 12px rgba(99, 102, 241, 0.2);
+    }
+    .hs-illust-edit-badge {
+      position: absolute;
+      right: 3px;
+      bottom: 3px;
+      padding: 1px 5px;
+      border-radius: 6px;
+      background: rgba(15, 23, 42, 0.82);
+      color: #ffffff;
+      font-size: 8px;
+      font-weight: 900;
+      opacity: 0;
+      transition: opacity 0.15s ease;
+      pointer-events: none;
+    }
+    body:not(.pdf-capturing) .hs-illust-slot:hover .hs-illust-edit-badge {
+      opacity: 1;
+    }
+    .hs-speech-bubble {
+      position: relative;
+      background: #ffffff;
+      border: 1.8px solid #334155;
+      border-radius: 14px;
+      padding: 5px 10px;
+      box-shadow: 0 2px 0 rgba(15, 23, 42, 0.08);
+    }
 
     /* 통합 교재 상단 툴바 & A4 페이지 규격(.basic-page) 및 E/K 언어 가리기 스타일 */
     .basic-toolbar {
@@ -1133,6 +1176,44 @@
     </div>
   </div>
 
+  <!-- 하이브리드 일러스트 선택/교체 모달 -->
+  <div id="illust-picker-modal" class="hidden fixed inset-0 z-[275] bg-slate-900/65 backdrop-blur-sm flex items-center justify-center p-4">
+    <div class="bg-white rounded-3xl w-full max-w-2xl max-h-[90vh] flex flex-col shadow-2xl overflow-hidden">
+      <div class="px-6 py-4 border-b border-slate-200 flex items-center justify-between gap-2">
+        <div>
+          <h3 class="text-base sm:text-lg font-black text-slate-900"><i class="fas fa-palette text-indigo-600 mr-2"></i>교재 일러스트 선택 · 직접 교체</h3>
+          <p id="illust-picker-subtitle" class="text-[11px] font-bold text-slate-500">내장 컬러 SVG 장면을 고르거나, 원하는 이미지를 Cmd+V로 바로 붙여넣을 수 있어요.</p>
+        </div>
+        <button type="button" onclick="window.closeIllustPickerModal()" class="w-8 h-8 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-500 shrink-0"><i class="fas fa-times"></i></button>
+      </div>
+      <div class="p-5 overflow-y-auto space-y-4">
+        <!-- 직접 이미지 붙여넣기 / 업로드 존 -->
+        <div class="rounded-2xl border-2 border-dashed border-indigo-300 bg-indigo-50/50 p-3.5 flex flex-col sm:flex-row items-center justify-between gap-3">
+          <div class="space-y-0.5 text-center sm:text-left">
+            <div class="text-xs font-black text-indigo-950"><i class="fas fa-paste text-indigo-600 mr-1.5"></i>내 이미지 직접 넣기 (하이브리드 교체)</div>
+            <div class="text-[11px] font-bold text-indigo-700/80">이 창이 열린 상태에서 <kbd class="px-1.5 py-0.5 rounded bg-white border border-indigo-200 text-[10px]">Cmd+V</kbd> 붙여넣기 또는 파일 선택 (자동 경량 압축)</div>
+          </div>
+          <div class="flex items-center gap-2 shrink-0">
+            <label class="px-3 py-2 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-black cursor-pointer shadow-sm">
+              <i class="fas fa-upload mr-1"></i>이미지 업로드
+              <input type="file" accept="image/*" onchange="window.handleIllustFileUpload(event)" class="hidden">
+            </label>
+            <button type="button" onclick="window.resetIllustSlot()" class="px-3 py-2 rounded-xl bg-white hover:bg-rose-50 text-rose-700 border border-rose-200 text-xs font-black">자동 복원</button>
+          </div>
+        </div>
+
+        <!-- 12종 내장 컬러 SVG 갤러리 -->
+        <div class="space-y-2">
+          <div class="flex items-center justify-between">
+            <span class="text-xs font-black text-slate-600">내장 컬러 SVG 일러스트 (12종 · PDF 깨짐 없음)</span>
+            <button type="button" onclick="window.selectBuiltInIllustScene('auto')" class="px-2.5 py-1 rounded-lg bg-slate-100 hover:bg-slate-200 text-slate-700 text-[11px] font-black">✨ 키워드 자동 매칭</button>
+          </div>
+          <div id="illust-picker-gallery" class="grid grid-cols-3 sm:grid-cols-4 gap-2.5"></div>
+        </div>
+      </div>
+    </div>
+  </div>
+
   <!-- 토스트 알림 -->
   <div id="toast-container" class="hidden fixed top-20 left-1/2 -translate-x-1/2 z-[300] pointer-events-none">
     <div id="toast-msg" class="px-5 py-2.5 rounded-2xl bg-slate-900/95 text-white text-xs sm:text-sm font-black shadow-2xl border border-slate-700"></div>
@@ -1464,26 +1545,29 @@
       const colors = ['indigo', 'emerald', 'amber', 'rose'];
       const groups = [];
 
+      const parseChipToken = (token) => {
+        const t = String(token || '').trim();
+        if (!t) return null;
+        const pm = t.match(/^([^(]+)\(([^)]+)\)$/);
+        if (pm) return { en: pm[1].trim(), ko: pm[2].trim() };
+        if (t.includes('=')) {
+          const eq = t.split('=');
+          return { en: eq[0].trim(), ko: eq.slice(1).join('=').trim() };
+        }
+        return { en: t, ko: '' };
+      };
+
       lines.forEach((line, idx) => {
         const bracketMatch = line.match(/^\[([^\]]+)\]\s*(.+)$/);
         if (bracketMatch) {
           const label = bracketMatch[1].trim();
           const rest = bracketMatch[2].trim();
-          const items = rest.split(',').map(token => token.trim()).filter(Boolean).map(token => {
-            const pm = token.match(/^([^(]+)\(([^)]+)\)$/);
-            if (pm) return { en: pm[1].trim(), ko: pm[2].trim() };
-            const eq = token.split('=');
-            if (eq.length >= 2) return { en: eq[0].trim(), ko: eq.slice(1).join('=').trim() };
-            return { en: token, ko: '' };
-          });
+          const items = rest.split(',').map(parseChipToken).filter(Boolean);
           groups.push({ label, color: colors[idx % colors.length], rule: '', items });
-        } else if (line.includes('=')) {
-          const pts = line.split('=');
-          if (!groups[0]) groups.push({ label: '핵심 표현', color: 'indigo', rule: '', items: [] });
-          groups[0].items.push({ en: pts[0].trim(), ko: pts.slice(1).join('=').trim() });
         } else {
-          if (!groups[0]) groups.push({ label: '핵심 포인트', color: 'indigo', rule: '', items: [] });
-          groups[0].items.push({ en: line, ko: '' });
+          if (!groups[0]) groups.push({ label: '핵심 표현', color: 'indigo', rule: '', items: [] });
+          const tokens = line.includes(',') ? line.split(',') : [line];
+          tokens.map(parseChipToken).filter(Boolean).forEach(it => groups[0].items.push(it));
         }
       });
 
@@ -1597,12 +1681,20 @@ Provide 2 to 3 balanced groups.`;
 
       const cardsHtml = board.groups.map(g => {
         const p = palette[g.color] || palette.indigo;
-        const chipsHtml = (g.items || []).map(it => `
+        const chipsHtml = (g.items || []).map(it => {
+          const hasKoChar = /[가-힣]/.test(String(it.ko || ''));
+          const rightHtml = it.ko
+            ? (hasKoChar
+              ? `<span class="text-[7.2pt] font-bold text-slate-600">${escapeHtml(it.ko)}</span>`
+              : `<strong class="rounded-en font-black text-slate-900">= ${escapeHtml(it.ko)}</strong>`)
+            : '';
+          return `
           <span class="inline-flex items-baseline gap-1 px-1.5 py-0.5 rounded-md border text-[7.8pt] leading-tight" style="background:${p.chipBg};border-color:${p.chipBorder};">
             <strong class="rounded-en font-black text-slate-900">${escapeHtml(it.en)}</strong>
-            ${it.ko ? `<span class="text-[7.2pt] font-bold text-slate-500">${escapeHtml(it.ko)}</span>` : ''}
+            ${rightHtml}
           </span>
-        `).join('');
+        `;
+        }).join('');
         return `
           <div class="rounded-lg border ${compact ? 'p-1.5' : 'p-2.5'}" style="background:${p.bg};border-color:${p.border};">
             <div class="font-black ${compact ? 'text-[8pt]' : 'text-[9pt]'} mb-1" style="color:${p.title};">${escapeHtml(g.label)}</div>
@@ -2493,6 +2585,9 @@ Provide 2 to 3 balanced groups.`;
               expansion: w.expansion || '',
               conceptBoard: w.conceptBoard || null,
               giuEx2Mode: w.giuEx2Mode || 'auto',
+              giuPreset: w.giuPreset || 'auto',
+              customIllusts: w.customIllusts || null,
+              illustScenes: w.illustScenes || null,
               write2Mode: w.write2Mode || '',
               longStory: w.longStory || null,
               savedEdits: w.savedEdits || null
@@ -2571,6 +2666,7 @@ Provide 2 to 3 balanced groups.`;
     let basicLangMode = 'all';       // 'all' | 'en' (영어만) | 'ko' (한글만)
     let basicPart1Mode = 'compact';  // 'compact' | 'summary' | 'hidden'
     let basicShowExpansion = true;   // 1쪽 앞면 Part 4 문장 확장 표시 여부
+    let basicShowIllust = true;      // 1·2쪽 하이브리드 일러스트(만화·말풍선) 표시 여부
     let basicGrammarSize = 'large';  // 2쪽 문법 연습 글씨 크기: 'normal' | 'large'(기본) | 'xlarge'
     let basicWriteSize = 'large';    // 'large' | 'normal'
     let basicWriteTrace = true;
@@ -2629,13 +2725,23 @@ Provide 2 to 3 balanced groups.`;
         if (!s) return { ko: '', en: '' };
         if (s.includes('/')) {
           const pts = s.split('/');
-          return { ko: (pts[0] || '').trim(), en: pts.slice(1).join('/').trim() };
+          const left = (pts[0] || '').trim();
+          const right = pts.slice(1).join('/').trim();
+          if (/[a-zA-Z]/.test(left) && !/[가-힣]/.test(left) && /[가-힣]/.test(right)) {
+            return { ko: right, en: left };
+          }
+          return { ko: left, en: right };
         }
         if (/[가-힣]/.test(s) && /[a-zA-Z]/.test(s)) {
           const m = s.match(/^([가-힣0-9\s,.?!~'"]+?)\s+([A-Za-z].*)$/);
           if (m) return { ko: m[1].trim(), en: m[2].trim() };
+          const mRev = s.match(/^([A-Za-z0-9\s,.?!~'"]+?)\s+([가-힣].*)$/);
+          if (mRev) return { ko: mRev[2].trim(), en: mRev[1].trim() };
         }
-        return { ko: s, en: s };
+        if (/[가-힣]/.test(s) && !/[a-zA-Z]/.test(s)) {
+          return { ko: s, en: '' };
+        }
+        return { ko: '', en: s };
       };
 
       for (let i = 0; i < rawLines.length; i++) {
@@ -2643,20 +2749,27 @@ Provide 2 to 3 balanced groups.`;
         const isA = /^A\s*[:：]/i.test(line);
         const isB = /^B\s*[:：]/i.test(line);
 
-        // 기존 JSON에서 `#1`, `#2` 같은 템플릿/플레이스홀더 마커 줄은 건너뛰기
-        if (/^#\d+\s*$/.test(line)) {
+        // 기존 JSON에서 `#1`, `#2`, `A: #1` 같은 템플릿/플레이스홀더 마커 줄은 건너뛰기
+        if (/^(?:[AB]\s*[:：]\s*)?#\d+\s*$/i.test(line)) {
           continue;
         }
 
         if (isA || isB) {
           const clean = line.replace(/^[AB]\s*[:：]\s*/i, '').trim();
           let { ko, en } = splitKoEn(clean);
-          // A: 한글만 있고 다음 줄이 B가 아닌 영어 줄인 경우 합치기
-          if (!clean.includes('/') && ko === en && /[가-힣]/.test(ko) && i + 1 < rawLines.length) {
+          // 다음 줄이 A/B 접두사 없는 짝(한글→영어 또는 영어→한글)인 경우 합치기
+          if (i + 1 < rawLines.length) {
             const nxt = rawLines[i + 1];
-            if (!/^[AB]\s*[:：]/i.test(nxt) && !/^#\d+\s*$/.test(nxt) && !/[가-힣]/.test(nxt) && /[a-zA-Z]/.test(nxt)) {
-              en = nxt.trim();
-              i++;
+            const nxtIsMarker = /^(?:[AB]\s*[:：]\s*)?#\d+\s*$/i.test(nxt);
+            const nxtIsAB = /^[AB]\s*[:：]/i.test(nxt);
+            if (!nxtIsAB && !nxtIsMarker) {
+              if (ko && !en && !/[가-힣]/.test(nxt) && /[a-zA-Z]/.test(nxt)) {
+                en = nxt.trim();
+                i++;
+              } else if (en && !ko && /[가-힣]/.test(nxt) && !/[a-zA-Z]/.test(nxt)) {
+                ko = nxt.trim();
+                i++;
+              }
             }
           }
           if (isA) {
@@ -2675,8 +2788,22 @@ Provide 2 to 3 balanced groups.`;
           continue;
         }
 
-        // A:/B: 접두사 없이 2줄 짝으로 들어온 경우
-        const { ko, en } = splitKoEn(line);
+        // A:/B: 접두사 없이 들어온 경우
+        let { ko, en } = splitKoEn(line);
+        if (i + 1 < rawLines.length) {
+          const nxt = rawLines[i + 1];
+          const nxtIsMarker = /^(?:[AB]\s*[:：]\s*)?#\d+\s*$/i.test(nxt);
+          const nxtIsAB = /^[AB]\s*[:：]/i.test(nxt);
+          if (!nxtIsAB && !nxtIsMarker) {
+            if (ko && !en && !/[가-힣]/.test(nxt) && /[a-zA-Z]/.test(nxt)) {
+              en = nxt.trim();
+              i++;
+            } else if (en && !ko && /[가-힣]/.test(nxt) && !/[a-zA-Z]/.test(nxt)) {
+              ko = nxt.trim();
+              i++;
+            }
+          }
+        }
         if (!cur) {
           cur = { aKo: ko, aEn: en || ko, bKo: '', bEn: '' };
           pairs.push(cur);
@@ -2861,6 +2988,12 @@ Provide 2 to 3 balanced groups.`;
       basicShowExpansion = !basicShowExpansion;
       renderTextbook();
       window.showTemporaryToast(basicShowExpansion ? '1쪽 앞면: 문장 확장(Part 4) 표시 ON' : '1쪽 앞면: 문장 확장(Part 4) 숨김 OFF', 1800);
+    };
+
+    window.toggleBasicShowIllust = () => {
+      basicShowIllust = !basicShowIllust;
+      renderTextbook();
+      window.showTemporaryToast(basicShowIllust ? '교재 일러스트(만화·말풍선) 표시 ON' : '교재 일러스트 숨김 OFF', 1800);
     };
 
     window.setBasicPart1Mode = (mode) => {
@@ -3511,13 +3644,19 @@ Provide 2 to 3 balanced groups.`;
     // [통합 교재 2쪽: 문법 연습 (Exercises) 렌더러 + 문제 자동 생성 엔진]
     // =========================================================================
     const GIU_CONFUSABLE_PAIRS = [
-      // Be동사 · 조동사 · do/have
+      // Be동사 · 축약형 · 조동사 · do/have
       ['am', 'are'], ['is', 'are'], ['are', 'is'], ['was', 'were'], ['were', 'was'],
+      ["i'm", "he's"], ["you're", "she's"], ["he's", "they're"], ["she's", "they're"],
+      ["it's", "they're"], ["we're", "he's"], ["they're", "it's"],
+      ["isn't", "aren't"], ["aren't", "isn't"], ["wasn't", "weren't"], ["weren't", "wasn't"],
       ['do', 'does'], ['does', 'do'], ['did', 'do'],
       ["don't", "doesn't"], ["doesn't", "don't"], ["didn't", "don't"],
       ['have', 'has'], ['has', 'have'], ['had', 'have'],
-      ['can', 'must'], ['cannot', 'can'], ["can't", 'can'],
-      ['should', 'must'], ['must', 'can'], ['will', 'would'], ['would', 'will'], ['may', 'must'],
+      ["haven't", "hasn't"], ["hasn't", "haven't"], ["i've", "he's"], ["we've", "he's"], ["they've", "it's"],
+      ['can', 'must'], ['cannot', 'can'], ["can't", 'can'], ["couldn't", "can't"],
+      ['should', 'must'], ["shouldn't", "mustn't"], ['must', 'can'],
+      ['will', 'would'], ['would', 'will'], ["won't", "don't"], ["wouldn't", "didn't"], ['may', 'must'],
+      ['what', 'where'], ['where', 'when'], ['who', 'what'], ['why', 'how'], ['how', 'who'], ['which', 'who'],
       // 불규칙 동사 (원형 ↔ 과거형)
       ['go', 'went'], ['went', 'go'], ['eat', 'ate'], ['ate', 'eat'],
       ['see', 'saw'], ['saw', 'see'], ['buy', 'bought'], ['bought', 'buy'],
@@ -3548,6 +3687,355 @@ Provide 2 to 3 balanced groups.`;
       ['they', 'their'], ['their', 'them'], ['them', 'their'],
       ['it', 'its'], ['its', 'it']
     ];
+
+    // =========================================================================
+    // [Step 8-B] 하이브리드 일러스트 엔진 (12종 내장 컬러 SVG 자동 매칭 + 직접 교체/붙여넣기)
+    // =========================================================================
+    const HS_ILLUST_SCENES = {
+      rain: {
+        label: '비·날씨',
+        keywords: /(rain|umbrella|wet|storm|cloud|cold|wind|snow|비|우산|추|바람|눈)/i,
+        render: (m, a, l) => `
+          <svg viewBox="0 0 120 84" width="100%" height="100%" xmlns="http://www.w3.org/2000/svg">
+            <rect width="120" height="84" rx="10" fill="#e0f2fe"/>
+            <path d="M26 28 C26 20 36 16 44 20 C48 14 62 14 66 22 C74 22 78 30 72 34 L28 34 C22 34 22 28 26 28 Z" fill="#64748b"/>
+            <path d="M35 38 L31 46 M48 38 L44 46 M61 38 L57 46 M26 42 L22 50" stroke="#0284c7" stroke-width="2.5" stroke-linecap="round"/>
+            <path d="M64 52 C64 36 102 36 102 52 Z" fill="${a}" stroke="${m}" stroke-width="2"/>
+            <path d="M83 52 L83 68 C83 72 77 72 77 68" fill="none" stroke="${m}" stroke-width="2.5" stroke-linecap="round"/>
+            <circle cx="83" cy="60" r="6" fill="#fde68a" stroke="#334155" stroke-width="1.6"/>
+            <circle cx="81" cy="59" r="1" fill="#0f172a"/><circle cx="85" cy="59" r="1" fill="#0f172a"/>
+            <path d="M81 62 Q83 64 85 62" fill="none" stroke="#0f172a" stroke-width="1.2" stroke-linecap="round"/>
+            <rect x="0" y="72" width="120" height="12" fill="#bae6fd"/>
+          </svg>`
+      },
+      sun: {
+        label: '맑음·소풍',
+        keywords: /(sunny|sun|warm|picnic|park|beach|flower|tree|outside|walk|맑|날씨|소풍|공원|해변|산책)/i,
+        render: (m, a, l) => `
+          <svg viewBox="0 0 120 84" width="100%" height="100%" xmlns="http://www.w3.org/2000/svg">
+            <rect width="120" height="84" rx="10" fill="#fef9c3"/>
+            <circle cx="94" cy="22" r="12" fill="#facc15" stroke="#f59e0b" stroke-width="2"/>
+            <path d="M94 5 V8 M94 36 V39 M77 22 H80 M108 22 H111 M82 10 L84 12 M104 32 L106 34 M106 10 L104 12 M84 32 L82 34" stroke="#f59e0b" stroke-width="2" stroke-linecap="round"/>
+            <ellipse cx="60" cy="78" rx="66" ry="20" fill="#86efac"/>
+            <rect x="26" y="42" width="7" height="24" rx="2" fill="#92400e"/>
+            <circle cx="29.5" cy="36" r="14" fill="#22c55e" stroke="#15803d" stroke-width="1.8"/>
+            <rect x="56" y="54" width="32" height="16" rx="4" fill="#ffffff" stroke="${m}" stroke-width="1.8"/>
+            <path d="M56 62 H88 M72 54 V70" stroke="${a}" stroke-width="1.5"/>
+          </svg>`
+      },
+      school: {
+        label: '학교·공부',
+        keywords: /(school|student|teacher|class|study|homework|exam|test|book|library|english|learn|학교|학생|선생|교실|공부|숙제|시험|도서관|책)/i,
+        render: (m, a, l) => `
+          <svg viewBox="0 0 120 84" width="100%" height="100%" xmlns="http://www.w3.org/2000/svg">
+            <rect width="120" height="84" rx="10" fill="${l}"/>
+            <rect x="14" y="14" width="56" height="36" rx="5" fill="#14532d" stroke="#92400e" stroke-width="3"/>
+            <text x="23" y="34" font-family="Fredoka,sans-serif" font-size="11" font-weight="700" fill="#fef08a">A B C</text>
+            <path d="M22 41 H58" stroke="#bbf7d0" stroke-width="2" stroke-linecap="round"/>
+            <circle cx="90" cy="34" r="11" fill="#fde68a" stroke="#334155" stroke-width="1.8"/>
+            <circle cx="87" cy="33" r="1.4" fill="#0f172a"/><circle cx="93" cy="33" r="1.4" fill="#0f172a"/>
+            <path d="M87 38 Q90 41 93 38" fill="none" stroke="#0f172a" stroke-width="1.5" stroke-linecap="round"/>
+            <path d="M74 68 C74 52 106 52 106 68 Z" fill="${a}" stroke="${m}" stroke-width="1.8"/>
+            <rect x="20" y="58" width="44" height="14" rx="3" fill="#ffffff" stroke="${m}" stroke-width="1.8"/>
+            <path d="M42 58 V72" stroke="${m}" stroke-width="1.5"/>
+          </svg>`
+      },
+      soccer: {
+        label: '운동·놀이',
+        keywords: /(soccer|football|sport|ball|play|game|tennis|swim|run|bike|ride|운동|축구|놀이|수영|자전거|테니스|달리)/i,
+        render: (m, a, l) => `
+          <svg viewBox="0 0 120 84" width="100%" height="100%" xmlns="http://www.w3.org/2000/svg">
+            <rect width="120" height="84" rx="10" fill="#dcfce7"/>
+            <rect x="0" y="56" width="120" height="28" fill="#4ade80"/>
+            <circle cx="76" cy="54" r="14" fill="#ffffff" stroke="#0f172a" stroke-width="2"/>
+            <polygon points="76,45 83,50 80,58 72,58 69,50" fill="#1e293b"/>
+            <circle cx="36" cy="28" r="10" fill="#fde68a" stroke="#334155" stroke-width="1.8"/>
+            <path d="M36 38 L36 56 M36 44 L24 50 M36 44 L49 46 M36 56 L27 70 M36 56 L50 66" stroke="${m}" stroke-width="3.2" stroke-linecap="round"/>
+            <path d="M96 22 L108 22 M99 28 L108 28" stroke="#15803d" stroke-width="2" stroke-linecap="round"/>
+          </svg>`
+      },
+      food: {
+        label: '음식·카페',
+        keywords: /(eat|food|pizza|bread|coffee|tea|lunch|dinner|breakfast|hungry|thirsty|soup|sandwich|cake|fruit|drink|water|먹|음식|피자|빵|커피|점심|저녁|아침|배고|물)/i,
+        render: (m, a, l) => `
+          <svg viewBox="0 0 120 84" width="100%" height="100%" xmlns="http://www.w3.org/2000/svg">
+            <rect width="120" height="84" rx="10" fill="#fff7ed"/>
+            <rect x="10" y="58" width="100" height="16" rx="4" fill="#fed7aa" stroke="#ea580c" stroke-width="1.8"/>
+            <ellipse cx="44" cy="54" rx="22" ry="8" fill="#ffffff" stroke="#64748b" stroke-width="1.8"/>
+            <path d="M30 52 L44 30 L58 52 Z" fill="#facc15" stroke="#ca8a04" stroke-width="1.8"/>
+            <circle cx="42" cy="44" r="2.5" fill="#ef4444"/><circle cx="48" cy="48" r="2.5" fill="#ef4444"/>
+            <rect x="76" y="34" width="22" height="24" rx="4" fill="${a}" stroke="${m}" stroke-width="1.8"/>
+            <path d="M98 40 C105 40 105 52 98 52" fill="none" stroke="${m}" stroke-width="2"/>
+            <path d="M83 28 Q85 22 83 18 M91 28 Q93 22 91 18" fill="none" stroke="#94a3b8" stroke-width="1.8" stroke-linecap="round"/>
+          </svg>`
+      },
+      home: {
+        label: '집·가족',
+        keywords: /(home|house|bed|room|sleep|watch|tv|movie|family|mom|dad|mother|father|sister|brother|집|침대|방|가족|엄마|아빠|영화)/i,
+        render: (m, a, l) => `
+          <svg viewBox="0 0 120 84" width="100%" height="100%" xmlns="http://www.w3.org/2000/svg">
+            <rect width="120" height="84" rx="10" fill="#fef3c7"/>
+            <polygon points="60,12 20,42 100,42" fill="${a}" stroke="${m}" stroke-width="2" stroke-linejoin="round"/>
+            <rect x="28" y="42" width="64" height="32" rx="3" fill="#ffffff" stroke="${m}" stroke-width="2"/>
+            <rect x="52" y="52" width="16" height="22" rx="2" fill="#fbbf24" stroke="#92400e" stroke-width="1.6"/>
+            <rect x="35" y="49" width="11" height="11" rx="2" fill="#bae6fd" stroke="${m}" stroke-width="1.5"/>
+            <rect x="74" y="49" width="11" height="11" rx="2" fill="#bae6fd" stroke="${m}" stroke-width="1.5"/>
+          </svg>`
+      },
+      music: {
+        label: '음악·취미',
+        keywords: /(piano|guitar|music|sing|song|concert|dance|art|draw|피아노|기타|음악|노래|춤)/i,
+        render: (m, a, l) => `
+          <svg viewBox="0 0 120 84" width="100%" height="100%" xmlns="http://www.w3.org/2000/svg">
+            <rect width="120" height="84" rx="10" fill="#f5f3ff"/>
+            <rect x="18" y="44" width="84" height="28" rx="4" fill="#ffffff" stroke="#1e293b" stroke-width="2"/>
+            <path d="M32 44 V72 M46 44 V72 M60 44 V72 M74 44 V72 M88 44 V72" stroke="#94a3b8" stroke-width="1.4"/>
+            <rect x="28" y="44" width="8" height="16" rx="1.5" fill="#1e293b"/>
+            <rect x="42" y="44" width="8" height="16" rx="1.5" fill="#1e293b"/>
+            <rect x="70" y="44" width="8" height="16" rx="1.5" fill="#1e293b"/>
+            <rect x="84" y="44" width="8" height="16" rx="1.5" fill="#1e293b"/>
+            <circle cx="42" cy="28" r="5" fill="${a}"/><path d="M47 28 V14 L64 11 V24" fill="none" stroke="${m}" stroke-width="2.5" stroke-linecap="round"/>
+            <circle cx="59" cy="25" r="5" fill="${a}"/>
+          </svg>`
+      },
+      travel: {
+        label: '여행·교통',
+        keywords: /(travel|trip|train|bus|car|plane|airport|jeju|vacation|hotel|city|country|여행|기차|버스|차|비행기|제주|휴가)/i,
+        render: (m, a, l) => `
+          <svg viewBox="0 0 120 84" width="100%" height="100%" xmlns="http://www.w3.org/2000/svg">
+            <rect width="120" height="84" rx="10" fill="#dbeafe"/>
+            <rect x="16" y="34" width="88" height="32" rx="8" fill="${a}" stroke="${m}" stroke-width="2"/>
+            <rect x="24" y="40" width="18" height="12" rx="2.5" fill="#e0f2fe"/>
+            <rect x="47" y="40" width="18" height="12" rx="2.5" fill="#e0f2fe"/>
+            <rect x="70" y="40" width="24" height="12" rx="2.5" fill="#e0f2fe"/>
+            <circle cx="34" cy="68" r="8" fill="#1e293b"/><circle cx="34" cy="68" r="3" fill="#cbd5e1"/>
+            <circle cx="86" cy="68" r="8" fill="#1e293b"/><circle cx="86" cy="68" r="3" fill="#cbd5e1"/>
+            <circle cx="96" cy="18" r="8" fill="#fde047"/>
+          </svg>`
+      },
+      time: {
+        label: '시간·시제',
+        keywords: /(clock|time|yesterday|tomorrow|morning|night|always|usually|before|after|when|hour|minute|ago|since|for|시간|어제|내일|아침|밤|항상)/i,
+        render: (m, a, l) => `
+          <svg viewBox="0 0 120 84" width="100%" height="100%" xmlns="http://www.w3.org/2000/svg">
+            <rect width="120" height="84" rx="10" fill="#eef2ff"/>
+            <circle cx="60" cy="42" r="28" fill="#ffffff" stroke="${m}" stroke-width="3"/>
+            <circle cx="60" cy="42" r="22" fill="${l}"/>
+            <path d="M60 42 V26 M60 42 L73 48" stroke="${a}" stroke-width="3.2" stroke-linecap="round"/>
+            <circle cx="60" cy="42" r="3" fill="${m}"/>
+            <path d="M18 42 H26 M94 42 H102" stroke="${m}" stroke-width="2" stroke-linecap="round"/>
+          </svg>`
+      },
+      dialogue: {
+        label: '대화·친구',
+        keywords: /(ask|question|answer|talk|speak|friend|hello|meet|name|happy|kind|tall|busy|대화|질문|친구|인사|행복)/i,
+        render: (m, a, l) => `
+          <svg viewBox="0 0 120 84" width="100%" height="100%" xmlns="http://www.w3.org/2000/svg">
+            <rect width="120" height="84" rx="10" fill="${l}"/>
+            <circle cx="34" cy="48" r="12" fill="#fde68a" stroke="#334155" stroke-width="1.8"/>
+            <path d="M20 76 C20 62 48 62 48 76 Z" fill="${m}"/>
+            <circle cx="86" cy="48" r="12" fill="#fed7aa" stroke="#334155" stroke-width="1.8"/>
+            <path d="M72 76 C72 62 100 62 100 76 Z" fill="#10b981"/>
+            <rect x="20" y="12" width="40" height="20" rx="8" fill="#ffffff" stroke="${m}" stroke-width="1.8"/>
+            <text x="31" y="25" font-family="Fredoka,sans-serif" font-size="10" font-weight="700" fill="${m}">Hi!</text>
+            <rect x="62" y="16" width="42" height="20" rx="8" fill="#ecfdf5" stroke="#059669" stroke-width="1.8"/>
+            <text x="69" y="29" font-family="Fredoka,sans-serif" font-size="9.5" font-weight="700" fill="#047857">Hello!</text>
+          </svg>`
+      },
+      rules: {
+        label: '규칙·조동사',
+        keywords: /(must|should|can|could|rule|sign|careful|stop|health|doctor|medicine|규칙|조심|건강|조동사|해야)/i,
+        render: (m, a, l) => `
+          <svg viewBox="0 0 120 84" width="100%" height="100%" xmlns="http://www.w3.org/2000/svg">
+            <rect width="120" height="84" rx="10" fill="#fff1f2"/>
+            <path d="M60 12 L94 68 H26 Z" fill="#fef08a" stroke="#e11d48" stroke-width="3" stroke-linejoin="round"/>
+            <path d="M60 30 V48" stroke="#be123c" stroke-width="4.5" stroke-linecap="round"/>
+            <circle cx="60" cy="58" r="3" fill="#be123c"/>
+          </svg>`
+      },
+      writing: {
+        label: '쓰기·노트',
+        keywords: /(write|pen|note|letter|story|read|쓰기|영작|이야기)/i,
+        render: (m, a, l) => `
+          <svg viewBox="0 0 120 84" width="100%" height="100%" xmlns="http://www.w3.org/2000/svg">
+            <rect width="120" height="84" rx="10" fill="#ecfdf5"/>
+            <rect x="24" y="14" width="54" height="58" rx="6" fill="#ffffff" stroke="#059669" stroke-width="2"/>
+            <path d="M34 28 H68 M34 39 H64 M34 50 H60" stroke="#94a3b8" stroke-width="2.2" stroke-linecap="round"/>
+            <path d="M70 54 L94 24 L102 31 L78 61 L67 64 Z" fill="#fbbf24" stroke="#b45309" stroke-width="2" stroke-linejoin="round"/>
+          </svg>`
+      }
+    };
+
+    function detectIllustSceneKey(text, fallbackKey = 'dialogue') {
+      const s = String(text || '');
+      for (const [key, def] of Object.entries(HS_ILLUST_SCENES)) {
+        if (def.keywords.test(s)) return key;
+      }
+      return HS_ILLUST_SCENES[fallbackKey] ? fallbackKey : 'dialogue';
+    }
+
+    function renderHybridIllustBox(data, slotKey, contextText, theme, options = {}) {
+      const w = Number(options.width) || 92;
+      const h = Number(options.height) || 64;
+      const fallbackKey = options.fallbackKey || (slotKey === 'story' ? 'writing' : 'dialogue');
+      const customUrl = data?.customIllusts?.[slotKey] || '';
+      const chosenScene = data?.illustScenes?.[slotKey] || '';
+      const sceneKey = (chosenScene && HS_ILLUST_SCENES[chosenScene])
+        ? chosenScene
+        : detectIllustSceneKey(contextText, fallbackKey);
+      const innerHtml = customUrl
+        ? `<img src="${customUrl}" alt="illustration" style="width:100%;height:100%;object-fit:cover;display:block;"/>`
+        : HS_ILLUST_SCENES[sceneKey].render(theme?.giuHex || '#312e81', theme?.giuAccentHex || '#4f46e5', theme?.giuLightHex || '#eef2ff');
+
+      return `
+        <div class="hs-illust-slot" data-illust-slot="${escapeHtml(slotKey)}" onclick="window.openIllustPickerModal('${escapeHtml(slotKey)}')" style="width:${w}px;height:${h}px;" title="클릭해서 일러스트 변경 또는 이미지 붙여넣기">
+          ${innerHtml}
+          <span class="hs-illust-edit-badge">🖼️ 변경</span>
+        </div>
+      `;
+    }
+
+    function renderFrontComicBannerHtml(data, theme, p2Sets, dialoguePairs) {
+      if (!basicShowIllust) return '';
+      const firstSent = (p2Sets && p2Sets[0])
+        ? { en: (p2Sets[0].en || []).join(' '), ko: p2Sets[0].ko || '' }
+        : (dialoguePairs && dialoguePairs[0]
+          ? { en: dialoguePairs[0].aEn || '', ko: dialoguePairs[0].aKo || '' }
+          : { en: data?.title || '', ko: '' });
+      if (!firstSent.en) return '';
+      const contextText = `${data?.title || ''} ${firstSent.en} ${firstSent.ko}`;
+      const illustHtml = renderHybridIllustBox(data, 'front', contextText, theme, { width: 92, height: 64, fallbackKey: 'dialogue' });
+
+      return `
+        <div class="flex items-center gap-3 px-2.5 py-1.5 rounded-xl border border-slate-200 bg-slate-50/70">
+          ${illustHtml}
+          <div class="flex-1 min-w-0">
+            <div class="hs-speech-bubble">
+              <div class="rounded-en text-[11pt] font-black leading-snug" style="color:${theme.giuHex};">“${escapeHtml(firstSent.en)}”</div>
+              ${firstSent.ko ? `<div class="basic-ko-text text-[8.4pt] font-bold text-slate-600 mt-0.5">${escapeHtml(firstSent.ko)}</div>` : ''}
+            </div>
+          </div>
+        </div>
+      `;
+    }
+
+    let activeIllustPickerSlot = null;
+
+    window.openIllustPickerModal = (slotKey) => {
+      if (isInlineEditing) return;
+      if (!window.currentClass || !window.currentPart) return;
+      activeIllustPickerSlot = slotKey || 'front';
+      const w = window.lessonData[window.currentClass.id]?.[window.currentPart];
+      const theme = getThemeStyles(window.currentClass.id);
+      const slotLabel = activeIllustPickerSlot === 'story' ? '2쪽 스토리 일러스트' : (activeIllustPickerSlot === 'header' ? '2쪽 헤더 일러스트' : '1쪽 말풍선 일러스트');
+      const subEl = document.getElementById('illust-picker-subtitle');
+      if (subEl) subEl.innerText = `[${slotLabel}] 내장 SVG를 고르거나, 원하는 이미지를 Cmd+V로 바로 붙여넣으세요.`;
+
+      const gal = document.getElementById('illust-picker-gallery');
+      const curScene = w?.illustScenes?.[activeIllustPickerSlot] || '';
+      if (gal) {
+        gal.innerHTML = Object.entries(HS_ILLUST_SCENES).map(([key, def]) => {
+          const isSel = (curScene === key && !w?.customIllusts?.[activeIllustPickerSlot]);
+          return `
+            <button type="button" onclick="window.selectBuiltInIllustScene('${key}')" class="p-2 rounded-2xl border-2 text-center transition-all ${isSel ? 'border-indigo-600 bg-indigo-50 shadow-sm' : 'border-slate-200 bg-white hover:border-indigo-300'}">
+              <div class="w-full h-16 rounded-xl overflow-hidden mb-1">${def.render(theme.giuHex, theme.giuAccentHex, theme.giuLightHex)}</div>
+              <div class="text-[11px] font-black text-slate-700">${escapeHtml(def.label)}</div>
+            </button>
+          `;
+        }).join('');
+      }
+      document.getElementById('illust-picker-modal')?.classList.remove('hidden');
+    };
+
+    window.closeIllustPickerModal = () => {
+      activeIllustPickerSlot = null;
+      document.getElementById('illust-picker-modal')?.classList.add('hidden');
+    };
+
+    window.selectBuiltInIllustScene = async (sceneKey) => {
+      if (!window.currentClass || !window.currentPart || !activeIllustPickerSlot) return;
+      const clsId = window.currentClass.id;
+      const w = window.lessonData[clsId]?.[window.currentPart];
+      if (!w) return;
+      if (!w.illustScenes) w.illustScenes = {};
+      if (w.customIllusts) delete w.customIllusts[activeIllustPickerSlot];
+      if (sceneKey === 'auto') delete w.illustScenes[activeIllustPickerSlot];
+      else w.illustScenes[activeIllustPickerSlot] = sceneKey;
+      if (w.savedEdits) delete w.savedEdits.textbook;
+      await window.saveClassCloud(clsId);
+      window.closeIllustPickerModal();
+      renderTextbook();
+      window.showTemporaryToast(sceneKey === 'auto' ? '키워드 자동 일러스트로 복원되었습니다!' : `[${HS_ILLUST_SCENES[sceneKey]?.label || sceneKey}] 일러스트로 변경되었습니다!`);
+    };
+
+    window.resetIllustSlot = () => window.selectBuiltInIllustScene('auto');
+
+    function compressImageFileToDataUrl(file, maxDim = 420) {
+      return new Promise((resolve, reject) => {
+        const reader = new FileReader();
+        reader.onerror = () => reject(new Error('read_failed'));
+        reader.onload = (ev) => {
+          const img = new Image();
+          img.onerror = () => reject(new Error('img_failed'));
+          img.onload = () => {
+            const scale = Math.min(1, maxDim / Math.max(img.width || 1, img.height || 1));
+            const canvas = document.createElement('canvas');
+            canvas.width = Math.max(1, Math.round(img.width * scale));
+            canvas.height = Math.max(1, Math.round(img.height * scale));
+            const ctx = canvas.getContext('2d');
+            ctx.fillStyle = '#ffffff';
+            ctx.fillRect(0, 0, canvas.width, canvas.height);
+            ctx.drawImage(img, 0, 0, canvas.width, canvas.height);
+            resolve(canvas.toDataURL('image/jpeg', 0.84));
+          };
+          img.src = String(ev.target?.result || '');
+        };
+        reader.readAsDataURL(file);
+      });
+    }
+
+    async function applyCustomImageFileToSlot(file) {
+      if (!file || !window.currentClass || !window.currentPart || !activeIllustPickerSlot) return;
+      try {
+        const dataUrl = await compressImageFileToDataUrl(file, 420);
+        const clsId = window.currentClass.id;
+        const w = window.lessonData[clsId]?.[window.currentPart];
+        if (!w) return;
+        if (!w.customIllusts) w.customIllusts = {};
+        w.customIllusts[activeIllustPickerSlot] = dataUrl;
+        if (w.savedEdits) delete w.savedEdits.textbook;
+        await window.saveClassCloud(clsId);
+        window.closeIllustPickerModal();
+        renderTextbook();
+        window.showTemporaryToast('내 이미지로 일러스트가 교체되었습니다!');
+      } catch (err) {
+        window.showTemporaryToast('이미지 처리 중 오류가 발생했습니다.');
+      }
+    }
+
+    window.handleIllustFileUpload = async (event) => {
+      const file = event?.target?.files?.[0];
+      if (!file) return;
+      await applyCustomImageFileToSlot(file);
+      event.target.value = '';
+    };
+
+    document.addEventListener('paste', async (e) => {
+      const picker = document.getElementById('illust-picker-modal');
+      if (!picker || picker.classList.contains('hidden') || !activeIllustPickerSlot) return;
+      const items = e.clipboardData?.items;
+      if (!items) return;
+      for (const item of items) {
+        if (item.type && item.type.startsWith('image/')) {
+          const file = item.getAsFile();
+          if (file) {
+            e.preventDefault();
+            await applyCustomImageFileToSlot(file);
+            return;
+          }
+        }
+      }
+    });
 
     function renderGiuIllustSvg(kind, theme, size = 36) {
       const main = theme?.giuHex || '#312e81';
@@ -3607,6 +4095,13 @@ Provide 2 to 3 balanced groups.`;
         p2Sets.forEach(s => pushItem(s.ko, (s.en || []).join(' '), 'p2', 2));
         p1Sets.forEach(s => pushItem(s.ko, (s.en || []).join(' '), 'p1', 2));
         p4Sets.forEach(s => pushItem(s.ko, (s.en || []).join(' '), 'p4', 2));
+      }
+      // 기본 문장 풀이 부족하면 대화문(p3)에서도 문법 문제 후보 보충
+      if (pool.length < 6) {
+        parseBasicDialoguePairs(data?.p3 || '').forEach(pair => {
+          if (pair.aEn) pushItem(pair.aKo, pair.aEn, 'p3', 2);
+          if (pair.bEn) pushItem(pair.bKo, pair.bEn, 'p3', 2);
+        });
       }
       return pool;
     }
@@ -3796,44 +4291,690 @@ Provide 2 to 3 balanced groups.`;
       await window.saveClassCloud(window.currentClass.id);
       renderTextbook();
     };
+    // =========================================================================
+    // [Step 8-A] BGIU 주제별 자동 문제 형식 엔진 (6대 프리셋 · 정답지 100% 연동)
+    // =========================================================================
+    const BGIU_PRESET_META = {
+      forms:     { short: 'A. 형태·시제', full: 'A. 형태·시제형 (변환 드릴 + Word Bank)', badge: 'bg-indigo-600' },
+      question:  { short: 'B. 의문·부정', full: 'B. 의문문·부정문형 (Q&A 매칭 + 문장 전환)', badge: 'bg-blue-600' },
+      modal:     { short: 'C. 조동사',   full: 'C. 조동사·표현형 (Word Bank + 표현 고르기)', badge: 'bg-violet-600' },
+      compare:   { short: 'D. 비교·대조', full: 'D. 비교·대조형 (집중 선택 + OK/오류 판별)', badge: 'bg-teal-600' },
+      connector: { short: 'E. 접속사',   full: 'E. 접속사·연결형 (2-Box 문장 연결)', badge: 'bg-amber-600' },
+      structure: { short: 'F. 수동·구조', full: 'F. 수동태·구조형 (동사 선택 + OK/오류 판별)', badge: 'bg-slate-700' }
+    };
+
+    function detectBgiuTopicPreset(data) {
+      const title = String(data?.title || '').toLowerCase();
+      const keyExp = String(data?.keyExp || '').toLowerCase();
+      const text = `${title} ${keyExp}`;
+
+      if (/(부사절|접속사|관계사|관계대명사|문장\s*이어주기|when|because|although|before|after|\bif\b|there\s+is|there\s+are)/.test(text)) {
+        return 'connector';
+      }
+      if (/(의문문|부정문|질문|부가의문|question|negative|tag\s+question|don't|didn't|do\s+you|did\s+you|are\s+you|how\s+long|what\s+is)/.test(text)) {
+        return 'question';
+      }
+      if (/(조동사|명령문|\bcan\b|\bcould\b|\bshould\b|\bmust\b|have\s+to|\bmight\b|\bwill\b|going\s+to|would\s+like|would\s+rather|let's)/.test(text)) {
+        return 'modal';
+      }
+      if (/(수동태|화법|구동사|어순|빈도부사|4형식|passive|reported|phrasal|word\s+order|used\s+to)/.test(text)) {
+        return 'structure';
+      }
+      if (/(vs|비교|대조|차이|구분|비교급|최상급|관사|대명사|소유격|재귀|for\s+and\s+since|for\s*\/\s*since|a\s*\/\s*an|some\s+and\s+any|mine|myself|enough|too)/.test(text)) {
+        return 'compare';
+      }
+      return 'forms';
+    }
+
+    function getActiveBgiuPreset(data) {
+      const detected = detectBgiuTopicPreset(data);
+      const saved = String(data?.giuPreset || 'auto');
+      const isAuto = !BGIU_PRESET_META[saved];
+      const activeKey = isAuto ? detected : saved;
+      return { activeKey, detectedKey: detected, isAuto, meta: BGIU_PRESET_META[activeKey] || BGIU_PRESET_META.forms };
+    }
+
+    window.setGiuTopicPreset = async (presetKey) => {
+      if (!window.currentClass || !window.currentPart) return;
+      const w = window.lessonData[window.currentClass.id]?.[window.currentPart];
+      if (!w) return;
+      const next = (presetKey === 'auto' || BGIU_PRESET_META[presetKey]) ? presetKey : 'auto';
+      w.giuPreset = next;
+      if (w.savedEdits) delete w.savedEdits.textbook;
+      await window.saveClassCloud(window.currentClass.id);
+      renderTextbook();
+      const label = next === 'auto'
+        ? `자동 감지 (${BGIU_PRESET_META[detectBgiuTopicPreset(w)].short})`
+        : BGIU_PRESET_META[next].short;
+      window.showTemporaryToast(`2쪽 문제 형식: [${label}] 적용됨`, 1800);
+    };
+
+    // (1) 형태 변환 드릴 생성기 (BGIU 1.1 / 5.1 / 11.1 / 64.1 스타일)
+    function buildBgiuFormDrillItems(data, pool, seedBase) {
+      const titleLower = `${data?.title || ''} ${data?.keyExp || ''}`.toLowerCase();
+      const items = [];
+      const seen = new Set();
+      const addItem = (prompt, answer, hint = '') => {
+        const k = `${prompt}|${answer}`.toLowerCase();
+        if (!prompt || !answer || seen.has(k) || items.length >= 6) return;
+        seen.add(k);
+        items.push({ prompt, answer, hint });
+      };
+
+      // Be동사 단원 -> 축약형/부정형 변환
+      if (/(be동사|\bam\b|\bis\b|\bare\b)/i.test(titleLower) && !/(과거|was|were)/i.test(titleLower)) {
+        const bePairs = [
+          ['I am', "I'm"], ['she is', "she's"], ['he is', "he's"], ['it is', "it's"],
+          ['we are', "we're"], ['they are', "they're"], ['is not', "isn't"], ['are not', "aren't"]
+        ];
+        deterministicShuffle(bePairs, `${seedBase}_be_drill`).slice(0, 6).forEach(([a, b]) => addItem(a, b, '축약형'));
+        return { subTitle: 'Write the short form.', items };
+      }
+
+      // 과거형 단원 -> 현재형 -> 과거형 변환
+      if (/(과거|past|\-ed|불규칙)/i.test(titleLower)) {
+        const pastMap = [
+          ['go', 'went'], ['eat', 'ate'], ['see', 'saw'], ['buy', 'bought'], ['make', 'made'],
+          ['take', 'took'], ['come', 'came'], ['have', 'had'], ['do', 'did'], ['drink', 'drank'],
+          ['play', 'played'], ['watch', 'watched'], ['study', 'studied'], ['visit', 'visited'], ['stay', 'stayed']
+        ];
+        const allText = `${data?.keyExp || ''} ${pool.map(p => p.en).join(' ')}`.toLowerCase();
+        const inUnit = pastMap.filter(([base, past]) => new RegExp(`\\b(${base}|${past})\\b`, 'i').test(allText));
+        const src = inUnit.length >= 4 ? inUnit : [...inUnit, ...pastMap];
+        src.forEach(([base, past]) => addItem(base, past, '과거형'));
+        return { subTitle: 'Write the simple past form.', items };
+      }
+
+      // 현재진행형 단원 -> 동사원형 -> -ing 변환
+      if (/(진행|\-ing|continuous)/i.test(titleLower)) {
+        const ingMap = [
+          ['eat', 'eating'], ['run', 'running'], ['sit', 'sitting'], ['swim', 'swimming'],
+          ['make', 'making'], ['write', 'writing'], ['dance', 'dancing'], ['play', 'playing'], ['study', 'studying']
+        ];
+        deterministicShuffle(ingMap, `${seedBase}_ing_drill`).slice(0, 6).forEach(([a, b]) => addItem(a, b, '-ing형'));
+        return { subTitle: 'Write the -ing form.', items };
+      }
+
+      // 복수형 단원 -> 단수 -> 복수 변환
+      if (/(복수|plural|관사)/i.test(titleLower)) {
+        const plMap = [
+          ['book', 'books'], ['bus', 'buses'], ['baby', 'babies'], ['box', 'boxes'],
+          ['child', 'children'], ['foot', 'feet'], ['tooth', 'teeth'], ['man', 'men']
+        ];
+        deterministicShuffle(plMap, `${seedBase}_pl_drill`).slice(0, 6).forEach(([a, b]) => addItem(a, b, '복수형'));
+        return { subTitle: 'Write the plural form.', items };
+      }
+
+      // 일반 단원: keyExp의 핵심 표현 단어/뜻 또는 동사 3인칭 변화 추출
+      const vocab = collectConceptVocabItems(data);
+      vocab.slice(0, 6).forEach(v => {
+        if (v.ko && v.en) addItem(v.ko, v.en, '영어 표현');
+      });
+      if (items.length >= 4) {
+        return { subTitle: 'Write the key English expression.', items };
+      }
+      return null;
+    }
+
+    // (2) 보기 박스(Word Bank) 빈칸 채우기 생성기 (BGIU 3.2 / 5.3 / 11.1 / 30.1 스타일)
+    function buildBgiuWordBankData(pool, seedBase, preferModal = false) {
+      const modalSet = new Set(['can', "can't", 'cannot', 'could', "couldn't", 'should', "shouldn't", 'must', 'will', "won't", 'may', 'might', 'would']);
+      const items = [];
+      const bankWords = [];
+      const seenBank = new Set();
+
+      const pickBlank = (enStr, idx) => {
+        const tokens = String(enStr || '').trim().split(/\s+/);
+        if (preferModal) {
+          for (let i = 0; i < tokens.length; i++) {
+            const clean = tokens[i].replace(/^[^a-zA-Z']+|[^a-zA-Z']+$/g, '');
+            if (modalSet.has(clean.toLowerCase())) {
+              return { tokens, idx: i, original: clean };
+            }
+          }
+        }
+        return pickBabyBlankTarget(enStr, `${seedBase}_wb_${idx}`);
+      };
+
+      pool.forEach((it, idx) => {
+        if (items.length >= 4) return;
+        const target = pickBlank(it.en, idx);
+        if (!target) return;
+        const blankedHtml = target.tokens.map((t, i) => {
+          if (i !== target.idx) return escapeHtml(t);
+          const pos = t.indexOf(target.original);
+          const prefix = pos >= 0 ? t.slice(0, pos) : '';
+          const suffix = pos >= 0 ? t.slice(pos + target.original.length) : '';
+          return `${escapeHtml(prefix)}<span class="inline-block border-b-2 border-indigo-500 min-w-[54px] h-4 align-bottom mx-0.5">&nbsp;</span>${escapeHtml(suffix)}`;
+        }).join(' ');
+        items.push({ ko: it.ko, blankedHtml, answer: target.original, fullEn: it.en });
+        const lk = target.original.toLowerCase();
+        if (!seenBank.has(lk)) {
+          seenBank.add(lk);
+          bankWords.push(target.original);
+        }
+      });
+
+      if (items.length < 2) return null;
+      return {
+        items,
+        bank: deterministicShuffle(bankWords, `${seedBase}_wb_bank`),
+        hasReuse: bankWords.length < items.length
+      };
+    }
+
+    // (3) 질문-대답(Q&A) 매칭 생성기 (BGIU 2.1 / 30.5 스타일)
+    function buildBgiuQaMatchData(data, seedBase) {
+      const pairs = parseBasicDialoguePairs(data?.p3 || '').filter(p => p.aEn && p.bEn && p.aEn !== p.bEn);
+      if (pairs.length < 2) return null;
+      const picked = pairs.slice(0, 4);
+      const ansList = picked.map((p, idx) => ({ idx, text: p.bEn, ko: p.bKo }));
+      let shuffled = deterministicShuffle(ansList, `${seedBase}_qa_match`);
+      if (shuffled.length > 1 && shuffled.every((r, i) => r.idx === i)) {
+        shuffled = [...shuffled.slice(1), shuffled[0]];
+      }
+      return { pairs: picked, shuffledAns: shuffled };
+    }
+
+    // (4) 긍정 -> 부정/의문 문장 전환 생성기 (BGIU 6.1 / 7.1 / 12.1 / 41.1 스타일)
+    function transformSentenceToNegOrQ(enStr, mode = 'neg') {
+      const s = String(enStr || '').trim();
+      if (!s || s.endsWith('?')) return null;
+      const body = s.replace(/[.!]+$/, '').trim();
+      const words = body.split(/\s+/);
+      if (words.length < 2) return null;
+
+      // 축약형 풀기
+      const expandMap = {
+        "i'm": ['I', 'am'], "you're": ['You', 'are'], "he's": ['He', 'is'], "she's": ['She', 'is'],
+        "it's": ['It', 'is'], "we're": ['We', 'are'], "they're": ['They', 'are']
+      };
+      let normWords = [...words];
+      const firstLower = normWords[0].toLowerCase();
+      if (expandMap[firstLower]) {
+        normWords = [...expandMap[firstLower], ...normWords.slice(1)];
+      }
+
+      const auxSet = new Set(['am', 'is', 'are', 'was', 'were', 'can', 'could', 'will', 'would', 'should', 'must', 'may', 'might']);
+      const secondLower = (normWords[1] || '').toLowerCase();
+
+      // 이미 부정문인 경우 스킵
+      if (normWords.some(w => /^(?:not|never|don't|doesn't|didn't|isn't|aren't|wasn't|weren't|can't|couldn't|won't|shouldn't)$/i.test(w))) {
+        return null;
+      }
+
+      if (auxSet.has(secondLower)) {
+        const subj = normWords[0];
+        const aux = normWords[1];
+        const rest = normWords.slice(2).join(' ');
+        if (mode === 'q') {
+          const capAux = aux[0].toUpperCase() + aux.slice(1);
+          const lowSubj = subj === 'I' ? 'I' : subj[0].toLowerCase() + subj.slice(1);
+          return `${capAux} ${lowSubj}${rest ? ' ' + rest : ''}?`;
+        }
+        const negAuxMap = {
+          am: 'am not', is: "isn't", are: "aren't", was: "wasn't", were: "weren't",
+          can: "can't", could: "couldn't", will: "won't", would: "wouldn't", should: "shouldn't", must: 'must not'
+        };
+        const negAux = negAuxMap[secondLower] || `${aux} not`;
+        return `${subj} ${negAux}${rest ? ' ' + rest : ''}.`;
+      }
+
+      // 일반동사 (현재/과거)
+      const subj = normWords[0];
+      const verb = normWords[1];
+      const vLow = verb.toLowerCase();
+      const rest = normWords.slice(2).join(' ');
+      const irrToBase = {
+        went: 'go', ate: 'eat', saw: 'see', bought: 'buy', made: 'make', took: 'take',
+        came: 'come', drank: 'drink', wrote: 'write', gave: 'give', found: 'find', met: 'meet', had: 'have', did: 'do'
+      };
+      let tense = 'pres';
+      let baseVerb = vLow;
+      if (irrToBase[vLow]) {
+        tense = 'past';
+        baseVerb = irrToBase[vLow];
+      } else if (/ied$/.test(vLow) && vLow.length > 4) {
+        tense = 'past';
+        baseVerb = `${vLow.slice(0, -3)}y`;
+      } else if (/ed$/.test(vLow) && vLow.length > 3) {
+        tense = 'past';
+        baseVerb = vLow.slice(0, -2);
+      } else if (/ies$/.test(vLow) && vLow.length > 4) {
+        tense = '3sg';
+        baseVerb = `${vLow.slice(0, -3)}y`;
+      } else if (/(?:ch|sh|s|x|o)es$/.test(vLow)) {
+        tense = '3sg';
+        baseVerb = vLow.slice(0, -2);
+      } else if (/s$/.test(vLow) && !/ss$/.test(vLow) && /^(he|she|it)$/i.test(subj)) {
+        tense = '3sg';
+        baseVerb = vLow.slice(0, -1);
+      } else if (/^(he|she|it)$/i.test(subj) && vLow === 'has') {
+        tense = '3sg';
+        baseVerb = 'have';
+      }
+
+      if (mode === 'q') {
+        const doAux = tense === 'past' ? 'Did' : (tense === '3sg' ? 'Does' : 'Do');
+        const lowSubj = subj === 'I' ? 'you' : (subj[0].toLowerCase() + subj.slice(1));
+        return `${doAux} ${lowSubj} ${baseVerb}${rest ? ' ' + rest : ''}?`;
+      }
+      const negDo = tense === 'past' ? "didn't" : (tense === '3sg' ? "doesn't" : "don't");
+      return `${subj} ${negDo} ${baseVerb}${rest ? ' ' + rest : ''}.`;
+    }
+
+    function buildBgiuTransformItems(pool, seedBase) {
+      const items = [];
+      pool.forEach((it, idx) => {
+        if (items.length >= 4) return;
+        const mode = idx % 2 === 0 ? 'neg' : 'q';
+        const ans = transformSentenceToNegOrQ(it.en, mode);
+        if (ans) {
+          items.push({
+            orig: it.en,
+            ko: it.ko,
+            mode,
+            tag: mode === 'neg' ? '부정문으로' : '의문문으로',
+            answer: ans
+          });
+        }
+      });
+      return items.length >= 2 ? items : null;
+    }
+
+    // (5) OK / 오류 판별 문항 생성기 (BGIU 19.2 / 62.3 / 64.3 스타일)
+    function buildBgiuOkOrFixItems(pool, seedBase) {
+      const src = pool.slice().reverse().slice(0, 4);
+      const items = [];
+      src.forEach((it, idx) => {
+        const makeOk = (idx === 1); // 2번 문항은 맞는 문장(OK)으로 혼합
+        if (makeOk) {
+          items.push({
+            isOk: true,
+            promptHtml: escapeHtml(it.en),
+            answerText: 'OK',
+            wrongWord: '',
+            answerWord: 'OK',
+            fullEn: it.en
+          });
+        } else {
+          const errQ = buildGiuErrorFixQuestion(it, `${seedBase}_okfix_${idx}`);
+          if (errQ) {
+            items.push({
+              isOk: false,
+              promptHtml: errQ.promptHtml,
+              answerText: `${errQ.wrongWord} → ${errQ.answerWord}`,
+              wrongWord: errQ.wrongWord,
+              answerWord: errQ.answerWord,
+              fullEn: it.en
+            });
+          } else {
+            items.push({
+              isOk: true,
+              promptHtml: escapeHtml(it.en),
+              answerText: 'OK',
+              wrongWord: '',
+              answerWord: 'OK',
+              fullEn: it.en
+            });
+          }
+        }
+      });
+      return items;
+    }
+
+    // 통합 2쪽 문제 + 교사용 정답지 공용 모델 빌더
+    function buildBgiuSheet2Model(data, theme, partNum) {
+      const pNum = Number(partNum) || 1;
+      const pool = collectGiuExercisePool(data);
+      const seedBase = `${window.currentClass?.id || 'cls'}_${pNum}_${data.title || ''}`;
+      const presetInfo = getActiveBgiuPreset(data);
+      const pKey = presetInfo.activeKey;
+      const letters = ['a', 'b', 'c', 'd'];
+
+      // 기본 재사용 블록 헬퍼
+      const makeWordOrderBlock = (subTitle = 'Put the words in the right order.') => {
+        const items = pool.slice(0, 4);
+        const bodyHtml = items.length > 0 ? `<div class="grid grid-cols-2 gap-2">${items.map((it, idx) => {
+          const words = it.en.replace(/[.?!]+$/, '').split(/\s+/).filter(Boolean);
+          const scrambled = deterministicShuffle(words, `${seedBase}_ex1_${idx}`).join(' / ');
+          return `
+            <div class="p-2 rounded-xl border border-slate-300 bg-slate-50/60 space-y-1">
+              <div class="flex items-start justify-between gap-1.5">
+                <span class="giu-q-ko"><strong class="${theme.numColor} mr-1">${idx + 1}.</strong>${escapeHtml(it.ko || '알맞은 어순으로 배열하세요.')}</span>
+                ${it.source === 'p4' ? '<span class="px-1.5 py-0.5 rounded bg-indigo-100 text-indigo-800 text-xs font-black shrink-0" style="font-size:8pt;">핵심</span>' : ''}
+              </div>
+              <div class="rounded-en giu-q-scramble">[ ${escapeHtml(scrambled)} ]</div>
+              <div class="giu-write-line"></div>
+            </div>
+          `;
+        }).join('')}</div>` : '<div class="text-xs text-slate-400 p-2">등록된 기본 예문이 없습니다.</div>';
+        const ansHtml = items.length > 0
+          ? `<div class="grid grid-cols-2 gap-1">${items.map((it, i) => `<div><strong>${i + 1}.</strong> <span class="rounded-en text-slate-800">${escapeHtml(it.en)}</span></div>`).join('')}</div>`
+          : '<div class="text-slate-400">문항 없음</div>';
+        return { titleKo: '어순 배열하여 문장 완성하기', titleEn: subTitle, badgeColor: theme.giuHex, bodyHtml, ansTitle: '어순 배열', ansHtml };
+      };
+
+      const makeChoiceBlock = (titleKo = '알맞은 표현 고르기', titleEn = 'Circle the right answer.') => {
+        const choicePool = pool.map((it, idx) => buildGiuChoiceQuestion(it, `${seedBase}_c_${idx}`)).filter(Boolean).slice(0, 4);
+        const bodyHtml = choicePool.length > 0 ? `
+          <div class="grid grid-cols-2 gap-2">
+            ${choicePool.map((q, idx) => `
+              <div class="p-2 rounded-xl border border-slate-300 bg-white">
+                <div class="rounded-en giu-q-en"><strong class="${theme.numColor} mr-1">${idx + 1}.</strong>${q.promptHtml}</div>
+                ${q.ko ? `<div class="giu-q-ko-sm mt-0.5">${escapeHtml(q.ko)}</div>` : ''}
+              </div>
+            `).join('')}
+          </div>
+        ` : '<div class="text-xs text-slate-400 p-1">자동 선택지 생성 가능한 문장이 부족합니다.</div>';
+        const ansHtml = choicePool.length > 0
+          ? `<div class="grid grid-cols-2 gap-1">${choicePool.map((q, i) => `<div><strong>${i + 1}.</strong> ${q.answerWord ? `<span class="answer-key-pill">${escapeHtml(q.answerWord)}</span> ` : ''}<span class="rounded-en text-slate-700">${escapeHtml(q.fullEn)}</span></div>`).join('')}</div>`
+          : '<div class="text-slate-400">문항 없음</div>';
+        return { titleKo, titleEn, badgeColor: theme.giuHex, bodyHtml, ansTitle: titleKo, ansHtml };
+      };
+
+      const makeErrorFixBlock = () => {
+        const errPool = pool.slice().reverse().map((it, idx) => buildGiuErrorFixQuestion(it, `${seedBase}_e_${idx}`)).filter(Boolean).slice(0, 4);
+        const bodyHtml = errPool.length > 0 ? `
+          <div class="grid grid-cols-2 gap-2">
+            ${errPool.map((q, idx) => `
+              <div class="p-2 rounded-xl border border-rose-200 bg-rose-50/35 space-y-1">
+                <div class="rounded-en giu-q-en"><strong class="text-rose-600 mr-1">${idx + 1}.</strong>${q.promptHtml}</div>
+                <div class="flex items-center gap-1.5 giu-q-ko-sm">
+                  <span class="shrink-0">→</span>
+                  <span class="flex-1 giu-write-line"></span>
+                </div>
+              </div>
+            `).join('')}
+          </div>
+        ` : '<div class="text-xs text-slate-400 p-1">오류 수정 문항을 생성할 문장을 추가해 주세요.</div>';
+        const ansHtml = errPool.length > 0
+          ? `<div class="grid grid-cols-2 gap-1">${errPool.map((q, i) => `<div><strong>${i + 1}.</strong> <span class="line-through text-slate-400">${escapeHtml(q.wrongWord)}</span> → <span class="answer-key-pill">${escapeHtml(q.answerWord)}</span></div>`).join('')}</div>`
+          : '<div class="text-slate-400">문항 없음</div>';
+        return { titleKo: '밑줄 친 틀린 부분을 바르게 고쳐 쓰기', titleEn: 'Correct the underlined mistakes.', badgeColor: '#e11d48', bodyHtml, ansTitle: '틀린 곳 바르게 고치기', ansHtml };
+      };
+
+      const makeWordBankBlock = (preferModal = false) => {
+        const wb = buildBgiuWordBankData(pool, seedBase, preferModal);
+        if (!wb) return makeChoiceBlock('알맞은 표현 고르기', 'Circle the right answer.');
+        const bodyHtml = `
+          <div class="space-y-1.5">
+            <div class="px-2.5 py-1.5 rounded-xl border border-indigo-200 bg-indigo-50/60 flex items-center gap-1.5 flex-wrap">
+              <span class="px-2 py-0.5 rounded-md bg-indigo-600 text-white font-black shrink-0" style="font-size:8pt;">WORD BANK</span>
+              ${wb.bank.map(w => `<span class="px-2 py-0.5 rounded-md bg-white border border-indigo-200 rounded-en font-black text-indigo-950" style="font-size:9.8pt;">${escapeHtml(w)}</span>`).join('')}
+              ${wb.hasReuse ? '<span class="giu-q-ko-sm ml-auto">* 중복 사용 가능</span>' : ''}
+            </div>
+            <div class="grid grid-cols-2 gap-2">
+              ${wb.items.map((it, idx) => `
+                <div class="p-2 rounded-xl border border-slate-300 bg-white">
+                  <div class="rounded-en giu-q-en"><strong class="${theme.numColor} mr-1">${idx + 1}.</strong>${it.blankedHtml}</div>
+                  ${it.ko ? `<div class="giu-q-ko-sm mt-0.5">${escapeHtml(it.ko)}</div>` : ''}
+                </div>
+              `).join('')}
+            </div>
+          </div>
+        `;
+        const ansHtml = `<div class="grid grid-cols-2 gap-1">${wb.items.map((it, i) => `<div><strong>${i + 1}.</strong> <span class="answer-key-pill rounded-en">${escapeHtml(it.answer)}</span> <span class="text-slate-600 rounded-en">(${escapeHtml(it.fullEn)})</span></div>`).join('')}</div>`;
+        return {
+          titleKo: preferModal ? '보기에서 알맞은 조동사·표현 골라 채우기' : '보기 상자(Word Bank)에서 골라 빈칸 채우기',
+          titleEn: 'Complete the sentences. Use the box.',
+          badgeColor: theme.giuHex,
+          bodyHtml,
+          ansTitle: 'Word Bank 빈칸 채우기',
+          ansHtml
+        };
+      };
+
+      const makeOkOrFixBlock = () => {
+        const items = buildBgiuOkOrFixItems(pool, seedBase);
+        const bodyHtml = items.length > 0 ? `
+          <div class="grid grid-cols-2 gap-2">
+            ${items.map((q, idx) => `
+              <div class="p-2 rounded-xl border border-rose-200 bg-rose-50/35 space-y-1">
+                <div class="rounded-en giu-q-en"><strong class="text-rose-600 mr-1">${idx + 1}.</strong>${q.promptHtml}</div>
+                <div class="flex items-center gap-1.5 giu-q-ko-sm">
+                  <span class="shrink-0">OK / 수정 →</span>
+                  <span class="flex-1 giu-write-line"></span>
+                </div>
+              </div>
+            `).join('')}
+          </div>
+        ` : '<div class="text-xs text-slate-400 p-1">문항을 생성할 문장이 부족합니다.</div>';
+        const ansHtml = items.length > 0
+          ? `<div class="grid grid-cols-2 gap-1">${items.map((q, i) => q.isOk
+              ? `<div><strong>${i + 1}.</strong> <span class="px-1.5 py-0.5 rounded bg-emerald-100 text-emerald-800 font-black">OK</span></div>`
+              : `<div><strong>${i + 1}.</strong> <span class="line-through text-slate-400">${escapeHtml(q.wrongWord)}</span> → <span class="answer-key-pill">${escapeHtml(q.answerWord)}</span></div>`
+            ).join('')}</div>`
+          : '<div class="text-slate-400">문항 없음</div>';
+        return { titleKo: '문장이 맞으면 OK, 틀리면 바르게 고치기', titleEn: 'Are these sentences OK? Correct if necessary.', badgeColor: '#e11d48', bodyHtml, ansTitle: 'OK / 오류 판별', ansHtml };
+      };
+
+      // ─── 프리셋별 X.1, X.2, X.3 조합 ───
+      let ex1, ex2, ex3;
+      let compactLayout = false;
+
+      if (pKey === 'forms') {
+        const drill = buildBgiuFormDrillItems(data, pool, seedBase);
+        if (drill) {
+          ex1 = {
+            titleKo: '핵심 형태 변환 드릴',
+            titleEn: drill.subTitle,
+            badgeColor: theme.giuHex,
+            bodyHtml: `
+              <div class="grid grid-cols-3 gap-1.5">
+                ${drill.items.map((it, idx) => `
+                  <div class="px-2.5 py-1.5 rounded-xl border border-slate-300 bg-slate-50/70 flex items-center justify-between gap-2">
+                    <span class="rounded-en giu-q-en shrink-0"><strong class="${theme.numColor} mr-1">${idx + 1}.</strong>${escapeHtml(it.prompt)}</span>
+                    <span class="flex-1 border-b-2 border-slate-400 h-4"></span>
+                  </div>
+                `).join('')}
+              </div>
+            `,
+            ansTitle: '형태 변환 드릴',
+            ansHtml: `<div class="grid grid-cols-3 gap-1">${drill.items.map((it, i) => `<div><strong>${i + 1}.</strong> ${escapeHtml(it.prompt)} → <span class="answer-key-pill rounded-en">${escapeHtml(it.answer)}</span></div>`).join('')}</div>`
+          };
+        } else {
+          ex1 = makeWordOrderBlock();
+        }
+        ex2 = makeWordBankBlock(false);
+        ex3 = makeErrorFixBlock();
+      } else if (pKey === 'question') {
+        ex1 = makeWordOrderBlock('Make questions or negative sentences.');
+        const qa = buildBgiuQaMatchData(data, seedBase);
+        if (qa) {
+          compactLayout = true;
+          const rowsHtml = qa.pairs.map((p, i) => {
+            const r = qa.shuffledAns[i];
+            return `
+              <div class="grid grid-cols-12 gap-1.5 items-center">
+                <div class="col-span-5 flex items-center justify-between gap-1.5 px-2.5 py-1 rounded-lg border border-slate-300 bg-indigo-50/50">
+                  <span class="rounded-en giu-match-text"><strong class="${theme.numColor} mr-1">${i + 1}.</strong>${escapeHtml(p.aEn)}</span>
+                  <span class="giu-match-text shrink-0" style="color:${theme.giuHex};">●</span>
+                </div>
+                <div class="col-span-2 border-b border-dashed border-slate-400 h-1"></div>
+                <div class="col-span-5 flex items-center gap-1.5 px-2.5 py-1 rounded-lg border border-slate-300 bg-white">
+                  <span class="giu-match-text shrink-0" style="color:${theme.giuAccentHex};">●</span>
+                  <span class="rounded-en giu-match-text"><strong class="text-slate-600 mr-1">${letters[i]}.</strong>${escapeHtml(r.text)}</span>
+                </div>
+              </div>
+            `;
+          }).join('');
+          const mapping = qa.pairs.map((p, i) => {
+            const lIdx = qa.shuffledAns.findIndex(r => r.idx === i);
+            return `${i + 1}-(${letters[lIdx] || '?'})`;
+          }).join(' &nbsp; ');
+          ex2 = {
+            titleKo: '질문과 알맞은 대답 연결하기',
+            titleEn: 'Find the right answers for the questions.',
+            badgeColor: theme.giuHex,
+            bodyHtml: `<div class="space-y-1">${rowsHtml}<div class="pt-0.5 giu-q-ko-sm">답안: ${qa.pairs.map((_, i) => `${i + 1}-( &nbsp; )`).join(' &nbsp; ')}</div></div>`,
+            ansTitle: 'Q&A 의미 연결',
+            ansHtml: `<div class="font-black text-indigo-800">정답: <span class="answer-key-pill">${mapping}</span></div>`
+          };
+        } else {
+          ex2 = makeChoiceBlock('알맞은 의문사·동사 고르기', 'Circle the right answer.');
+        }
+        const trItems = buildBgiuTransformItems(pool, seedBase);
+        if (trItems) {
+          ex3 = {
+            titleKo: '주어진 문장을 부정문 / 의문문으로 바꾸기',
+            titleEn: 'Write the negative or question form.',
+            badgeColor: '#e11d48',
+            bodyHtml: `
+              <div class="grid grid-cols-2 gap-2">
+                ${trItems.map((it, idx) => `
+                  <div class="p-2 rounded-xl border border-rose-200 bg-rose-50/30 space-y-1">
+                    <div class="flex items-center justify-between gap-1.5">
+                      <span class="rounded-en giu-q-en"><strong class="text-rose-600 mr-1">${idx + 1}.</strong>${escapeHtml(it.orig)}</span>
+                      <span class="px-1.5 py-0.5 rounded bg-rose-100 text-rose-800 font-black shrink-0" style="font-size:7.8pt;">${it.tag}</span>
+                    </div>
+                    <div class="giu-write-line"></div>
+                  </div>
+                `).join('')}
+              </div>
+            `,
+            ansTitle: '부정문·의문문 전환',
+            ansHtml: `<div class="grid grid-cols-2 gap-1">${trItems.map((it, i) => `<div><strong>${i + 1}.</strong> <span class="rounded-en font-bold text-rose-900">${escapeHtml(it.answer)}</span></div>`).join('')}</div>`
+          };
+        } else {
+          ex3 = makeErrorFixBlock();
+        }
+      } else if (pKey === 'modal') {
+        ex1 = makeWordOrderBlock('Put the words in the right order.');
+        ex2 = makeWordBankBlock(true);
+        ex3 = makeChoiceBlock('문맥에 알맞은 조동사·표현 고르기', 'Which is right? Circle the answer.');
+        ex3.badgeColor = '#e11d48';
+      } else if (pKey === 'compare') {
+        ex1 = makeWordOrderBlock('Put the words in the right order.');
+        ex2 = makeChoiceBlock('알맞은 표현 비교해 고르기', 'Which is right? Circle the right word.');
+        ex3 = makeOkOrFixBlock();
+      } else if (pKey === 'connector') {
+        ex1 = makeWordOrderBlock('Put the words in the right order.');
+        const matchData = buildGiuClauseMatchData(pool, seedBase);
+        if (matchData) {
+          compactLayout = true;
+          const mapping = matchData.pairs.map((p, i) => {
+            const letterIdx = matchData.shuffledRight.findIndex(r => r.idx === i);
+            return `${i + 1}-(${letters[letterIdx] || '?'})`;
+          }).join(' &nbsp; ');
+          ex2 = {
+            titleKo: '두 상자의 문장을 알맞게 연결하기',
+            titleEn: 'Match Box A & Box B.',
+            badgeColor: theme.giuHex,
+            bodyHtml: renderGiuClauseMatchHtml(matchData, theme),
+            ansTitle: '2-Box 의미 연결',
+            ansHtml: `<div class="font-black text-indigo-800 mb-1">연결 정답: <span class="answer-key-pill">${mapping}</span></div><div class="space-y-0.5 text-slate-700">${matchData.pairs.map((p, i) => `<div><strong>${i + 1}.</strong> <span class="rounded-en">${escapeHtml(p.left)} ${escapeHtml(p.right)}</span></div>`).join('')}</div>`
+          };
+        } else {
+          ex2 = makeChoiceBlock('알맞은 접속사·표현 고르기', 'Circle the right answer.');
+        }
+        ex3 = makeErrorFixBlock();
+      } else {
+        // structure (수동태 · 화법 · 어순)
+        ex1 = makeWordOrderBlock('Put the words in the right order.');
+        ex2 = makeChoiceBlock('알맞은 동사·문장 형태 고르기', 'Which is right? Circle the right form.');
+        ex3 = makeOkOrFixBlock();
+      }
+
+      // X.4 스토리
+      let storyEn = data.longStory?.english || '';
+      let storyKo = data.longStory?.korean || '';
+      let storyQ = data.longStory?.question || '';
+      if (!storyEn && data.p8) {
+        const lines = String(data.p8).split('\n').map(l => l.trim()).filter(Boolean);
+        const enLines = [];
+        lines.forEach(line => {
+          if (/^KR\s*:/i.test(line)) storyKo = line.replace(/^KR\s*:\s*/i, '').trim();
+          else if (/^Q\s*:/i.test(line)) storyQ = line.replace(/^Q\s*:\s*/i, '').trim();
+          else enLines.push(line);
+        });
+        storyEn = enLines.join(' ');
+      }
+      const storyCloze = buildGiuStoryClozeData(storyEn, data, pool, `${seedBase}_story_cloze_${escapeHtml(storyEn.slice(0, 40))}`);
+
+      // X.5 영작 6문항
+      const pickWordHints = (enStr) => {
+        const stopWords = new Set(['a', 'an', 'the', 'to', 'of', 'in', 'on', 'at', 'for', 'with', 'from', 'by', 'is', 'am', 'are', 'was', 'were', 'be', 'do', 'does', 'did', 'i', 'you', 'he', 'she', 'it', 'we', 'they', 'my', 'your', 'his', 'her', 'its', 'our', 'their']);
+        const tokens = String(enStr || '').replace(/[.?!,]+/g, ' ').split(/\s+/).filter(Boolean);
+        const maxHints = tokens.length <= 3 ? 1 : (tokens.length <= 4 ? 2 : 3);
+        const content = tokens.filter(t => !stopWords.has(t.toLowerCase()));
+        const source = content.length >= Math.min(2, maxHints) ? content : tokens;
+        const picked = [];
+        const seenW = new Set();
+        for (const w of source) {
+          const lw = w.toLowerCase();
+          if (seenW.has(lw)) continue;
+          seenW.add(lw);
+          picked.push(w);
+          if (picked.length >= maxHints) break;
+        }
+        return picked.join(', ');
+      };
+      const writingPool = collectEx5WritingItems(data);
+      const writingPrompts = writingPool.map(it => ({ ko: it.ko, en: it.en, hint: pickWordHints(it.en) }));
+
+      return {
+        pNum,
+        presetInfo,
+        compactLayout,
+        ex1,
+        ex2,
+        ex3,
+        story: { en: storyEn, ko: storyKo, q: storyQ, cloze: storyCloze },
+        writingPrompts
+      };
+    }
+
 
     function extractUnitVocabCandidates(data, pool) {
-      const candidates = [];
-      const seen = new Set();
-      const addWord = (w) => {
+      const coreWords = [];
+      const coreSet = new Set();
+      const allWords = [];
+      const allSet = new Set();
+      const ignoreWords = new Set(['the', 'and', 'that', 'this', 'very', 'too', 'now', 'here', 'there', 'hello', 'yes', 'no', 'not']);
+
+      const addWord = (w, isCore) => {
         const clean = String(w || '').replace(/^[^a-zA-Z']+|[^a-zA-Z']+$/g, '').trim();
         if (!clean || clean.length < 2) return;
         const lower = clean.toLowerCase();
-        if (['the', 'and', 'for', 'with', 'from', 'that', 'this', 'very', 'too', 'now', 'here', 'there'].includes(lower)) return;
-        if (seen.has(lower)) return;
-        seen.add(lower);
-        candidates.push(clean);
+        if (ignoreWords.has(lower)) return;
+        if (isCore && !coreSet.has(lower)) {
+          coreSet.add(lower);
+          coreWords.push(clean);
+        }
+        if (!allSet.has(lower)) {
+          allSet.add(lower);
+          allWords.push(clean);
+        }
       };
 
       const board = normalizeConceptBoard(data?.conceptBoard) || buildLocalConceptBoard(data);
       (board?.groups || []).forEach(g => {
         (g.items || []).forEach(it => {
-          String(it.en || '').split(/\s+/).forEach(addWord);
+          String(it.en || '').split(/\s+/).forEach(w => addWord(w, true));
         });
       });
 
       const keyLines = String(data?.keyExp || '').split('\n');
       keyLines.forEach(line => {
         const m = line.match(/\b([a-zA-Z][a-zA-Z']{1,})\b/g);
-        if (m) m.forEach(addWord);
+        if (m) m.forEach(w => addWord(w, true));
       });
 
+      const titleMatches = String(data?.title || '').match(/\b([a-zA-Z][a-zA-Z']{1,})\b/g);
+      if (titleMatches) titleMatches.forEach(w => addWord(w, true));
+
       (pool || []).forEach(it => {
-        String(it.en || '').split(/\s+/).forEach(addWord);
+        String(it.en || '').split(/\s+/).forEach(w => addWord(w, false));
       });
-      return candidates;
+      return { coreWords, coreSet, allWords, allSet };
     }
 
     function buildGiuStoryClozeData(storyEn, data, pool, seedBase) {
       const raw = String(storyEn || '').trim();
       if (!raw) return { items: [], hasCloze: false, fallbackHtml: '' };
 
-      const unitVocab = extractUnitVocabCandidates(data, pool);
+      const vocab = extractUnitVocabCandidates(data, pool);
       const sentences = raw.match(/[^.!?]+[.!?]+(?:\s|$)|[^.!?]+$/g) || [raw];
       const chosen = [];
       const usedAnswers = new Set();
@@ -3847,17 +4988,19 @@ Provide 2 to 3 balanced groups.`;
         return cand.toLowerCase();
       };
 
-      const findUnitDistractor = (origClean, seedKey) => {
+      const findCoreDistractor = (origClean, seedKey) => {
         const lower = origClean.toLowerCase();
-        const sameLen = unitVocab.filter(w => {
+        const coreOthers = vocab.coreWords.filter(w => w.toLowerCase() !== lower);
+        if (coreOthers.length > 0) {
+          return matchCase(origClean, deterministicShuffle(coreOthers, `${seedKey}_core_dist`)[0]);
+        }
+        const sameLen = vocab.allWords.filter(w => {
           const wl = w.toLowerCase();
           return wl !== lower && Math.abs(wl.length - lower.length) <= 3;
         });
-        const fallbackPool = unitVocab.filter(w => w.toLowerCase() !== lower);
-        const pickFrom = sameLen.length > 0 ? sameLen : fallbackPool;
+        const pickFrom = sameLen.length > 0 ? sameLen : vocab.allWords.filter(w => w.toLowerCase() !== lower);
         if (pickFrom.length === 0) return '';
-        const picked = deterministicShuffle(pickFrom, `${seedKey}_unit_dist`)[0];
-        return matchCase(origClean, picked);
+        return matchCase(origClean, deterministicShuffle(pickFrom, `${seedKey}_unit_dist`)[0]);
       };
 
       const sentEntries = sentences.map((s, sIdx) => ({
@@ -3865,51 +5008,71 @@ Provide 2 to 3 balanced groups.`;
         tokens: s.trim().split(/\s+/).filter(Boolean)
       })).filter(e => e.tokens.length >= 3);
 
-      const orderedEntries = deterministicShuffle(sentEntries, `${seedBase}_story_order`).slice(0, 3);
-      for (const entry of orderedEntries) {
-        if (chosen.length >= 3) break;
-        const tokenIndices = deterministicShuffle(
-          entry.tokens.map((_, i) => i),
-          `${seedBase}_story_tok_${entry.sIdx}`
-        );
-        let found = null;
-        for (const tIdx of tokenIndices) {
-          const tok = entry.tokens[tIdx];
+      // 각 문장에서 주차 핵심 문법 단어 우선순위로 최적의 후보 1개 선정
+      const sentBestList = [];
+      for (const entry of sentEntries) {
+        const candidates = [];
+        entry.tokens.forEach((tok, tIdx) => {
           const clean = tok.replace(/^[^a-zA-Z']+|[^a-zA-Z']+$/g, '');
-          if (!clean || clean.length < 2) continue;
+          if (!clean || clean.length < 2) return;
           const lower = clean.toLowerCase();
-          if (usedAnswers.has(lower)) continue;
+          // 문장 중간의 고유명사(대문자 시작)와 감탄사 제외
+          if (tIdx > 0 && clean[0] === clean[0].toUpperCase() && clean[0] !== clean[0].toLowerCase()) return;
+          if (['hello', 'hi', 'minho', 'mina', 'korea', 'sunday', 'monday'].includes(lower)) return;
 
-          const unitDist = findUnitDistractor(clean, `${seedBase}_s${entry.sIdx}_t${tIdx}`);
+          const isCore = vocab.coreSet.has(lower);
           const pairMatch = GIU_CONFUSABLE_PAIRS.find(p => p[0] === lower);
+          let priority = 0;
           let wrongWord = '';
-          if (pairMatch && unitVocab.some(w => w.toLowerCase() === pairMatch[1].toLowerCase())) {
-            wrongWord = matchCase(clean, pairMatch[1]);
-          } else if (unitDist) {
-            wrongWord = unitDist;
-          } else if (pairMatch) {
-            wrongWord = matchCase(clean, pairMatch[1]);
-          }
-          if (!wrongWord || wrongWord.toLowerCase() === lower) continue;
 
-          const opts = deterministicShuffle([clean, wrongWord], `${seedBase}_s${entry.sIdx}_opt`);
-          found = { sIdx: entry.sIdx, tIdx, answer: clean, wrong: wrongWord, opts };
-          break;
+          if (isCore && pairMatch) {
+            priority = 4;
+            wrongWord = matchCase(clean, pairMatch[1]);
+          } else if (isCore) {
+            priority = 3;
+            wrongWord = findCoreDistractor(clean, `${seedBase}_s${entry.sIdx}_t${tIdx}`);
+          } else if (pairMatch) {
+            priority = 2;
+            wrongWord = matchCase(clean, pairMatch[1]);
+          } else if (vocab.allSet.has(lower)) {
+            priority = 1;
+            wrongWord = findCoreDistractor(clean, `${seedBase}_s${entry.sIdx}_t${tIdx}`);
+          }
+
+          if (!wrongWord || wrongWord.toLowerCase() === lower) return;
+          candidates.push({ sIdx: entry.sIdx, tIdx, answer: clean, wrong: wrongWord, priority });
+        });
+
+        if (candidates.length > 0) {
+          const maxP = Math.max(...candidates.map(c => c.priority));
+          const topCands = candidates.filter(c => c.priority === maxP);
+          const picked = deterministicShuffle(topCands, `${seedBase}_s${entry.sIdx}_pick`)[0];
+          sentBestList.push(picked);
         }
-        if (found) {
-          chosen.push(found);
-          usedAnswers.add(found.answer.toLowerCase());
-        }
+      }
+
+      // 우선순위 높은 문장부터 최대 3개 선정 (중복 정답 단어 방지)
+      const rankedSents = deterministicShuffle(sentBestList, `${seedBase}_story_order`)
+        .sort((a, b) => b.priority - a.priority);
+
+      for (const cand of rankedSents) {
+        if (chosen.length >= 3) break;
+        if (usedAnswers.has(cand.answer.toLowerCase())) continue;
+        const opts = deterministicShuffle([cand.answer, cand.wrong], `${seedBase}_s${cand.sIdx}_opt`);
+        chosen.push({ ...cand, opts });
+        usedAnswers.add(cand.answer.toLowerCase());
       }
 
       if (chosen.length < 2) {
         return { items: [], hasCloze: false, fallbackHtml: escapeHtml(raw) };
       }
 
+      // ★ 문장 순서(sIdx)대로 먼저 정렬한 뒤 번호를 매겨 지문과 정답지 번호 100% 일치
+      const sortedChosen = chosen.slice().sort((a, b) => (a.sIdx - b.sIdx) || (a.tIdx - b.tIdx));
       const bySent = new Map();
-      chosen.forEach((c, qIdx) => {
+      sortedChosen.forEach((c, idx) => {
         if (!bySent.has(c.sIdx)) bySent.set(c.sIdx, []);
-        bySent.get(c.sIdx).push({ ...c, qNum: qIdx + 1 });
+        bySent.get(c.sIdx).push({ ...c, qNum: idx + 1 });
       });
 
       const renderedSents = sentences.map((s, sIdx) => {
@@ -3927,7 +5090,7 @@ Provide 2 to 3 balanced groups.`;
         }).join(' ');
       });
 
-      const sortedItems = chosen.slice().sort((a, b) => a.sIdx - b.sIdx).map((c, idx) => ({
+      const sortedItems = sortedChosen.map((c, idx) => ({
         num: idx + 1,
         answer: c.answer,
         wrong: c.wrong,
@@ -4151,106 +5314,48 @@ Provide 2 to 3 balanced groups.`;
       `;
     }
 
+    function collectEx5WritingItems(data) {
+      const p4Writing = getSentenceSets(data?.p4 || '').map(s => ({ ko: s.ko, en: (s.en || []).join(' ').trim() })).filter(x => x.ko && x.en);
+      const p2Writing = getSentenceSets(data?.p2 || '').map(s => ({ ko: s.ko, en: (s.en || []).join(' ').trim() })).filter(x => x.ko && x.en);
+      const p1Writing = getSentenceSets(data?.p1 || '').map(s => ({ ko: s.ko, en: (s.en || []).join(' ').trim() })).filter(x => x.ko && x.en);
+      const p3Writing = [];
+      parseBasicDialoguePairs(data?.p3 || '').forEach(pair => {
+        if (pair.aKo && pair.aEn && pair.aKo !== pair.aEn) p3Writing.push({ ko: pair.aKo, en: pair.aEn });
+        if (pair.bKo && pair.bEn && pair.bKo !== pair.bEn) p3Writing.push({ ko: pair.bKo, en: pair.bEn });
+      });
+
+      const writingPool = [];
+      const seenWriting = new Set();
+      [...p4Writing, ...p2Writing, ...p1Writing, ...p3Writing].forEach(it => {
+        const k = it.en.toLowerCase().replace(/[^a-z0-9]/g, '');
+        if (!k || seenWriting.has(k) || writingPool.length >= 6) return;
+        seenWriting.add(k);
+        writingPool.push(it);
+      });
+      return writingPool;
+    }
+
     function renderGrammarExercisesSheetHtml(data, theme, partNum, isHidden) {
       if (isSimpleModeActive()) {
         return renderBabySimpleExercisesSheetHtml(data, theme, partNum, isHidden);
       }
       const pNum = Number(partNum) || 1;
       const pNumStr = String(pNum).padStart(2, '0');
-      const pool = collectGiuExercisePool(data);
-      const seedBase = `${window.currentClass?.id || 'cls'}_${pNum}_${data.title || ''}`;
+      const m = buildBgiuSheet2Model(data, theme, pNum);
+      const { presetInfo, compactLayout, ex1, ex2, ex3, story, writingPrompts } = m;
 
-      // X.1 어순배열 (4문항 · 기본 문장 전용)
-      const ex1Items = pool.slice(0, 4);
-      const ex1Html = ex1Items.length > 0 ? ex1Items.map((it, idx) => {
-        const words = it.en.replace(/[.?!]+$/, '').split(/\s+/).filter(Boolean);
-        const scrambled = deterministicShuffle(words, `${seedBase}_ex1_${idx}`).join(' / ');
-        return `
-          <div class="p-2 rounded-xl border border-slate-300 bg-slate-50/60 space-y-1">
-            <div class="flex items-start justify-between gap-1.5">
-              <span class="giu-q-ko"><strong class="${theme.numColor} mr-1">${idx + 1}.</strong>${escapeHtml(it.ko || '알맞은 어순으로 배열하세요.')}</span>
-              ${it.source === 'p4' ? '<span class="px-1.5 py-0.5 rounded bg-indigo-100 text-indigo-800 text-xs font-black shrink-0" style="font-size:8pt;">핵심</span>' : ''}
-            </div>
-            <div class="rounded-en giu-q-scramble">[ ${escapeHtml(scrambled)} ]</div>
-            <div class="giu-write-line"></div>
-          </div>
-        `;
-      }).join('') : '<div class="text-xs text-slate-400 p-2">등록된 기본 예문이 없습니다.</div>';
-
-      // X.2 2-Box 의미 연결 (부사절/접속사 단원 자동 전환) 또는 A/B 고르기
-      const matchData = buildGiuClauseMatchData(pool, seedBase);
-      const ex2Pref = data.giuEx2Mode || 'auto';
-      const useClauseMatch = Boolean(matchData) && (ex2Pref === 'match' || (ex2Pref === 'auto' && isClauseConnectorUnit(data)));
-
-      let ex2BodyHtml = '';
-      if (useClauseMatch) {
-        ex2BodyHtml = renderGiuClauseMatchHtml(matchData, theme);
-      } else {
-        const choicePool = pool.map((it, idx) => buildGiuChoiceQuestion(it, `${seedBase}_c_${idx}`)).filter(Boolean).slice(0, 4);
-        ex2BodyHtml = choicePool.length > 0 ? `
-          <div class="grid grid-cols-2 gap-2">
-            ${choicePool.map((q, idx) => `
-              <div class="p-2 rounded-xl border border-slate-300 bg-white">
-                <div class="rounded-en giu-q-en"><strong class="${theme.numColor} mr-1">${idx + 1}.</strong>${q.promptHtml}</div>
-                ${q.ko ? `<div class="giu-q-ko-sm mt-0.5">${escapeHtml(q.ko)}</div>` : ''}
-              </div>
-            `).join('')}
-          </div>
-        ` : '<div class="text-xs text-slate-400 p-1">자동 선택지 생성 가능한 문장이 부족합니다.</div>';
-      }
-
-      // X.3 틀린 곳 바르게 고치기 (4문항)
-      const errPool = pool.slice().reverse().map((it, idx) => buildGiuErrorFixQuestion(it, `${seedBase}_e_${idx}`)).filter(Boolean).slice(0, 4);
-      const ex3Html = errPool.length > 0 ? `
-        <div class="grid grid-cols-2 gap-2">
-          ${errPool.map((q, idx) => `
-            <div class="p-2 rounded-xl border border-rose-200 bg-rose-50/35 space-y-1">
-              <div class="rounded-en giu-q-en"><strong class="text-rose-600 mr-1">${idx + 1}.</strong>${q.promptHtml}</div>
-              <div class="flex items-center gap-1.5 giu-q-ko-sm">
-                <span class="shrink-0">→</span>
-                <span class="flex-1 giu-write-line"></span>
-              </div>
-            </div>
-          `).join('')}
-        </div>
-      ` : '<div class="text-xs text-slate-400 p-1">오류 수정 문항을 생성할 문장을 추가해 주세요.</div>';
-
-      // X.4 스토리 리딩
-      let storyEn = data.longStory?.english || '';
-      let storyKo = data.longStory?.korean || '';
-      let storyQ = data.longStory?.question || '';
-      if (!storyEn && data.p8) {
-        const lines = String(data.p8).split('\n').map(l => l.trim()).filter(Boolean);
-        const enLines = [];
-        lines.forEach(line => {
-          if (/^KR\s*:/i.test(line)) storyKo = line.replace(/^KR\s*:\s*/i, '').trim();
-          else if (/^Q\s*:/i.test(line)) storyQ = line.replace(/^Q\s*:\s*/i, '').trim();
-          else enLines.push(line);
-        });
-        storyEn = enLines.join(' ');
-      }
-      // X.5 핵심 문장 영작 & 나만의 문장 쓰기 (기본 문장 전용 · expansion 제외)
-      const p4Writing = getSentenceSets(data?.p4 || '').map(s => ({ ko: s.ko, en: (s.en || []).join(' ').trim() })).filter(x => x.ko && x.en);
-      const p2Writing = getSentenceSets(data?.p2 || '').map(s => ({ ko: s.ko, en: (s.en || []).join(' ').trim() })).filter(x => x.ko && x.en);
-      const coreWritingSource = p4Writing.length >= 2 ? p4Writing : [...p4Writing, ...p2Writing.slice().reverse()];
-      const coreWritingItems = [];
-      const seenCoreWriting = new Set();
-      coreWritingSource.forEach(it => {
-        const k = it.en.toLowerCase().replace(/[^a-z0-9]/g, '');
-        if (!k || seenCoreWriting.has(k) || coreWritingItems.length >= 2) return;
-        seenCoreWriting.add(k);
-        coreWritingItems.push(it);
-      });
-      const writingPrompts = [
-        ...coreWritingItems.map(it => ({ tag: '핵심 영작', ko: it.ko, hint: getFirstWordHint(it.en) })),
-        { tag: '자유 영작 1', ko: '오늘 배운 문법 표현을 넣어 나만의 문장을 써 보세요.', hint: '' },
-        { tag: '자유 영작 2', ko: '친구에게 물어보거나 대답하는 문장을 1개 만들어 보세요.', hint: '' }
-      ].slice(0, 4);
+      const presetButtonsHtml = [
+        { key: 'auto', label: `자동(${BGIU_PRESET_META[presetInfo.detectedKey].short.split('.')[0]})` },
+        ...Object.keys(BGIU_PRESET_META).map(k => ({ key: k, label: BGIU_PRESET_META[k].short }))
+      ].map(btn => {
+        const isActive = (btn.key === 'auto' && presetInfo.isAuto) || (!presetInfo.isAuto && presetInfo.activeKey === btn.key);
+        return `<button type="button" onclick="window.setGiuTopicPreset('${btn.key}')" class="px-1.5 py-0.5 rounded font-black border transition-all ${isActive ? 'bg-indigo-600 text-white border-indigo-600 shadow-sm' : 'bg-white text-slate-600 border-slate-200 hover:bg-indigo-50'}" style="font-size:8.5px;">${btn.label}</button>`;
+      }).join('');
 
       return `
-        <!-- 통합 교재 2쪽: 문법 연습 (Exercises) -->
+        <!-- 통합 교재 2쪽: BGIU 주제별 문법 연습 (Exercises) -->
         <div class="giu-page ${getGiuSizeClass()} ${isHidden ? 'hidden' : ''}" data-sheet="grammar" style="--basic-main:${theme.giuHex};">
-          <div class="${useClauseMatch ? 'space-y-2' : 'space-y-2.5'}">
+          <div class="${compactLayout ? 'space-y-2' : 'space-y-2.5'}">
             <!-- 헤더 -->
             <div class="flex items-center justify-between gap-3 border-b-2 pb-1.5" style="border-color:${theme.giuHex};">
               <div class="flex items-center gap-2.5 min-w-0">
@@ -4259,14 +5364,15 @@ Provide 2 to 3 balanced groups.`;
                   <div style="font-size:13pt;">${pNumStr}</div>
                 </div>
                 <div class="min-w-0">
-                  <div style="font-size:8.2pt;" class="font-black uppercase tracking-wider text-slate-500">
+                  <div style="font-size:8.2pt;" class="font-black uppercase tracking-wider text-slate-500 flex items-center gap-1.5 flex-wrap">
                     <span style="color:${theme.giuHex};">HOWSPEAK GRAMMAR</span> · ${escapeHtml(window.currentClass.name)} · EXERCISES
+                    <span class="px-1.5 py-0.5 rounded text-white ${presetInfo.meta.badge}" style="font-size:7pt;">${escapeHtml(presetInfo.meta.short)}</span>
                   </div>
                   <h2 style="font-size:13.5pt;" class="font-black text-slate-900 leading-tight truncate">${escapeHtml(data.title || `Part ${pNum}`)} — 문법 실전 연습</h2>
                 </div>
               </div>
               <div class="flex items-center gap-2 shrink-0">
-                ${renderGiuIllustSvg('header', theme, 32)}
+                ${basicShowIllust ? renderHybridIllustBox(data, 'header', `${data.title || ''} ${data.keyExp || ''}`, theme, { width: 54, height: 38, fallbackKey: 'school' }) : ''}
                 <div class="text-right giu-sec-sub leading-snug">
                   <div>Score: _____ / 20</div>
                   <div>Name: ____________</div>
@@ -4274,40 +5380,37 @@ Provide 2 to 3 balanced groups.`;
               </div>
             </div>
 
-            <!-- X.1 어순 배열 -->
-            <div class="space-y-1">
-              <div class="flex items-center justify-between gap-2">
-                <div class="flex items-center gap-1.5 giu-sec-title">
-                  <span class="giu-ex-badge" style="background-color:${theme.giuHex};">${pNum}.1</span>
-                  <span>어순 배열하여 문장 완성하기 <span class="giu-sec-sub">Put the words in the right order.</span></span>
-                </div>
-              </div>
-              <div class="grid grid-cols-2 gap-2">${ex1Html}</div>
+            <!-- 교사용 BGIU 주제별 문제 형식 전환 바 (PDF 인쇄 시 자동 숨김) -->
+            <div class="concept-ai-btn flex items-center justify-between gap-1.5 flex-wrap px-2 py-1 rounded-lg bg-slate-50 border border-slate-200">
+              <span class="font-black text-slate-500" style="font-size:8.5px;"><i class="fas fa-wand-magic-sparkles text-indigo-500 mr-1"></i>BGIU 유형: ${escapeHtml(presetInfo.meta.full)}</span>
+              <div class="flex items-center gap-1 flex-wrap">${presetButtonsHtml}</div>
             </div>
 
-            <!-- X.2 2-Box 연결 또는 둘 중 하나 고르기 -->
-            <div class="space-y-1">
-              <div class="flex items-center justify-between gap-2">
-                <div class="flex items-center gap-1.5 giu-sec-title">
-                  <span class="giu-ex-badge" style="background-color:${theme.giuHex};">${pNum}.2</span>
-                  <span>${useClauseMatch ? '두 상자의 문장을 알맞게 연결하기 <span class="giu-sec-sub">Match Box A &amp; Box B.</span>' : '알맞은 표현 고르기 <span class="giu-sec-sub">Circle the right answer.</span>'}</span>
-                </div>
-                ${matchData ? `
-                <div class="concept-ai-btn flex items-center gap-1">
-                  <button type="button" onclick="window.setGiuEx2Mode('match')" class="px-2 py-0.5 rounded text-xs font-black border ${useClauseMatch ? 'bg-indigo-600 text-white border-indigo-600' : 'bg-white text-slate-600 border-slate-200'}" style="font-size:9px;">2-Box 연결</button>
-                  <button type="button" onclick="window.setGiuEx2Mode('choice')" class="px-2 py-0.5 rounded text-xs font-black border ${!useClauseMatch ? 'bg-indigo-600 text-white border-indigo-600' : 'bg-white text-slate-600 border-slate-200'}" style="font-size:9px;">A/B 고르기</button>
-                </div>` : ''}
-              </div>
-              ${ex2BodyHtml}
-            </div>
-
-            <!-- X.3 틀린 곳 바르게 고치기 -->
+            <!-- X.1 -->
             <div class="space-y-1">
               <div class="flex items-center gap-1.5 giu-sec-title">
-                <span class="giu-ex-badge" style="background-color:#e11d48;">${pNum}.3</span>
-                <span>밑줄 친 틀린 부분을 바르게 고쳐 쓰기 <span class="giu-sec-sub">Correct the underlined mistakes.</span></span>
+                <span class="giu-ex-badge" style="background-color:${ex1.badgeColor};">${pNum}.1</span>
+                <span>${escapeHtml(ex1.titleKo)} <span class="giu-sec-sub">${escapeHtml(ex1.titleEn)}</span></span>
               </div>
-              ${ex3Html}
+              ${ex1.bodyHtml}
+            </div>
+
+            <!-- X.2 -->
+            <div class="space-y-1">
+              <div class="flex items-center gap-1.5 giu-sec-title">
+                <span class="giu-ex-badge" style="background-color:${ex2.badgeColor};">${pNum}.2</span>
+                <span>${escapeHtml(ex2.titleKo)} <span class="giu-sec-sub">${escapeHtml(ex2.titleEn)}</span></span>
+              </div>
+              ${ex2.bodyHtml}
+            </div>
+
+            <!-- X.3 -->
+            <div class="space-y-1">
+              <div class="flex items-center gap-1.5 giu-sec-title">
+                <span class="giu-ex-badge" style="background-color:${ex3.badgeColor};">${pNum}.3</span>
+                <span>${escapeHtml(ex3.titleKo)} <span class="giu-sec-sub">${escapeHtml(ex3.titleEn)}</span></span>
+              </div>
+              ${ex3.bodyHtml}
             </div>
 
             <!-- X.4 문법 스토리 리딩 (주차 맞춤 괄호 선택형 2~3곳) -->
@@ -4322,35 +5425,32 @@ Provide 2 to 3 balanced groups.`;
                 </button>
               </div>
               <div class="p-2.5 rounded-xl border border-amber-300 bg-amber-50/45 flex items-start gap-2.5">
-                ${renderGiuIllustSvg('story', theme, 34)}
+                ${basicShowIllust ? renderHybridIllustBox(data, 'story', `${story.en || ''} ${story.ko || ''} ${data.title || ''}`, theme, { width: 92, height: 64, fallbackKey: 'writing' }) : ''}
                 <div class="flex-1 min-w-0 space-y-1">
-                  <div class="rounded-en giu-story-en">${(() => {
-                    const cloze = buildGiuStoryClozeData(storyEn, data, pool, `${seedBase}_story_cloze_${escapeHtml(storyEn.slice(0, 40))}`);
-                    return cloze.hasCloze ? cloze.html : escapeHtml(storyEn || '스토리 AI 버튼을 눌러 이 단원의 짧은 영어 스토리를 생성해 보세요!');
-                  })()}</div>
-                  ${storyKo ? `<div class="giu-story-ko">${escapeHtml(storyKo)}</div>` : ''}
-                  ${storyQ ? `<div class="giu-story-q">★ Mission: ${escapeHtml(storyQ)}</div>` : ''}
+                  <div class="rounded-en giu-story-en">${story.cloze.hasCloze ? story.cloze.html : escapeHtml(story.en || '스토리 AI 버튼을 눌러 이 단원의 짧은 영어 스토리를 생성해 보세요!')}</div>
+                  ${story.ko ? `<div class="giu-story-ko">${escapeHtml(story.ko)}</div>` : ''}
+                  ${story.q ? `<div class="giu-story-q">★ Mission: ${escapeHtml(story.q)}</div>` : ''}
                 </div>
               </div>
             </div>
 
-            <!-- X.5 핵심 문장 영작 & 자유 작문 -->
+            <!-- X.5 핵심 문장 영작 6문항 (단어 힌트 1~3개) -->
             <div class="space-y-1">
               <div class="flex items-center justify-between gap-2">
                 <div class="flex items-center gap-1.5 giu-sec-title">
                   <span class="giu-ex-badge" style="background-color:#059669;">${pNum}.5</span>
-                  <span>핵심 문장 영작 &amp; 나만의 문장 쓰기 <span class="giu-sec-sub">Write your own sentences.</span></span>
+                  <span>핵심 문장 영작 (${writingPrompts.length}문항) <span class="giu-sec-sub">Use the word hints to write.</span></span>
                 </div>
-                ${renderGiuIllustSvg('writing', theme, 26)}
+                ${renderGiuIllustSvg('writing', theme, 24)}
               </div>
-              <div class="grid grid-cols-2 gap-2">
+              <div class="grid grid-cols-2 gap-1.5">
                 ${writingPrompts.map((wp, idx) => `
-                  <div class="p-2 rounded-xl border border-emerald-300 bg-emerald-50/25 space-y-1">
+                  <div class="p-1.5 rounded-lg border border-emerald-300 bg-emerald-50/25 space-y-0.5">
                     <div class="flex items-start justify-between gap-1.5">
                       <span class="giu-q-ko"><strong class="text-emerald-700 mr-1">${idx + 1}.</strong>${escapeHtml(wp.ko)}</span>
-                      ${wp.hint ? `<span class="giu-hint-tag rounded-en shrink-0">${escapeHtml(wp.hint)}</span>` : ''}
+                      ${wp.hint ? `<span class="giu-hint-tag rounded-en shrink-0" style="font-size:8.4pt;">[${escapeHtml(wp.hint)}]</span>` : ''}
                     </div>
-                    <div class="giu-write-line"></div>
+                    <div class="giu-write-line" style="height:18px !important;"></div>
                   </div>
                 `).join('')}
               </div>
@@ -4358,7 +5458,7 @@ Provide 2 to 3 balanced groups.`;
           </div>
 
           <div class="mt-2 pt-1.5 border-t border-slate-300 flex items-center justify-between giu-sec-sub">
-            <span>HowSpeak Grammar Exercises · Unit ${pNumStr}</span>
+            <span>HowSpeak Grammar Exercises · Unit ${pNumStr} · ${escapeHtml(presetInfo.meta.short)}</span>
             <span>Sheet 2 · 선생님 확인: ( &nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp; )</span>
           </div>
         </div>
@@ -4422,78 +5522,30 @@ Provide 2 to 3 balanced groups.`;
           </div>
         `;
       } else {
-        const seedBase = `${window.currentClass?.id || 'cls'}_${pNum}_${data.title || ''}`;
-        const ex1Items = pool.slice(0, 4);
-        const matchData = buildGiuClauseMatchData(pool, seedBase);
-        const ex2Pref = data.giuEx2Mode || 'auto';
-        const useClauseMatch = Boolean(matchData) && (ex2Pref === 'match' || (ex2Pref === 'auto' && isClauseConnectorUnit(data)));
-        const letters = ['a', 'b', 'c', 'd'];
-
-        let ex2AnsHtml = '';
-        if (useClauseMatch) {
-          const mapping = matchData.pairs.map((p, i) => {
-            const letterIdx = matchData.shuffledRight.findIndex(r => r.idx === i);
-            return `${i + 1}-(${letters[letterIdx] || '?'})`;
-          }).join(' &nbsp; ');
-          ex2AnsHtml = `
-            <div class="font-black text-indigo-800 mb-1">연결 정답: <span class="answer-key-pill">${mapping}</span></div>
-            <div class="space-y-0.5 text-slate-700">${matchData.pairs.map((p, i) => `<div><strong>${i + 1}.</strong> <span class="rounded-en">${escapeHtml(p.left)} ${escapeHtml(p.right)}</span></div>`).join('')}</div>
-          `;
-        } else {
-          const choicePool = pool.map((it, idx) => buildGiuChoiceQuestion(it, `${seedBase}_c_${idx}`)).filter(Boolean).slice(0, 4);
-          ex2AnsHtml = choicePool.length > 0 ? `<div class="grid grid-cols-2 gap-1">${choicePool.map((q, i) => `<div><strong>${i + 1}.</strong> ${q.answerWord ? `<span class="answer-key-pill">${escapeHtml(q.answerWord)}</span> ` : ''}<span class="rounded-en text-slate-700">${escapeHtml(q.fullEn)}</span></div>`).join('')}</div>` : '<div class="text-slate-400">문항 없음</div>';
-        }
-
-        const errPool = pool.slice().reverse().map((it, idx) => buildGiuErrorFixQuestion(it, `${seedBase}_e_${idx}`)).filter(Boolean).slice(0, 4);
-
-        let storyKo = data.longStory?.korean || '';
-        let storyQ = data.longStory?.question || '';
-        if (!data.longStory?.english && data.p8) {
-          String(data.p8).split('\n').map(l => l.trim()).filter(Boolean).forEach(line => {
-            if (/^KR\s*:/i.test(line)) storyKo = line.replace(/^KR\s*:\s*/i, '').trim();
-            else if (/^Q\s*:/i.test(line)) storyQ = line.replace(/^Q\s*:\s*/i, '').trim();
-          });
-        }
-
-        const p4Writing = getSentenceSets(data?.p4 || '').map(s => ({ ko: s.ko, en: (s.en || []).join(' ').trim() })).filter(x => x.ko && x.en);
-        const p2Writing = getSentenceSets(data?.p2 || '').map(s => ({ ko: s.ko, en: (s.en || []).join(' ').trim() })).filter(x => x.ko && x.en);
-        const coreWritingSource = p4Writing.length >= 2 ? p4Writing : [...p4Writing, ...p2Writing.slice().reverse()];
-        const coreWritingItems = [];
-        const seenCoreWriting = new Set();
-        coreWritingSource.forEach(it => {
-          const k = it.en.toLowerCase().replace(/[^a-z0-9]/g, '');
-          if (!k || seenCoreWriting.has(k) || coreWritingItems.length >= 2) return;
-          seenCoreWriting.add(k);
-          coreWritingItems.push(it);
-        });
-
+        const m = buildBgiuSheet2Model(data, theme, pNum);
         sheet2AnsHtml = `
           <div class="grid grid-cols-1 gap-1.5">
             <div class="p-2 rounded-xl border border-slate-200 bg-slate-50/60">
-              <div class="font-black text-slate-800 mb-0.5">${pNum}.1 어순 배열</div>
-              <div class="grid grid-cols-2 gap-1">${ex1Items.length > 0 ? ex1Items.map((it, i) => `<div><strong>${i + 1}.</strong> <span class="rounded-en text-slate-800">${escapeHtml(it.en)}</span></div>`).join('') : '<div class="text-slate-400">문항 없음</div>'}</div>
+              <div class="font-black text-slate-800 mb-0.5">${pNum}.1 ${escapeHtml(m.ex1.ansTitle)} <span class="text-slate-400 font-bold">(${escapeHtml(m.presetInfo.meta.short)})</span></div>
+              ${m.ex1.ansHtml}
             </div>
             <div class="p-2 rounded-xl border border-indigo-200 bg-indigo-50/40">
-              <div class="font-black text-indigo-800 mb-0.5">${pNum}.2 ${useClauseMatch ? '2-Box 의미 연결' : '알맞은 표현 고르기'}</div>
-              ${ex2AnsHtml}
+              <div class="font-black text-indigo-800 mb-0.5">${pNum}.2 ${escapeHtml(m.ex2.ansTitle)}</div>
+              ${m.ex2.ansHtml}
             </div>
             <div class="p-2 rounded-xl border border-rose-200 bg-rose-50/40">
-              <div class="font-black text-rose-800 mb-0.5">${pNum}.3 틀린 곳 바르게 고치기</div>
-              <div class="grid grid-cols-2 gap-1">${errPool.length > 0 ? errPool.map((q, i) => `<div><strong>${i + 1}.</strong> <span class="line-through text-slate-400">${escapeHtml(q.wrongWord)}</span> → <span class="answer-key-pill">${escapeHtml(q.answerWord)}</span></div>`).join('') : '<div class="text-slate-400">문항 없음</div>'}</div>
+              <div class="font-black text-rose-800 mb-0.5">${pNum}.3 ${escapeHtml(m.ex3.ansTitle)}</div>
+              ${m.ex3.ansHtml}
             </div>
             <div class="p-2 rounded-xl border border-amber-200 bg-amber-50/40">
               <div class="font-black text-amber-900 mb-0.5">${pNum}.4 스토리 선택형 정답</div>
-              ${(() => {
-                const rawEn = data.longStory?.english || (data.p8 ? String(data.p8).split('\n').map(l => l.trim()).filter(l => l && !/^(?:KR|Q)\s*:/i.test(l)).join(' ') : '');
-                const clozeKey = buildGiuStoryClozeData(rawEn, data, pool, `${seedBase}_story_cloze_${escapeHtml(rawEn.slice(0, 40))}`);
-                return clozeKey.hasCloze ? `<div class="mb-0.5">${clozeKey.items.map(it => `<span class="inline-block mr-3">[${it.num}] <span class="answer-key-pill rounded-en">${escapeHtml(it.answer)}</span></span>`).join('')}</div>` : '';
-              })()}
-              ${storyQ ? `<div class="text-amber-900"><strong>Mission:</strong> ${escapeHtml(storyQ)}</div>` : ''}
-              <div class="text-slate-600">${escapeHtml(storyKo || '등록된 해석이 없습니다.')}</div>
+              ${m.story.cloze.hasCloze ? `<div class="mb-0.5">${m.story.cloze.items.map(it => `<span class="inline-block mr-3">[${it.num}] <span class="answer-key-pill rounded-en">${escapeHtml(it.answer)}</span></span>`).join('')}</div>` : ''}
+              ${m.story.q ? `<div class="text-amber-900"><strong>Mission:</strong> ${escapeHtml(m.story.q)}</div>` : ''}
+              <div class="text-slate-600">${escapeHtml(m.story.ko || '등록된 해석이 없습니다.')}</div>
             </div>
             <div class="p-2 rounded-xl border border-emerald-200 bg-emerald-50/40">
-              <div class="font-black text-emerald-900 mb-0.5">${pNum}.5 핵심 문장 영작 (자유 영작 2문항은 학생 자율 채점)</div>
-              <div class="space-y-0.5">${coreWritingItems.length > 0 ? coreWritingItems.map((it, i) => `<div><strong>${i + 1}.</strong> <span class="rounded-en text-emerald-950 font-bold">${escapeHtml(it.en)}</span> <span class="text-slate-500">(${escapeHtml(it.ko)})</span></div>`).join('') : '<div class="text-slate-400">핵심 문장 없음</div>'}</div>
+              <div class="font-black text-emerald-900 mb-0.5">${pNum}.5 핵심 문장 영작 (${m.writingPrompts.length}문항)</div>
+              <div class="grid grid-cols-2 gap-0.5">${m.writingPrompts.length > 0 ? m.writingPrompts.map((it, i) => `<div><strong>${i + 1}.</strong> <span class="rounded-en text-emerald-950 font-bold">${escapeHtml(it.en)}</span></div>`).join('') : '<div class="text-slate-400">핵심 문장 없음</div>'}</div>
             </div>
           </div>
         `;
@@ -4713,6 +5765,7 @@ Provide 2 to 3 balanced groups.`;
               <button type="button" onclick="window.setBasicPart1Mode('hidden')" class="px-2 py-1 rounded-lg text-[11px] font-black transition-all ${basicPart1Mode === 'hidden' ? 'bg-slate-800 text-white shadow-sm' : 'bg-slate-100 text-slate-600 hover:bg-slate-200'}">숨김</button>
               <span class="text-slate-300">|</span>
               <button type="button" onclick="window.toggleBasicShowExpansion()" class="px-2 py-1 rounded-lg text-[11px] font-black transition-all ${basicShowExpansion ? 'bg-amber-500 text-white shadow-sm' : 'bg-slate-100 text-slate-500 hover:bg-slate-200'}">확장 ${basicShowExpansion ? 'ON' : 'OFF'}</button>
+              <button type="button" onclick="window.toggleBasicShowIllust()" class="px-2 py-1 rounded-lg text-[11px] font-black transition-all ${basicShowIllust ? 'bg-indigo-600 text-white shadow-sm' : 'bg-slate-100 text-slate-500 hover:bg-slate-200'}">🎨 삽화 ${basicShowIllust ? 'ON' : 'OFF'}</button>
             </div>
             <div class="flex items-center gap-1.5 flex-wrap">
               <span class="text-[11px] font-black text-emerald-700"><i class="fas fa-text-height text-emerald-600 mr-1"></i>2쪽</span>
@@ -4818,15 +5871,15 @@ Provide 2 to 3 balanced groups.`;
             <span class="${isSimple ? 'w-7 h-7 text-[10pt]' : 'w-6 h-6 text-[9pt]'} rounded-lg bg-indigo-600 text-white font-black flex items-center justify-center shrink-0 mt-0.5">A</span>
             <div class="min-w-0 flex-1">
               <div class="text-[7.5pt] font-black text-indigo-500 uppercase mb-0.5">Question ${idx + 1}</div>
-              <div class="basic-ko-text ${isSimple ? 'text-[10pt]' : 'text-[9pt]'} font-bold text-slate-600 leading-snug px-1">${escapeHtml(pair.aKo)}</div>
-              <div class="basic-en-text rounded-en ${isSimple ? 'text-[12.6pt]' : 'text-[11pt]'} font-black text-indigo-950 leading-snug mt-0.5 px-1">${escapeHtml(pair.aEn)}</div>
+              ${pair.aKo && pair.aKo !== pair.aEn ? `<div class="basic-ko-text ${isSimple ? 'text-[10pt]' : 'text-[9pt]'} font-bold text-slate-600 leading-snug px-1">${escapeHtml(pair.aKo)}</div>` : ''}
+              <div class="basic-en-text rounded-en ${isSimple ? 'text-[12.6pt]' : 'text-[11pt]'} font-black text-indigo-950 leading-snug mt-0.5 px-1">${escapeHtml(pair.aEn || '-')}</div>
             </div>
           </div>
           <div class="${isSimple ? 'p-3' : 'p-2.5'} rounded-xl bg-emerald-50/70 border border-emerald-200 flex items-start gap-2">
             <span class="${isSimple ? 'w-7 h-7 text-[10pt]' : 'w-6 h-6 text-[9pt]'} rounded-lg bg-emerald-600 text-white font-black flex items-center justify-center shrink-0 mt-0.5">B</span>
             <div class="min-w-0 flex-1">
               <div class="text-[7.5pt] font-black text-emerald-600 uppercase mb-0.5">Answer ${idx + 1}</div>
-              <div class="basic-ko-text ${isSimple ? 'text-[10pt]' : 'text-[9pt]'} font-bold text-slate-600 leading-snug px-1">${escapeHtml(pair.bKo || '-')}</div>
+              ${pair.bKo && pair.bKo !== pair.bEn ? `<div class="basic-ko-text ${isSimple ? 'text-[10pt]' : 'text-[9pt]'} font-bold text-slate-600 leading-snug px-1">${escapeHtml(pair.bKo)}</div>` : ''}
               <div class="basic-en-text rounded-en ${isSimple ? 'text-[12.6pt]' : 'text-[11pt]'} font-black text-emerald-950 leading-snug mt-0.5 px-1">${escapeHtml(pair.bEn || '-')}</div>
             </div>
           </div>
@@ -4885,6 +5938,8 @@ Provide 2 to 3 balanced groups.`;
             </div>
 
             ${part1Html}
+
+            ${renderFrontComicBannerHtml(data, theme, p2Sets, dialoguePairs)}
 
             <div>
               <div class="basic-sec-title">
