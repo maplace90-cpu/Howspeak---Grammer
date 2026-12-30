@@ -604,6 +604,20 @@
       font-size: clamp(2rem, 4.2vw, 4.2rem) !important;
       line-height: 1.28 !important;
     }
+    /* 수업 반 카드 드래그 순서 변경 */
+    .hs-group-card[draggable="true"] { cursor: grab; }
+    .hs-group-card[draggable="true"]:active { cursor: grabbing; }
+    .hs-group-card.hs-group-dragging {
+      opacity: 0.42;
+      transform: scale(0.98);
+      cursor: grabbing;
+    }
+    .hs-group-card.hs-group-drag-over {
+      border-color: #4f46e5 !important;
+      background-color: #eef2ff !important;
+      box-shadow: 0 0 0 3px rgba(79, 70, 229, 0.25);
+      transform: translateY(-2px);
+    }
   </style>
 </head>
 <body class="bg-slate-100 text-slate-900 min-h-screen flex flex-col">
@@ -761,10 +775,21 @@
           <button type="button" onclick="window.adjustTvZoom(10)" class="px-2 py-1 rounded-lg text-[11px] font-black bg-slate-800 hover:bg-slate-700 text-slate-200" title="확대 (+)">+</button>
         </div>
 
+        <!-- 문장 연습 전용 컨트롤 -->
+        <div id="tv-ctrl-practice" class="hidden flex items-center gap-1 shrink-0">
+          <div class="w-px h-4 bg-slate-700 mx-0.5"></div>
+          <button type="button" onclick="window.speakCurrentPracticeSentence()" class="px-2.5 py-1 rounded-lg text-[10.5px] font-black bg-emerald-600 hover:bg-emerald-500 text-white" title="원어민 발음 듣기 (S)">🔊 듣기 (S)</button>
+          <button type="button" id="tv-tts-rate-practice" onclick="window.cyclePracticeTtsRate()" class="px-2 py-1 rounded-lg text-[10.5px] font-black bg-slate-800 hover:bg-slate-700 text-amber-300">0.9x</button>
+          <button type="button" id="tv-tts-auto-practice" onclick="window.togglePracticeTtsAuto()" class="px-2 py-1 rounded-lg text-[10.5px] font-black bg-slate-800 hover:bg-slate-700 text-slate-300">자동 OFF</button>
+        </div>
+
         <!-- 대화 연습 전용 컨트롤 -->
         <div id="tv-ctrl-dialogue" class="hidden flex items-center gap-1 shrink-0">
           <div class="w-px h-4 bg-slate-700 mx-0.5"></div>
           <button type="button" onclick="window.swapDialogueRole()" class="px-2.5 py-1 rounded-lg text-[10.5px] font-black bg-indigo-600 hover:bg-indigo-500 text-white">⇄ A↔B 역할 바꾸기</button>
+          <button type="button" onclick="window.speakDialogueSequence()" class="px-2.5 py-1 rounded-lg text-[10.5px] font-black bg-emerald-600 hover:bg-emerald-500 text-white" title="A→B 연속 대화 듣기 (S)">🔊 A→B 듣기 (S)</button>
+          <button type="button" id="tv-tts-rate-dialogue" onclick="window.cyclePracticeTtsRate()" class="px-2 py-1 rounded-lg text-[10.5px] font-black bg-slate-800 hover:bg-slate-700 text-amber-300">0.9x</button>
+          <button type="button" id="tv-tts-auto-dialogue" onclick="window.togglePracticeTtsAuto()" class="px-2 py-1 rounded-lg text-[10.5px] font-black bg-slate-800 hover:bg-slate-700 text-slate-300">자동 OFF</button>
         </div>
 
         <div class="w-px h-4 bg-slate-700 mx-0.5 shrink-0"></div>
@@ -830,9 +855,16 @@
           </div>
 
           <div id="practice-stage" class="lg:col-span-8 bg-white rounded-3xl border border-slate-200 p-6 sm:p-10 shadow-sm flex flex-col justify-between min-h-[60vh]">
-            <div class="flex items-center justify-between">
-              <span id="practice-ko-label" class="px-3 py-1 rounded-full bg-teal-50 text-teal-700 text-xs font-black uppercase">Korean</span>
-              <span id="practice-index" class="text-sm font-black text-slate-400">01 / 01</span>
+            <div class="flex items-center justify-between gap-2 flex-wrap">
+              <div class="flex items-center gap-2">
+                <span id="practice-ko-label" class="px-3 py-1 rounded-full bg-teal-50 text-teal-700 text-xs font-black uppercase">Korean</span>
+                <span id="practice-index" class="text-sm font-black text-slate-400">01 / 01</span>
+              </div>
+              <div class="flex items-center gap-1.5 flex-wrap">
+                <button type="button" onclick="window.speakCurrentPracticeSentence()" class="px-3 py-1.5 rounded-xl bg-emerald-50 hover:bg-emerald-100 text-emerald-700 border border-emerald-200 text-xs font-black transition-all" title="원어민 발음 듣기 (단축키 S)">🔊 듣기 (S)</button>
+                <button type="button" id="practice-tts-rate-btn" onclick="window.cyclePracticeTtsRate()" class="px-2.5 py-1.5 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 text-xs font-black transition-all" title="원어민 음성 읽기 속도 변경">0.9x</button>
+                <button type="button" id="practice-tts-auto-btn" onclick="window.togglePracticeTtsAuto()" class="px-2.5 py-1.5 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-600 text-xs font-black border border-slate-200 transition-all" title="정답 확인 시 자동으로 영어 발음 읽기">자동읽기 OFF</button>
+              </div>
             </div>
 
             <div class="my-8 text-center space-y-6">
@@ -843,12 +875,15 @@
               </div>
             </div>
 
-            <div class="flex items-center justify-center gap-3 sm:gap-4 pt-4 border-t border-slate-100">
-              <button type="button" onclick="window.prevSentence()" class="w-12 h-12 rounded-2xl bg-slate-100 hover:bg-slate-200 text-slate-600 flex items-center justify-center"><i class="fas fa-arrow-left"></i></button>
+            <div class="flex items-center justify-center gap-2.5 sm:gap-3 pt-4 border-t border-slate-100 flex-wrap">
+              <button type="button" onclick="window.prevSentence()" class="w-12 h-12 rounded-2xl bg-slate-100 hover:bg-slate-200 text-slate-600 flex items-center justify-center" title="이전 문장 (←)"><i class="fas fa-arrow-left"></i></button>
               <button type="button" id="reveal-btn" onclick="window.toggleAnswer()" class="px-7 py-3.5 rounded-2xl bg-slate-900 hover:bg-slate-800 text-white font-black text-sm shadow-md flex items-center gap-2">
                 <i class="fas fa-eye"></i> 정답 확인
               </button>
-              <button type="button" onclick="window.nextSentence()" class="w-12 h-12 rounded-2xl bg-teal-600 hover:bg-teal-700 text-white flex items-center justify-center shadow-md"><i class="fas fa-arrow-right"></i></button>
+              <button type="button" onclick="window.speakCurrentPracticeSentence()" class="px-4 h-12 rounded-2xl bg-emerald-50 hover:bg-emerald-100 text-emerald-700 border border-emerald-200 font-black text-sm flex items-center gap-1.5 transition-all" title="원어민 발음 듣기 (S)">
+                <i class="fas fa-volume-high"></i><span class="hidden sm:inline">듣기</span>
+              </button>
+              <button type="button" onclick="window.nextSentence()" class="w-12 h-12 rounded-2xl bg-teal-600 hover:bg-teal-700 text-white flex items-center justify-center shadow-md" title="다음 문장 (→)"><i class="fas fa-arrow-right"></i></button>
             </div>
           </div>
         </div>
@@ -871,24 +906,37 @@
               <button type="button" onclick="window.swapDialogueRole()" class="px-3 py-1.5 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-black shadow-sm transition-all" title="A/B 역할 맞바꾸기">
                 <i class="fas fa-right-left mr-1"></i>역할 바꾸기
               </button>
+              <button type="button" onclick="window.speakDialogueSequence()" class="px-3 py-1.5 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-black shadow-sm transition-all" title="A→B 대화 연속 듣기 (단축키 S)">
+                🔊 A→B 듣기 (S)
+              </button>
+              <button type="button" id="dialogue-tts-rate-btn" onclick="window.cyclePracticeTtsRate()" class="px-2.5 py-1.5 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 text-xs font-black transition-all" title="읽기 속도 조절">0.9x</button>
+              <button type="button" id="dialogue-tts-auto-btn" onclick="window.togglePracticeTtsAuto()" class="px-2.5 py-1.5 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-600 text-xs font-black border border-slate-200 transition-all" title="대화 공개 시 자동 발음 읽기">자동읽기 OFF</button>
               <button type="button" onclick="window.copyDialogueSentences()" class="px-3 py-1.5 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 text-xs font-black"><i class="fas fa-copy mr-1"></i>대화 복사</button>
             </div>
           </div>
 
           <div class="space-y-4">
-            <div class="flex items-stretch gap-3">
+            <div class="flex items-stretch gap-2.5 sm:gap-3">
               <div class="w-16 rounded-2xl bg-indigo-600 text-white font-black flex flex-col items-center justify-center shrink-0 shadow px-1">
                 <span class="text-xl leading-none">A</span>
                 <span id="dialogue-a-role-tag" class="text-[10px] font-bold opacity-90 mt-1">선생님</span>
               </div>
               <div id="dialogue-a-box" onclick="window.toggleDialogueBox('A')" class="flex-1 p-6 rounded-2xl bg-indigo-50/70 border border-indigo-200 text-left cursor-pointer transition-colors"></div>
+              <button type="button" onclick="window.speakDialogueSide('A')" class="w-12 rounded-2xl bg-indigo-50 hover:bg-indigo-100 border border-indigo-200 text-indigo-700 flex flex-col items-center justify-center gap-0.5 shrink-0 transition-all shadow-sm" title="A 질문 원어민 발음 듣기 (단축키 1)">
+                <i class="fas fa-volume-high text-base"></i>
+                <span class="text-[9.5px] font-black">A</span>
+              </button>
             </div>
-            <div class="flex items-stretch gap-3">
+            <div class="flex items-stretch gap-2.5 sm:gap-3">
               <div class="w-16 rounded-2xl bg-emerald-600 text-white font-black flex flex-col items-center justify-center shrink-0 shadow px-1">
                 <span class="text-xl leading-none">B</span>
                 <span id="dialogue-b-role-tag" class="text-[10px] font-bold opacity-90 mt-1">학생</span>
               </div>
               <div id="dialogue-b-box" onclick="window.toggleDialogueBox('B')" class="flex-1 p-6 rounded-2xl font-black cursor-pointer transition-colors shadow-sm text-center border-2 border-dashed border-emerald-200 bg-white"></div>
+              <button type="button" onclick="window.speakDialogueSide('B')" class="w-12 rounded-2xl bg-emerald-50 hover:bg-emerald-100 border border-emerald-200 text-emerald-700 flex flex-col items-center justify-center gap-0.5 shrink-0 transition-all shadow-sm" title="B 대답 원어민 발음 듣기 (단축키 2)">
+                <i class="fas fa-volume-high text-base"></i>
+                <span class="text-[9.5px] font-black">B</span>
+              </button>
             </div>
           </div>
 
@@ -1287,8 +1335,20 @@
           </select>
         </div>
         <div>
-          <label class="block text-xs font-black text-slate-600 mb-1">수업 요일 · 시간 · 학생 메모 (선택)</label>
-          <input type="text" id="group-edit-memo" placeholder="예: 월/수 15:00 · 민수, 지우, 서연" class="w-full px-3 py-2.5 rounded-xl border border-slate-300 text-xs font-bold text-slate-700 focus:outline-none focus:ring-2 focus:ring-indigo-400">
+          <div class="flex items-center justify-between gap-2 mb-1.5">
+            <label class="block text-xs font-black text-slate-600">수업 요일 선택 <span class="text-[10.5px] font-bold text-indigo-600">(오늘 수업 반 필터용)</span></label>
+            <div class="flex items-center gap-1">
+              <button type="button" onclick="window.applyGroupModalDayPreset(['월','수','금'])" class="px-1.5 py-0.5 rounded bg-slate-100 hover:bg-indigo-100 text-slate-600 hover:text-indigo-700 text-[10px] font-black">월수금</button>
+              <button type="button" onclick="window.applyGroupModalDayPreset(['화','목'])" class="px-1.5 py-0.5 rounded bg-slate-100 hover:bg-indigo-100 text-slate-600 hover:text-indigo-700 text-[10px] font-black">화목</button>
+              <button type="button" onclick="window.applyGroupModalDayPreset(['월','수'])" class="px-1.5 py-0.5 rounded bg-slate-100 hover:bg-indigo-100 text-slate-600 hover:text-indigo-700 text-[10px] font-black">월수</button>
+              <button type="button" onclick="window.applyGroupModalDayPreset([])" class="px-1.5 py-0.5 rounded bg-slate-100 hover:bg-rose-100 text-slate-400 hover:text-rose-600 text-[10px] font-black">해제</button>
+            </div>
+          </div>
+          <div id="group-edit-days-picker" class="grid grid-cols-7 gap-1.5"></div>
+        </div>
+        <div>
+          <label class="block text-xs font-black text-slate-600 mb-1">수업 시간 · 학생 메모 (선택)</label>
+          <input type="text" id="group-edit-memo" placeholder="예: 15:00 · 민수, 지우, 서연" class="w-full px-3 py-2.5 rounded-xl border border-slate-300 text-xs font-bold text-slate-700 focus:outline-none focus:ring-2 focus:ring-indigo-400">
         </div>
         <div>
           <label class="block text-xs font-black text-slate-600 mb-1">복습 추천 알림 주기</label>
@@ -1319,11 +1379,29 @@
           <p id="group-history-modal-sub" class="text-[11px] font-bold text-slate-500 mt-0.5">날짜별 진도·복습·수업 메모를 한눈에 확인하고 관리합니다.</p>
         </div>
         <div class="flex items-center gap-1.5 shrink-0">
+          <button type="button" onclick="window.openParentReportFromHistory()" class="px-3 py-1.5 rounded-xl bg-amber-100 hover:bg-amber-200 text-amber-900 border border-amber-200 text-xs font-black" title="학부모 알림장 문구 만들기">💌 알림장</button>
           <button type="button" onclick="window.copyGroupHistoryText()" class="px-3 py-1.5 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 text-xs font-black" title="수업 히스토리 전체 텍스트 복사">📋 복사</button>
           <button type="button" onclick="window.closeGroupHistoryModal()" class="w-8 h-8 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-500"><i class="fas fa-times"></i></button>
         </div>
       </div>
       <div id="group-history-modal-body" class="p-5 overflow-y-auto space-y-4"></div>
+    </div>
+  </div>
+
+  <!-- 학부모 알림장 · 카톡 전송용 수업 리포트 모달 -->
+  <div id="parent-report-modal" class="hidden fixed inset-0 z-[277] bg-slate-900/65 backdrop-blur-sm flex items-center justify-center p-4">
+    <div class="bg-white rounded-3xl w-full max-w-2xl max-h-[92vh] flex flex-col shadow-2xl overflow-hidden">
+      <div class="px-6 py-4 border-b border-slate-200 flex items-center justify-between gap-2 bg-amber-50/50">
+        <div class="min-w-0">
+          <div class="flex items-center gap-2 flex-wrap">
+            <h3 id="parent-report-modal-title" class="text-base sm:text-lg font-black text-slate-900 truncate"><i class="fas fa-paper-plane text-amber-500 mr-2"></i>학부모 알림장 (카톡 전송용)</h3>
+            <span id="parent-report-class-badge" class="px-2 py-0.5 rounded-lg bg-amber-100 text-amber-800 text-[10.5px] font-black">CLASS</span>
+          </div>
+          <p id="parent-report-modal-sub" class="text-[11px] font-bold text-slate-500 mt-0.5">오늘 진행한 파트·핵심 표현·숙제를 카톡 알림장 문구로 자동 정리해 복사합니다.</p>
+        </div>
+        <button type="button" onclick="window.closeParentReportModal()" class="w-8 h-8 rounded-xl bg-white hover:bg-slate-100 border border-slate-200 text-slate-500 shrink-0"><i class="fas fa-times"></i></button>
+      </div>
+      <div id="parent-report-modal-body" class="p-5 overflow-y-auto space-y-4"></div>
     </div>
   </div>
 
@@ -1342,6 +1420,7 @@
     const AI_CHALLENGE_SETS_STORAGE = 'howspeak_ai_challenge_sets_v1';
     const STUDY_GROUPS_STORAGE = 'howspeak_study_groups_v1';
     const ACTIVE_STUDY_GROUP_STORAGE = 'howspeak_active_study_group_v1';
+    const REPORT_SIGNATURE_STORAGE = 'howspeak_parent_report_signature_v1';
 
     const classes = [
       {
@@ -1878,6 +1957,132 @@ Provide 2 to 3 balanced groups.`;
     let editingPartMemoNum = null;
     let historyModalGroupId = null;
     let historyFilterType = 'all';
+    let draggingStudyGroupId = null;
+    const STUDY_WEEKDAYS = ['월', '화', '수', '목', '금', '토', '일'];
+    let homeGroupDayFilter = null; // null(초기 자동: 오늘 수업 있으면 'today', 없으면 'all') | 'today' | 'all' | '월'..'일'
+    let groupModalSelectedDays = new Set();
+
+    function getTodayWeekdayKR() {
+      return ['일', '월', '화', '수', '목', '금', '토'][new Date().getDay()];
+    }
+
+    function inferLegacyGroupDays(grp) {
+      const text = `${grp?.name || ''} ${grp?.memo || ''}`;
+      const found = new Set();
+      const comboRegex = /(?:^|[\s([,/·\-])([월화수목금토일](?:[\s/·,]?[월화수목금토일])+)(?=$|[\s)\],/·\-]|반|요일|\d)/g;
+      let m;
+      while ((m = comboRegex.exec(text)) !== null) {
+        for (const ch of m[1]) {
+          if (STUDY_WEEKDAYS.includes(ch)) found.add(ch);
+        }
+      }
+      const singleRegex = /([월화수목금토일])요일/g;
+      while ((m = singleRegex.exec(text)) !== null) {
+        if (STUDY_WEEKDAYS.includes(m[1])) found.add(m[1]);
+      }
+      return STUDY_WEEKDAYS.filter(d => found.has(d));
+    }
+
+    function getGroupScheduleDays(grp) {
+      if (!grp) return [];
+      if (Array.isArray(grp.days)) {
+        return STUDY_WEEKDAYS.filter(d => grp.days.includes(d));
+      }
+      return inferLegacyGroupDays(grp);
+    }
+
+    function renderGroupModalDaysPicker() {
+      const mount = document.getElementById('group-edit-days-picker');
+      if (!mount) return;
+      const todayKR = getTodayWeekdayKR();
+      mount.innerHTML = STUDY_WEEKDAYS.map(day => {
+        const active = groupModalSelectedDays.has(day);
+        const isToday = day === todayKR;
+        return `
+          <button type="button" onclick="window.toggleGroupModalDay('${day}')" class="py-2 rounded-xl text-xs font-black border-2 transition-all ${active ? 'bg-indigo-600 text-white border-indigo-600 shadow-sm' : (isToday ? 'bg-emerald-50/70 text-emerald-800 border-emerald-200 hover:bg-emerald-100' : 'bg-white text-slate-600 border-slate-200 hover:bg-slate-50')}">
+            ${day}
+          </button>
+        `;
+      }).join('');
+    }
+
+    window.toggleGroupModalDay = (day) => {
+      if (!STUDY_WEEKDAYS.includes(day)) return;
+      if (groupModalSelectedDays.has(day)) groupModalSelectedDays.delete(day);
+      else groupModalSelectedDays.add(day);
+      renderGroupModalDaysPicker();
+    };
+
+    window.applyGroupModalDayPreset = (daysArr) => {
+      groupModalSelectedDays = new Set((Array.isArray(daysArr) ? daysArr : []).filter(d => STUDY_WEEKDAYS.includes(d)));
+      renderGroupModalDaysPicker();
+    };
+
+    window.setHomeGroupDayFilter = (filterVal) => {
+      homeGroupDayFilter = filterVal;
+      renderHomeStudyGroupsSection();
+    };
+
+    window.handleStudyGroupDragStart = (event, groupId) => {
+      if (event.target && event.target.closest && event.target.closest('button, input, select, textarea, a')) {
+        event.preventDefault();
+        return;
+      }
+      draggingStudyGroupId = String(groupId);
+      if (event.dataTransfer) {
+        event.dataTransfer.effectAllowed = 'move';
+        event.dataTransfer.setData('text/plain', draggingStudyGroupId);
+      }
+      const card = event.currentTarget;
+      if (card) {
+        requestAnimationFrame(() => card.classList.add('hs-group-dragging'));
+      }
+    };
+
+    window.handleStudyGroupDragOver = (event, targetGroupId) => {
+      if (!draggingStudyGroupId || String(targetGroupId) === draggingStudyGroupId) return;
+      event.preventDefault();
+      if (event.dataTransfer) event.dataTransfer.dropEffect = 'move';
+      const card = event.currentTarget;
+      if (card && !card.classList.contains('hs-group-drag-over')) {
+        card.classList.add('hs-group-drag-over');
+      }
+    };
+
+    window.handleStudyGroupDragLeave = (event) => {
+      const card = event.currentTarget;
+      if (!card) return;
+      if (event.relatedTarget && card.contains(event.relatedTarget)) return;
+      card.classList.remove('hs-group-drag-over');
+    };
+
+    window.handleStudyGroupDrop = (event, targetGroupId) => {
+      event.preventDefault();
+      const card = event.currentTarget;
+      if (card) card.classList.remove('hs-group-drag-over');
+      const fromId = draggingStudyGroupId || (event.dataTransfer ? event.dataTransfer.getData('text/plain') : '');
+      const toId = String(targetGroupId);
+      draggingStudyGroupId = null;
+      if (!fromId || fromId === toId) return;
+
+      const list = loadStudyGroups();
+      const fromIdx = list.findIndex(g => String(g.id) === fromId);
+      const toIdx = list.findIndex(g => String(g.id) === toId);
+      if (fromIdx < 0 || toIdx < 0 || fromIdx === toIdx) return;
+
+      const [moved] = list.splice(fromIdx, 1);
+      list.splice(toIdx, 0, moved);
+      saveStudyGroups(list);
+      renderHomeStudyGroupsSection();
+      window.showTemporaryToast(`"${moved.name}" 반 위치가 변경되었습니다!`, 1600);
+    };
+
+    window.handleStudyGroupDragEnd = (event) => {
+      draggingStudyGroupId = null;
+      document.querySelectorAll('#study-groups-home-section .hs-group-card').forEach(el => {
+        el.classList.remove('hs-group-dragging', 'hs-group-drag-over');
+      });
+    };
 
     function loadStudyGroups() {
       try {
@@ -2108,7 +2313,7 @@ Provide 2 to 3 balanced groups.`;
       return { partNums, doneParts, skippedParts, nextPart, maxDone, pct, reviewCycleDays, dueReviewParts, historyCount };
     }
 
-    window.openGroupModal = (groupId = null, defaultClsId = null) => {
+    window.openGroupModal = (groupId = null, defaultClsId = null, defaultDays = null) => {
       editingStudyGroupId = groupId ? String(groupId) : null;
       const titleEl = document.getElementById('group-modal-title');
       const nameEl = document.getElementById('group-edit-name');
@@ -2124,13 +2329,17 @@ Provide 2 to 3 balanced groups.`;
         if (clsEl) clsEl.value = grp.clsId || 'boy';
         if (memoEl) memoEl.value = grp.memo || '';
         if (cycleEl) cycleEl.value = String(getGroupReviewCycleDays(grp));
+        groupModalSelectedDays = new Set(getGroupScheduleDays(grp));
       } else {
         if (titleEl) titleEl.innerHTML = '<i class="fas fa-chalkboard-user text-indigo-600 mr-2"></i>새 수업 반 등록';
         if (nameEl) nameEl.value = '';
         if (clsEl) clsEl.value = defaultClsId || (window.currentClass ? window.currentClass.id : 'boy');
         if (memoEl) memoEl.value = '';
         if (cycleEl) cycleEl.value = '14';
+        const preDays = Array.isArray(defaultDays) ? defaultDays.filter(d => STUDY_WEEKDAYS.includes(d)) : [];
+        groupModalSelectedDays = new Set(preDays);
       }
+      renderGroupModalDaysPicker();
       document.getElementById('group-modal')?.classList.remove('hidden');
       setTimeout(() => nameEl?.focus(), 50);
     };
@@ -2149,6 +2358,7 @@ Provide 2 to 3 balanced groups.`;
         window.showTemporaryToast('반 이름을 입력해 주세요.');
         return;
       }
+      const days = STUDY_WEEKDAYS.filter(d => groupModalSelectedDays.has(d));
       const list = loadStudyGroups();
       if (editingStudyGroupId) {
         const target = list.find(g => String(g.id) === editingStudyGroupId);
@@ -2156,6 +2366,7 @@ Provide 2 to 3 balanced groups.`;
           target.name = name;
           target.clsId = clsId;
           target.memo = memo;
+          target.days = days;
           target.reviewCycleDays = reviewCycleDays;
         }
         saveStudyGroups(list);
@@ -2166,6 +2377,7 @@ Provide 2 to 3 balanced groups.`;
           name,
           clsId,
           memo,
+          days,
           reviewCycleDays,
           createdAt: new Date().toISOString(),
           progress: {},
@@ -2626,22 +2838,494 @@ Provide 2 to 3 balanced groups.`;
       `;
     }
 
+    // =========================================================================
+    // [학부모 알림장 · 카톡 전송용 수업 리포트 원클릭 생성/복사 엔진]
+    // =========================================================================
+    let parentReportGroupId = null;
+    let parentReportDateKey = '';
+    let parentReportTone = 'friendly'; // 'friendly' | 'concise' | 'praise'
+    let parentReportSelectedParts = new Set();
+    let parentReportIncludeKeyExp = true;
+    let parentReportIncludeSentences = true;
+    let parentReportIncludeNext = true;
+    let parentReportHomeworkDraft = '';
+    let parentReportTeacherNoteDraft = '';
+
+    function loadReportSignature() {
+      try {
+        const saved = (localStorage.getItem(REPORT_SIGNATURE_STORAGE) || '').trim();
+        return saved || '하우스픽(HowSpeak) 영어';
+      } catch (_) {
+        return '하우스픽(HowSpeak) 영어';
+      }
+    }
+
+    function saveReportSignature(val) {
+      const clean = String(val || '').trim();
+      try {
+        if (clean) localStorage.setItem(REPORT_SIGNATURE_STORAGE, clean);
+        else localStorage.removeItem(REPORT_SIGNATURE_STORAGE);
+      } catch (_) {}
+    }
+
+    function getPartKeyExpSummaryLine(partData) {
+      if (!partData) return '';
+      const board = normalizeConceptBoard(partData.conceptBoard);
+      if (board && Array.isArray(board.groups) && board.groups.length > 0) {
+        const chips = [];
+        board.groups.forEach(g => {
+          (g.items || []).slice(0, 3).forEach(it => {
+            if (it.en) chips.push(it.ko ? `${it.en}(${it.ko})` : it.en);
+          });
+        });
+        if (chips.length > 0) return chips.slice(0, 5).join(', ');
+      }
+      const rawLines = String(partData.keyExp || '').split('\n').map(l => l.trim()).filter(Boolean);
+      if (rawLines.length > 0) {
+        return rawLines
+          .slice(0, 2)
+          .map(l => l.replace(/^\[[^\]]+\]\s*/, '').trim())
+          .filter(Boolean)
+          .join(' / ')
+          .slice(0, 95);
+      }
+      return '';
+    }
+
+    function getPartSampleSentencesForReport(partData, maxCount = 2) {
+      if (!partData) return [];
+      const p2 = getSentenceSets(partData.p2 || '');
+      const src = p2.length > 0 ? p2 : getSentenceSets(partData.p1 || '');
+      return src
+        .map(s => ({ ko: String(s.ko || '').trim(), en: (s.en || []).join(' ').trim() }))
+        .filter(s => s.en)
+        .slice(0, maxCount);
+    }
+
+    function autoPickReportPartsAndMemoForDate(grp, dateKey) {
+      const clsData = window.lessonData[grp.clsId] || {};
+      const allNums = Object.keys(clsData).map(Number).filter(n => !isNaN(n) && clsData[n]).sort((a, b) => a - b);
+      const history = getMergedGroupHistory(grp);
+      const dayEntries = history.filter(h => toLocalDateKey(h.date) === dateKey);
+
+      const pickedParts = [];
+      const memoPieces = [];
+
+      // 1순위: 선택한 날짜에 기록된 진도 완료 / 복습 완료 파트
+      dayEntries.forEach(h => {
+        if ((h.type === 'done' || h.type === 'review') && Array.isArray(h.partNums)) {
+          h.partNums.forEach(n => {
+            if (clsData[n] && !pickedParts.includes(n)) pickedParts.push(n);
+          });
+        }
+        if (h.note && !/복습 완료$/.test(h.note) && !/^\[알림장\]/.test(h.note)) {
+          if (!memoPieces.includes(h.note)) memoPieces.push(h.note);
+        }
+      });
+
+      // 2순위: 해당 날짜 기록이 없으면 최근 완료 파트 1개 (그것도 없으면 첫 파트)
+      if (pickedParts.length === 0) {
+        const prog = grp.progress || {};
+        const doneEntries = allNums
+          .filter(n => prog[n]?.status === 'done')
+          .map(n => ({ n, ts: new Date(prog[n].reviewedAt || prog[n].date || 0).getTime() }))
+          .sort((a, b) => b.ts - a.ts || b.n - a.n);
+        if (doneEntries.length > 0) {
+          pickedParts.push(doneEntries[0].n);
+        } else if (allNums.length > 0) {
+          pickedParts.push(allNums[0]);
+        }
+      }
+
+      // 선택된 파트의 progress 메모 보충
+      const prog = grp.progress || {};
+      pickedParts.forEach(n => {
+        const m = String(prog[n]?.memo || '').trim();
+        if (m && !memoPieces.includes(m)) memoPieces.push(m);
+      });
+
+      return {
+        parts: pickedParts.sort((a, b) => a - b),
+        memo: memoPieces.join(' / ')
+      };
+    }
+
+    function buildParentReportText(grp) {
+      if (!grp) return '';
+      const clsObj = classes.find(c => c.id === grp.clsId) || classes[0];
+      const clsData = window.lessonData[grp.clsId] || {};
+      const stats = computeGroupProgressStats(grp);
+      const dateStr = formatDateHeaderWithDayKR(parentReportDateKey || toLocalDateKey(new Date()));
+      const selectedNums = [...parentReportSelectedParts].sort((a, b) => a - b);
+      const signature = loadReportSignature();
+      const hw = String(parentReportHomeworkDraft || '').trim();
+      const extraNote = String(parentReportTeacherNoteDraft || '').trim();
+
+      // 선택한 날짜의 복습 기록 여부 확인
+      const dayEntries = getMergedGroupHistory(grp).filter(h => toLocalDateKey(h.date) === parentReportDateKey);
+      const reviewedOnDay = new Set();
+      dayEntries.forEach(h => {
+        if (h.type === 'review' && Array.isArray(h.partNums)) {
+          h.partNums.forEach(n => reviewedOnDay.add(n));
+        }
+      });
+
+      const lines = [];
+
+      // 1. 인사말 & 헤더
+      if (parentReportTone === 'concise') {
+        lines.push(`[${signature}] ${dateStr} 수업 알림장`);
+        lines.push(`🏫 반: ${grp.name} (${clsObj.name})`);
+      } else if (parentReportTone === 'praise') {
+        lines.push(`🌟 [${signature}] ${dateStr} 수업 리포트`);
+        lines.push(`안녕하세요, 어머님! ${grp.name} 오늘 수업 안내드립니다.`);
+        lines.push(`오늘 아이들이 큰 목소리로 적극적으로 참여하며 영어 문장을 아주 멋지게 말해 주었습니다 👏`);
+      } else {
+        lines.push(`📚 [${signature}] ${dateStr} 수업 알림장`);
+        lines.push(`안녕하세요, 어머님! ${grp.name}(${clsObj.name}) 오늘 수업 내용 안내드립니다 😊`);
+      }
+
+      lines.push('');
+
+      // 2. 오늘 학습 진도
+      if (selectedNums.length > 0) {
+        lines.push('📌 오늘 학습 내용');
+        selectedNums.forEach(n => {
+          const w = clsData[n];
+          if (!w) return;
+          const tag = reviewedOnDay.has(n) ? ' [복습]' : '';
+          lines.push(`• Part ${n}. ${w.title || `Part ${n}`}${tag}`);
+          if (parentReportIncludeKeyExp) {
+            const keyLine = getPartKeyExpSummaryLine(w);
+            if (keyLine) lines.push(`  - 핵심 표현: ${keyLine}`);
+          }
+        });
+      } else {
+        lines.push('📌 오늘 학습 내용');
+        lines.push('• 누적 문장 말하기 복습 및 회화 훈련을 진행했습니다.');
+      }
+
+      // 3. 집에서 함께 확인하는 대표 영어 문장
+      if (parentReportIncludeSentences && selectedNums.length > 0) {
+        const samples = [];
+        selectedNums.forEach(n => {
+          getPartSampleSentencesForReport(clsData[n], selectedNums.length === 1 ? 2 : 1).forEach(s => {
+            if (samples.length < 3) samples.push(s);
+          });
+        });
+        if (samples.length > 0) {
+          lines.push('');
+          lines.push('🗣️ 오늘의 핵심 말하기 문장 (집에서 한 번 물어봐 주세요!)');
+          samples.forEach((s, idx) => {
+            lines.push(`${idx + 1}. ${s.en}${s.ko ? ` (${s.ko})` : ''}`);
+          });
+        }
+      }
+
+      // 4. 숙제 및 복습 안내
+      lines.push('');
+      lines.push('✏️ 숙제 및 가정 복습');
+      if (hw) {
+        lines.push(`• ${hw}`);
+      } else {
+        lines.push('• 오늘 배운 문장을 큰 소리로 3번씩 읽어 오기');
+      }
+
+      // 5. 선생님 전달사항
+      if (extraNote) {
+        lines.push('');
+        lines.push('💬 선생님 한마디');
+        lines.push(extraNote);
+      }
+
+      // 6. 다음 수업 예고
+      if (parentReportIncludeNext) {
+        lines.push('');
+        if (stats.nextPart !== null) {
+          const nxtTitle = clsData[stats.nextPart]?.title || `Part ${stats.nextPart}`;
+          lines.push(`🎯 다음 시간 예정: Part ${stats.nextPart}. ${nxtTitle}`);
+        } else {
+          lines.push(`🎉 현재 ${clsObj.name} 전 과정을 완주했습니다! 종합 복습이 이어집니다.`);
+        }
+      }
+
+      // 7. 마무리 인사
+      if (parentReportTone === 'praise') {
+        lines.push('');
+        lines.push(`집에서도 오늘 배운 문장을 한 번 칭찬해 주시면 자신감이 쑥쑥 자랍니다! 감사합니다 💛 — ${signature}`);
+      } else if (parentReportTone === 'friendly') {
+        lines.push('');
+        lines.push(`오늘도 열심히 참여해 준 아이들에게 많은 격려 부탁드립니다. 감사합니다! — ${signature}`);
+      }
+
+      return lines.join('\n');
+    }
+
+    window.openParentReportModal = (groupId = null, defaultDateKey = null) => {
+      const targetId = groupId || activeStudyGroupId;
+      if (!targetId) {
+        window.showTemporaryToast('알림장을 만들 수업 반을 먼저 선택해 주세요.');
+        return;
+      }
+      const grp = loadStudyGroups().find(g => String(g.id) === String(targetId));
+      if (!grp) return;
+
+      parentReportGroupId = String(grp.id);
+      parentReportDateKey = defaultDateKey || toLocalDateKey(new Date());
+      const autoPicked = autoPickReportPartsAndMemoForDate(grp, parentReportDateKey);
+      parentReportSelectedParts = new Set(autoPicked.parts);
+      parentReportHomeworkDraft = autoPicked.memo;
+      parentReportTeacherNoteDraft = '';
+
+      document.getElementById('parent-report-modal')?.classList.remove('hidden');
+      renderParentReportModal();
+    };
+
+    window.openParentReportFromHistory = () => {
+      const gid = historyModalGroupId || activeStudyGroupId;
+      window.closeGroupHistoryModal();
+      if (gid) window.openParentReportModal(gid);
+    };
+
+    window.closeParentReportModal = () => {
+      parentReportGroupId = null;
+      document.getElementById('parent-report-modal')?.classList.add('hidden');
+    };
+
+    window.setParentReportDate = (dateVal) => {
+      if (!parentReportGroupId) return;
+      parentReportDateKey = dateVal || toLocalDateKey(new Date());
+      const grp = loadStudyGroups().find(g => String(g.id) === String(parentReportGroupId));
+      if (grp) {
+        const autoPicked = autoPickReportPartsAndMemoForDate(grp, parentReportDateKey);
+        parentReportSelectedParts = new Set(autoPicked.parts);
+        parentReportHomeworkDraft = autoPicked.memo;
+      }
+      renderParentReportModal();
+    };
+
+    window.setParentReportTone = (tone) => {
+      parentReportTone = ['friendly', 'concise', 'praise'].includes(tone) ? tone : 'friendly';
+      renderParentReportModal();
+    };
+
+    window.toggleParentReportPart = (partNum) => {
+      const n = Number(partNum);
+      if (parentReportSelectedParts.has(n)) parentReportSelectedParts.delete(n);
+      else parentReportSelectedParts.add(n);
+      renderParentReportModal();
+    };
+
+    window.toggleParentReportOption = (optKey) => {
+      if (optKey === 'keyExp') parentReportIncludeKeyExp = !parentReportIncludeKeyExp;
+      else if (optKey === 'sentences') parentReportIncludeSentences = !parentReportIncludeSentences;
+      else if (optKey === 'next') parentReportIncludeNext = !parentReportIncludeNext;
+      renderParentReportModal();
+    };
+
+    window.appendParentReportHomeworkChip = (chipText) => {
+      const cur = String(parentReportHomeworkDraft || '').trim();
+      if (!cur) {
+        parentReportHomeworkDraft = chipText;
+      } else if (!cur.includes(chipText)) {
+        parentReportHomeworkDraft = `${cur}, ${chipText}`;
+      }
+      renderParentReportModal();
+    };
+
+    window.updateParentReportDraftField = (field, val) => {
+      if (field === 'homework') parentReportHomeworkDraft = String(val || '');
+      else if (field === 'note') parentReportTeacherNoteDraft = String(val || '');
+      else if (field === 'signature') saveReportSignature(val);
+
+      const grp = loadStudyGroups().find(g => String(g.id) === String(parentReportGroupId));
+      const previewEl = document.getElementById('parent-report-preview-textarea');
+      if (grp && previewEl) {
+        previewEl.value = buildParentReportText(grp);
+      }
+    };
+
+    window.copyParentReportOutput = (alsoLogHistory = false) => {
+      const previewEl = document.getElementById('parent-report-preview-textarea');
+      const text = String(previewEl ? previewEl.value : '').trim();
+      if (!text) {
+        window.showTemporaryToast('복사할 알림장 내용이 없습니다.');
+        return;
+      }
+
+      if (alsoLogHistory && parentReportGroupId) {
+        const list = loadStudyGroups();
+        const target = list.find(g => String(g.id) === String(parentReportGroupId));
+        if (target) {
+          const pNums = [...parentReportSelectedParts].sort((a, b) => a - b);
+          const iso = parentReportDateKey ? new Date(`${parentReportDateKey}T12:00:00`).toISOString() : new Date().toISOString();
+          appendGroupHistoryEntry(target, {
+            type: 'note',
+            partNums: pNums,
+            note: `[알림장 발송] ${parentReportHomeworkDraft ? `숙제: ${parentReportHomeworkDraft}` : '학부모 알림장 복사 완료'}`,
+            date: iso
+          });
+          saveStudyGroups(list);
+          if (window.currentClass) window.renderClassParts(window.currentClass);
+          else renderHomeStudyGroupsSection();
+        }
+      }
+
+      copyTextToClipboardSafe(
+        text,
+        alsoLogHistory
+          ? '💌 학부모 알림장 복사 + 수업 히스토리 기록 완료!'
+          : '💌 카톡 전송용 학부모 알림장이 복사되었습니다!'
+      );
+    };
+
+    function renderParentReportModal() {
+      const body = document.getElementById('parent-report-modal-body');
+      const titleEl = document.getElementById('parent-report-modal-title');
+      const badgeEl = document.getElementById('parent-report-class-badge');
+      if (!body || !parentReportGroupId) return;
+
+      const grp = loadStudyGroups().find(g => String(g.id) === String(parentReportGroupId));
+      if (!grp) return;
+      const clsObj = classes.find(c => c.id === grp.clsId) || classes[0];
+      const clsData = window.lessonData[grp.clsId] || {};
+      const allPartNums = Object.keys(clsData).map(Number).filter(n => !isNaN(n) && clsData[n]).sort((a, b) => a - b);
+      const previewText = buildParentReportText(grp);
+      const sigVal = loadReportSignature();
+
+      if (titleEl) titleEl.innerHTML = `<i class="fas fa-paper-plane text-amber-500 mr-2"></i>${escapeHtml(grp.name)} 학부모 알림장`;
+      if (badgeEl) badgeEl.innerText = clsObj.name;
+
+      const hwChips = [
+        '3쪽 큰 글씨 쓰기',
+        '4쪽 쓰기 뒷면',
+        '1쪽 문장 3번 소리내어 읽기',
+        '2쪽 문법 연습 풀기',
+        '배운 문장 복습'
+      ];
+
+      body.innerHTML = `
+        <!-- 날짜 + 문체 선택 + 서명 -->
+        <div class="grid grid-cols-1 sm:grid-cols-12 gap-2.5">
+          <div class="sm:col-span-4">
+            <label class="block text-[11px] font-black text-slate-500 mb-1">수업 날짜</label>
+            <input type="date" value="${escapeHtml(parentReportDateKey)}" onchange="window.setParentReportDate(this.value)" class="w-full px-2.5 py-2 rounded-xl border border-slate-300 bg-white text-xs font-black text-slate-800">
+          </div>
+          <div class="sm:col-span-4">
+            <label class="block text-[11px] font-black text-slate-500 mb-1">알림장 문체</label>
+            <div class="grid grid-cols-3 gap-1">
+              <button type="button" onclick="window.setParentReportTone('friendly')" class="py-2 rounded-xl text-[11px] font-black border transition-all ${parentReportTone === 'friendly' ? 'bg-amber-500 text-white border-amber-500 shadow-sm' : 'bg-white text-slate-600 border-slate-200 hover:bg-amber-50'}">😊 다정</button>
+              <button type="button" onclick="window.setParentReportTone('concise')" class="py-2 rounded-xl text-[11px] font-black border transition-all ${parentReportTone === 'concise' ? 'bg-slate-900 text-white border-slate-900 shadow-sm' : 'bg-white text-slate-600 border-slate-200 hover:bg-slate-100'}">📌 요약</button>
+              <button type="button" onclick="window.setParentReportTone('praise')" class="py-2 rounded-xl text-[11px] font-black border transition-all ${parentReportTone === 'praise' ? 'bg-rose-500 text-white border-rose-500 shadow-sm' : 'bg-white text-slate-600 border-slate-200 hover:bg-rose-50'}">🌟 칭찬</button>
+            </div>
+          </div>
+          <div class="sm:col-span-4">
+            <label class="block text-[11px] font-black text-slate-500 mb-1">교습소·선생님 서명</label>
+            <input type="text" value="${escapeHtml(sigVal)}" oninput="window.updateParentReportDraftField('signature', this.value)" placeholder="하우스픽(HowSpeak) 영어" class="w-full px-2.5 py-2 rounded-xl border border-slate-300 bg-white text-xs font-bold text-slate-800">
+          </div>
+        </div>
+
+        <!-- 오늘 진행 파트 선택 -->
+        <div class="p-3 rounded-2xl bg-slate-50 border border-slate-200 space-y-2">
+          <div class="flex items-center justify-between gap-2 flex-wrap">
+            <span class="text-xs font-black text-slate-700">📌 알림장에 넣을 파트 선택 (${parentReportSelectedParts.size}개)</span>
+            <div class="flex items-center gap-2 flex-wrap text-[11px] font-black">
+              <label class="inline-flex items-center gap-1 cursor-pointer text-slate-600">
+                <input type="checkbox" ${parentReportIncludeKeyExp ? 'checked' : ''} onchange="window.toggleParentReportOption('keyExp')" class="rounded text-indigo-600"> 핵심표현
+              </label>
+              <label class="inline-flex items-center gap-1 cursor-pointer text-slate-600">
+                <input type="checkbox" ${parentReportIncludeSentences ? 'checked' : ''} onchange="window.toggleParentReportOption('sentences')" class="rounded text-indigo-600"> 대표문장
+              </label>
+              <label class="inline-flex items-center gap-1 cursor-pointer text-slate-600">
+                <input type="checkbox" ${parentReportIncludeNext ? 'checked' : ''} onchange="window.toggleParentReportOption('next')" class="rounded text-indigo-600"> 다음예고
+              </label>
+            </div>
+          </div>
+          <div class="flex items-center gap-1.5 flex-wrap max-h-24 overflow-y-auto">
+            ${allPartNums.map(n => {
+              const sel = parentReportSelectedParts.has(n);
+              const shortTitle = (clsData[n]?.title || '').slice(0, 14);
+              return `<button type="button" onclick="window.toggleParentReportPart(${n})" class="px-2.5 py-1 rounded-xl text-[11px] font-black border transition-all ${sel ? 'bg-indigo-600 text-white border-indigo-600 shadow-sm' : 'bg-white text-slate-600 border-slate-200 hover:border-indigo-300'}">Part ${n}${shortTitle ? ` · ${escapeHtml(shortTitle)}` : ''}</button>`;
+            }).join('')}
+          </div>
+        </div>
+
+        <!-- 숙제 & 선생님 한마디 -->
+        <div class="space-y-2">
+          <div>
+            <div class="flex items-center justify-between gap-2 flex-wrap mb-1">
+              <label class="text-[11px] font-black text-slate-600">✏️ 숙제 안내 (빠른 칩 클릭으로 바로 추가)</label>
+            </div>
+            <div class="flex items-center gap-1 flex-wrap mb-1.5">
+              ${hwChips.map(c => `<button type="button" onclick="window.appendParentReportHomeworkChip('${escapeHtml(c)}')" class="px-2 py-0.5 rounded-lg bg-amber-50 hover:bg-amber-100 border border-amber-200 text-amber-900 text-[10.5px] font-black">+ ${escapeHtml(c)}</button>`).join('')}
+            </div>
+            <input type="text" value="${escapeHtml(parentReportHomeworkDraft)}" oninput="window.updateParentReportDraftField('homework', this.value)" placeholder="예: 3쪽 큰 글씨 쓰기, 1쪽 문장 3번 소리내어 읽기" class="w-full px-3 py-2 rounded-xl border border-slate-300 bg-white text-xs font-bold text-slate-800 focus:outline-none focus:ring-2 focus:ring-amber-400">
+          </div>
+          <div>
+            <label class="block text-[11px] font-black text-slate-600 mb-1">💬 선생님 한마디 / 개별 전달사항 (선택)</label>
+            <input type="text" value="${escapeHtml(parentReportTeacherNoteDraft)}" oninput="window.updateParentReportDraftField('note', this.value)" placeholder="예: 다음 수요일에는 단어 퀴즈가 예정되어 있습니다!" class="w-full px-3 py-2 rounded-xl border border-slate-300 bg-white text-xs font-bold text-slate-800 focus:outline-none focus:ring-2 focus:ring-amber-400">
+          </div>
+        </div>
+
+        <!-- 실시간 카톡 미리보기 & 편집 -->
+        <div class="space-y-1.5">
+          <div class="flex items-center justify-between">
+            <label class="text-xs font-black text-amber-900"><i class="fas fa-comment-dots text-amber-500 mr-1"></i>카톡 알림장 미리보기 (직접 수정 가능)</label>
+            <span class="text-[10.5px] font-bold text-slate-400">복사 후 카카오톡에 바로 붙여넣기 하세요</span>
+          </div>
+          <textarea id="parent-report-preview-textarea" rows="11" class="w-full p-3.5 rounded-2xl border-2 border-amber-200 bg-amber-50/35 text-xs sm:text-[13px] font-medium text-slate-800 leading-relaxed focus:outline-none focus:ring-2 focus:ring-amber-400">${escapeHtml(previewText)}</textarea>
+        </div>
+
+        <!-- 하단 액션 버튼 -->
+        <div class="flex items-center justify-end gap-2 flex-wrap pt-1">
+          <button type="button" onclick="window.closeParentReportModal()" class="px-4 py-2.5 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-600 text-xs font-black">닫기</button>
+          <button type="button" onclick="window.copyParentReportOutput(true)" class="px-4 py-2.5 rounded-xl bg-indigo-50 hover:bg-indigo-100 text-indigo-700 border border-indigo-200 text-xs font-black">📋 복사 + 히스토리 기록</button>
+          <button type="button" onclick="window.copyParentReportOutput(false)" class="px-5 py-2.5 rounded-xl bg-amber-500 hover:bg-amber-600 text-white text-xs font-black shadow-md">💌 카톡용 알림장 복사</button>
+        </div>
+      `;
+    }
+
     function renderHomeStudyGroupsSection() {
       const mount = document.getElementById('study-groups-home-section');
       if (!mount) return;
       const groups = loadStudyGroups();
       const activeGrp = getActiveStudyGroup();
+      const todayKR = getTodayWeekdayKR();
+
+      // 요일별 반 개수 집계
+      const dayCounts = {};
+      STUDY_WEEKDAYS.forEach(d => { dayCounts[d] = 0; });
+      groups.forEach(g => {
+        getGroupScheduleDays(g).forEach(d => {
+          if (dayCounts[d] !== undefined) dayCounts[d]++;
+        });
+      });
+      const todayCount = dayCounts[todayKR] || 0;
+
+      // 초기 자동 선택: 오늘 요일 수업 반이 있으면 'today', 없으면 'all'
+      if (homeGroupDayFilter === null) {
+        homeGroupDayFilter = todayCount > 0 ? 'today' : 'all';
+      }
+
+      const targetDay = homeGroupDayFilter === 'today'
+        ? todayKR
+        : (STUDY_WEEKDAYS.includes(homeGroupDayFilter) ? homeGroupDayFilter : null);
+
+      const filteredGroups = targetDay
+        ? groups.filter(g => getGroupScheduleDays(g).includes(targetDay))
+        : groups;
 
       const headerHtml = `
         <div class="flex items-center justify-between gap-3 flex-wrap">
           <div>
-            <div class="flex items-center gap-2">
+            <div class="flex items-center gap-2 flex-wrap">
               <h2 class="text-lg font-black text-slate-900"><i class="fas fa-chalkboard-user text-indigo-600 mr-1.5"></i>내 수업 반 관리</h2>
               <span class="px-2 py-0.5 rounded-full bg-indigo-50 text-indigo-700 text-[11px] font-black">${groups.length}개 반</span>
+              ${todayCount > 0 ? `<span class="px-2 py-0.5 rounded-full bg-emerald-50 text-emerald-700 border border-emerald-200 text-[11px] font-black">오늘(${todayKR}) ${todayCount}개 반</span>` : ''}
             </div>
-            <p class="text-xs font-bold text-slate-500 mt-0.5">수업할 반을 먼저 선택하면 반별 진도·건너뛴 파트·복습 챌린지가 자동으로 관리됩니다.</p>
+            <p class="text-xs font-bold text-slate-500 mt-0.5">수업할 반을 먼저 선택하면 반별 진도·건너뛴 파트·복습 챌린지가 자동으로 관리됩니다.${filteredGroups.length >= 2 ? ' <span class="text-indigo-600">(카드를 드래그해 순서 변경 가능)</span>' : ''}</p>
           </div>
-          <button type="button" onclick="window.openGroupModal(null)" class="px-4 py-2.5 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-black shadow-sm flex items-center gap-1.5">
+          <button type="button" onclick="window.openGroupModal(null, null, ${targetDay ? `['${targetDay}']` : 'null'})" class="px-4 py-2.5 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-black shadow-sm flex items-center gap-1.5">
             <i class="fas fa-plus"></i> 새 수업 반 등록
           </button>
         </div>
@@ -2652,31 +3336,79 @@ Provide 2 to 3 balanced groups.`;
           ${headerHtml}
           <div class="rounded-2xl border-2 border-dashed border-slate-200 bg-slate-50/70 p-6 text-center space-y-2">
             <div class="text-sm font-black text-slate-600">등록된 수업 반이 아직 없습니다.</div>
-            <div class="text-xs font-bold text-slate-400">예: "월수 3시 초등A반 (Boy Class)"처럼 반을 등록해 두면 반마다 진도와 복습을 따로 기록할 수 있어요.</div>
+            <div class="text-xs font-bold text-slate-400">예: "월수 3시 초등A반 (Boy Class)"처럼 수업 요일과 함께 반을 등록해 두면 오늘 수업 반만 자동으로 모아볼 수 있어요.</div>
           </div>
         `;
         return;
       }
 
-      const cardsHtml = groups.map(grp => {
+      const filterBarHtml = `
+        <div class="flex items-center justify-between gap-2 flex-wrap pt-1 pb-1 border-y border-slate-100">
+          <div class="flex items-center gap-1.5 flex-wrap">
+            <button type="button" onclick="window.setHomeGroupDayFilter('today')" class="px-3 py-1.5 rounded-xl text-xs font-black border transition-all ${homeGroupDayFilter === 'today' ? 'bg-emerald-600 text-white border-emerald-600 shadow-sm' : 'bg-emerald-50 text-emerald-800 border-emerald-200 hover:bg-emerald-100'}">
+              📅 오늘 수업 (${todayKR}) <span class="ml-0.5 opacity-85">${todayCount}</span>
+            </button>
+            <button type="button" onclick="window.setHomeGroupDayFilter('all')" class="px-3 py-1.5 rounded-xl text-xs font-black border transition-all ${homeGroupDayFilter === 'all' ? 'bg-slate-900 text-white border-slate-900 shadow-sm' : 'bg-slate-100 text-slate-600 border-slate-200 hover:bg-slate-200'}">
+              전체 (${groups.length})
+            </button>
+            <span class="text-slate-300 mx-0.5">|</span>
+            ${STUDY_WEEKDAYS.map(d => {
+              const cnt = dayCounts[d] || 0;
+              const isSelected = homeGroupDayFilter === d;
+              const isTodayPill = d === todayKR;
+              return `
+                <button type="button" onclick="window.setHomeGroupDayFilter('${d}')" class="px-2.5 py-1 rounded-xl text-xs font-black border transition-all ${isSelected ? 'bg-indigo-600 text-white border-indigo-600 shadow-sm' : (cnt > 0 ? (isTodayPill ? 'bg-emerald-50/60 text-emerald-800 border-emerald-200 hover:bg-emerald-100' : 'bg-white text-slate-700 border-slate-200 hover:bg-indigo-50 hover:border-indigo-200') : 'bg-slate-50 text-slate-400 border-slate-100 hover:bg-slate-100')}">
+                  ${d}${cnt > 0 ? `<span class="ml-1 text-[10px] opacity-75">${cnt}</span>` : ''}
+                </button>
+              `;
+            }).join('')}
+          </div>
+          ${targetDay ? `<span class="text-[11px] font-bold text-slate-400">${targetDay}요일 수업 반 ${filteredGroups.length}개 표시 중</span>` : ''}
+        </div>
+      `;
+
+      if (filteredGroups.length === 0) {
+        mount.innerHTML = `
+          ${headerHtml}
+          ${filterBarHtml}
+          <div class="rounded-2xl border-2 border-dashed border-slate-200 bg-slate-50/70 p-6 text-center space-y-3">
+            <div class="text-sm font-black text-slate-600">${homeGroupDayFilter === 'today' ? `오늘(${todayKR}요일)` : `${targetDay}요일`} 예정된 수업 반이 없습니다.</div>
+            <div class="text-xs font-bold text-slate-400">기존 반의 ✏️ 수정 버튼에서 수업 요일을 체크하거나, 아래에서 전체 반을 확인해 보세요.</div>
+            <div class="flex items-center justify-center gap-2 flex-wrap">
+              <button type="button" onclick="window.setHomeGroupDayFilter('all')" class="px-4 py-2 rounded-xl bg-slate-900 hover:bg-slate-800 text-white text-xs font-black shadow-sm">전체 반 보기 (${groups.length})</button>
+              <button type="button" onclick="window.openGroupModal(null, null, ['${targetDay || todayKR}'])" class="px-4 py-2 rounded-xl bg-indigo-50 hover:bg-indigo-100 text-indigo-700 border border-indigo-200 text-xs font-black">+ ${targetDay || todayKR}요일 반 등록</button>
+            </div>
+          </div>
+        `;
+        return;
+      }
+
+      const cardsHtml = filteredGroups.map(grp => {
         const clsObj = classes.find(c => c.id === grp.clsId) || classes[0];
         const theme = getThemeStyles(clsObj.id);
         const stats = computeGroupProgressStats(grp);
+        const days = getGroupScheduleDays(grp);
+        const isTodayClass = days.includes(todayKR);
         const isCurrent = activeGrp && String(activeGrp.id) === String(grp.id);
         const isConfirmDel = pendingGroupDeleteId === String(grp.id);
         return `
-          <div class="rounded-2xl p-4 border-2 transition-all flex flex-col justify-between gap-3 ${isCurrent ? 'border-emerald-400 bg-emerald-50/30 shadow-md' : 'border-slate-200 bg-slate-50/50 hover:border-indigo-300'}">
+          <div draggable="true" data-group-id="${escapeHtml(grp.id)}" ondragstart="window.handleStudyGroupDragStart(event, '${escapeHtml(grp.id)}')" ondragover="window.handleStudyGroupDragOver(event, '${escapeHtml(grp.id)}')" ondragleave="window.handleStudyGroupDragLeave(event)" ondrop="window.handleStudyGroupDrop(event, '${escapeHtml(grp.id)}')" ondragend="window.handleStudyGroupDragEnd(event)" class="hs-group-card group rounded-2xl p-4 border-2 transition-all flex flex-col justify-between gap-3 ${isCurrent ? 'border-emerald-400 bg-emerald-50/30 shadow-md' : 'border-slate-200 bg-slate-50/50 hover:border-indigo-300'}">
             <div class="space-y-2">
               <div class="flex items-start justify-between gap-2">
                 <div class="min-w-0">
                   <div class="flex items-center gap-1.5 flex-wrap">
+                    <span class="text-slate-300 group-hover:text-indigo-400 text-xs transition-colors" title="드래그하여 반 위치 변경"><i class="fas fa-grip-vertical"></i></span>
                     <span class="px-2 py-0.5 rounded-lg text-[10px] font-black text-white" style="background-color:${theme.giuHex};">${escapeHtml(clsObj.name)}</span>
-                    ${isCurrent ? '<span class="px-2 py-0.5 rounded-full bg-emerald-600 text-white text-[10px] font-black">🟢 수업 중</span>' : ''}
+                    ${isCurrent ? '<span class="px-2 py-0.5 rounded-full bg-emerald-600 text-white text-[10px] font-black">🟢 수업 중</span>' : (isTodayClass ? `<span class="px-2 py-0.5 rounded-full bg-emerald-100 text-emerald-800 text-[10px] font-black">오늘(${todayKR})</span>` : '')}
                   </div>
                   <h3 class="text-base font-black text-slate-900 mt-1 truncate">${escapeHtml(grp.name)}</h3>
-                  ${grp.memo ? `<div class="text-[11px] font-bold text-slate-500 truncate">${escapeHtml(grp.memo)}</div>` : ''}
+                  <div class="flex items-center gap-1.5 flex-wrap mt-0.5">
+                    ${days.length > 0 ? `<span class="inline-flex items-center gap-0.5">${days.map(d => `<span class="px-1.5 py-0.2 rounded text-[10px] font-black ${d === todayKR ? 'bg-emerald-600 text-white' : 'bg-indigo-50 text-indigo-700 border border-indigo-200'}">${d}</span>`).join('')}</span>` : ''}
+                    ${grp.memo ? `<span class="text-[11px] font-bold text-slate-500 truncate">${escapeHtml(grp.memo)}</span>` : ''}
+                  </div>
                 </div>
                 <div class="flex items-center gap-1 shrink-0">
+                  <button type="button" onclick="window.openParentReportModal('${escapeHtml(grp.id)}')" class="w-7 h-7 rounded-lg bg-amber-50 border border-amber-200 hover:bg-amber-100 text-amber-700 text-xs font-black" title="학부모 알림장 복사">💌</button>
                   <button type="button" onclick="window.openGroupHistoryModal('${escapeHtml(grp.id)}')" class="px-2 h-7 rounded-lg bg-white border border-indigo-200 hover:bg-indigo-50 text-indigo-700 text-[10.5px] font-black" title="수업 히스토리 보기">📅 ${stats.historyCount}</button>
                   <button type="button" onclick="window.openGroupModal('${escapeHtml(grp.id)}')" class="w-7 h-7 rounded-lg bg-white border border-slate-200 hover:bg-slate-100 text-slate-500 text-[11px]" title="반 수정"><i class="fas fa-pen"></i></button>
                   <button type="button" onclick="window.deleteStudyGroup('${escapeHtml(grp.id)}')" class="px-2 h-7 rounded-lg text-[11px] font-black ${isConfirmDel ? 'bg-rose-600 text-white' : 'bg-white border border-rose-200 text-rose-600 hover:bg-rose-50'}" title="반 삭제">${isConfirmDel ? '삭제?' : '<i class="fas fa-trash"></i>'}</button>
@@ -2711,6 +3443,7 @@ Provide 2 to 3 balanced groups.`;
 
       mount.innerHTML = `
         ${headerHtml}
+        ${filterBarHtml}
         <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">${cardsHtml}</div>
       `;
     }
@@ -2755,6 +3488,7 @@ Provide 2 to 3 balanced groups.`;
                 ${clsGroups.map(g => `<option value="${escapeHtml(g.id)}" ${String(g.id) === String(matchedGrp.id) ? 'selected' : ''}>🏫 ${escapeHtml(g.name)}</option>`).join('')}
                 <option value="">자유 열람 모드</option>
               </select>` : ''}
+              <button type="button" onclick="window.openParentReportModal('${escapeHtml(matchedGrp.id)}')" class="px-2.5 py-1.5 rounded-xl bg-amber-100 hover:bg-amber-200 text-amber-900 border border-amber-300 text-xs font-black shadow-sm">💌 학부모 알림장</button>
               <button type="button" onclick="window.openGroupHistoryModal('${escapeHtml(matchedGrp.id)}')" class="px-2.5 py-1.5 rounded-xl bg-indigo-50 hover:bg-indigo-100 text-indigo-700 border border-indigo-200 text-xs font-black">📅 수업 히스토리 (${stats.historyCount})</button>
               <button type="button" onclick="window.openGroupModal('${escapeHtml(matchedGrp.id)}')" class="px-2.5 py-1.5 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-600 text-xs font-black">반 정보 수정</button>
               <button type="button" onclick="window.clearActiveStudyGroup()" class="px-2.5 py-1.5 rounded-xl bg-slate-100 hover:bg-rose-100 text-slate-500 hover:text-rose-700 text-xs font-black">반 선택 해제</button>
@@ -3049,6 +3783,7 @@ Provide 2 to 3 balanced groups.`;
     };
 
     window.closeModal = () => {
+      stopSpeechSynthesis();
       if (isInlineEditing) window.toggleInlineEdit();
       if (isTvFocusMode) window.toggleTvFocusMode(false);
       document.getElementById('view-modal')?.classList.add('hidden');
@@ -3056,6 +3791,7 @@ Provide 2 to 3 balanced groups.`;
     };
 
     window.switchMode = async (mode) => {
+      stopSpeechSynthesis();
       const allowed = ['textbook', 'practice', 'practice2', 'practice3'];
       const nextMode = allowed.includes(mode) ? mode : 'textbook';
       if (isInlineEditing) window.toggleInlineEdit();
@@ -3733,7 +4469,7 @@ Provide 2 to 3 balanced groups.`;
     window.executeBackup = () => {
       try {
         const payload = {
-          version: '3.4',
+          version: '3.5',
           exportedAt: new Date().toISOString(),
           lessonData: {},
           aiChallengeSets: loadSavedAiChallengeSets(),
@@ -4076,9 +4812,12 @@ Provide 2 to 3 balanced groups.`;
       if (bar) bar.classList.toggle('hidden', !isTvFocusMode);
 
       const tbCtrl = document.getElementById('tv-ctrl-textbook');
+      const prCtrl = document.getElementById('tv-ctrl-practice');
       const dlgCtrl = document.getElementById('tv-ctrl-dialogue');
       if (tbCtrl) tbCtrl.classList.toggle('hidden', window.activeMode !== 'textbook');
+      if (prCtrl) prCtrl.classList.toggle('hidden', window.activeMode !== 'practice' && window.activeMode !== 'practice2');
       if (dlgCtrl) dlgCtrl.classList.toggle('hidden', window.activeMode !== 'practice3');
+      syncPracticeTtsButtons();
 
       const zoomLbl = document.getElementById('tv-zoom-label');
       if (zoomLbl) zoomLbl.innerText = `${tvZoomPercent}%`;
@@ -7189,11 +7928,84 @@ Provide 2 to 3 balanced groups.`;
     // [수업용 카드] 문장 연습 1 / 문장확장연습 / 대화 연습 + 키보드 단축키
     // =========================================================================
     let isPracticeAnswerVisible = false;
+    let practiceTtsAuto = false;
+    let ttsSequenceTimer = null;
     let dialoguePairs = [];
     let dialogueIndex = 0;
     let dialogueRoleMode = 'b-hidden'; // 'b-hidden' | 'a-hidden' | 'both-hidden'
     let dialogueRevealA = true;
     let dialogueRevealB = false;
+
+    function syncPracticeTtsButtons() {
+      const rateLbl = `${challengeTtsRate}x`;
+      ['practice-tts-rate-btn', 'dialogue-tts-rate-btn', 'tv-tts-rate-practice', 'tv-tts-rate-dialogue'].forEach(id => {
+        const el = document.getElementById(id);
+        if (el) el.innerText = rateLbl;
+      });
+      ['practice-tts-auto-btn', 'dialogue-tts-auto-btn'].forEach(id => {
+        const el = document.getElementById(id);
+        if (!el) return;
+        el.innerText = practiceTtsAuto ? '자동읽기 ON' : '자동읽기 OFF';
+        el.className = practiceTtsAuto
+          ? 'px-2.5 py-1.5 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-black border border-emerald-600 shadow-sm transition-all'
+          : 'px-2.5 py-1.5 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-600 text-xs font-black border border-slate-200 transition-all';
+      });
+      ['tv-tts-auto-practice', 'tv-tts-auto-dialogue'].forEach(id => {
+        const el = document.getElementById(id);
+        if (!el) return;
+        el.innerText = practiceTtsAuto ? '자동 ON' : '자동 OFF';
+        el.className = practiceTtsAuto
+          ? 'px-2 py-1 rounded-lg text-[10.5px] font-black bg-emerald-600 text-white'
+          : 'px-2 py-1 rounded-lg text-[10.5px] font-black bg-slate-800 hover:bg-slate-700 text-slate-300';
+      });
+    }
+
+    window.togglePracticeTtsAuto = () => {
+      practiceTtsAuto = !practiceTtsAuto;
+      syncPracticeTtsButtons();
+      window.showTemporaryToast(practiceTtsAuto ? '🔊 정답 공개 시 원어민 발음 자동 읽기 ON' : '🔇 자동 읽기 OFF', 1700);
+    };
+
+    window.cyclePracticeTtsRate = () => {
+      const rates = [0.75, 0.9, 1.05];
+      const idx = rates.indexOf(challengeTtsRate);
+      challengeTtsRate = rates[(idx + 1) % rates.length];
+      syncPracticeTtsButtons();
+      const lbl = challengeTtsRate <= 0.75 ? '0.75x (천천히)' : (challengeTtsRate >= 1.05 ? '1.05x (빠르게)' : '0.9x (보통)');
+      window.showTemporaryToast(`🔊 읽기 속도: ${lbl}`, 1500);
+    };
+
+    window.speakCurrentPracticeSentence = () => {
+      const cur = window.sentences?.[window.currentIndex];
+      const enText = cur ? (cur.en || []).join(' ').trim() : '';
+      if (!enText) {
+        window.showTemporaryToast('읽을 영어 문장이 없습니다.');
+        return;
+      }
+      speakEnglishText(enText, challengeTtsRate);
+    };
+
+    window.speakDialogueSide = (side) => {
+      const pair = dialoguePairs[dialogueIndex];
+      if (!pair) return;
+      const text = side === 'A' ? String(pair.aEn || '').trim() : String(pair.bEn || '').trim();
+      if (!text) {
+        window.showTemporaryToast('읽을 영어 문장이 없습니다.');
+        return;
+      }
+      speakEnglishText(text, challengeTtsRate);
+    };
+
+    window.speakDialogueSequence = () => {
+      const pair = dialoguePairs[dialogueIndex];
+      if (!pair) return;
+      const list = [String(pair.aEn || '').trim(), String(pair.bEn || '').trim()].filter(Boolean);
+      if (list.length === 0) {
+        window.showTemporaryToast('읽을 영어 대화가 없습니다.');
+        return;
+      }
+      speakEnglishSequence(list, challengeTtsRate, 420);
+    };
 
     function renderPracticeUI() {
       const listEl = document.getElementById('sentence-list');
@@ -7240,6 +8052,7 @@ Provide 2 to 3 balanced groups.`;
       if (revealBtn) {
         revealBtn.innerHTML = isPracticeAnswerVisible ? '<i class="fas fa-eye-slash"></i> 정답 숨기기' : '<i class="fas fa-eye"></i> 정답 확인';
       }
+      syncPracticeTtsButtons();
     }
 
     async function persistPracticeOrderToLesson() {
@@ -7268,6 +8081,7 @@ Provide 2 to 3 balanced groups.`;
     };
 
     window.selectPracticeIndex = (idx) => {
+      stopSpeechSynthesis();
       window.currentIndex = Number(idx) || 0;
       isPracticeAnswerVisible = false;
       renderPracticeUI();
@@ -7275,15 +8089,22 @@ Provide 2 to 3 balanced groups.`;
     window.toggleAnswer = () => {
       isPracticeAnswerVisible = !isPracticeAnswerVisible;
       renderPracticeUI();
+      if (isPracticeAnswerVisible && practiceTtsAuto) {
+        window.speakCurrentPracticeSentence();
+      } else if (!isPracticeAnswerVisible) {
+        stopSpeechSynthesis();
+      }
     };
     window.prevSentence = () => {
       if (!window.sentences.length) return;
+      stopSpeechSynthesis();
       window.currentIndex = (window.currentIndex - 1 + window.sentences.length) % window.sentences.length;
       isPracticeAnswerVisible = false;
       renderPracticeUI();
     };
     window.nextSentence = () => {
       if (!window.sentences.length) return;
+      stopSpeechSynthesis();
       window.currentIndex = (window.currentIndex + 1) % window.sentences.length;
       isPracticeAnswerVisible = false;
       renderPracticeUI();
@@ -7417,37 +8238,49 @@ Provide 2 to 3 balanced groups.`;
         bBox.innerHTML = `<div class="text-emerald-500 text-lg font-black mb-1">${escapeHtml(pair.bKo || '대답해 보세요!')}</div>
           <div class="text-emerald-400 opacity-70 text-base flex items-center justify-center gap-2"><i class="fas fa-lock"></i> 클릭하여 영어 대답 확인</div>`;
       }
+      syncPracticeTtsButtons();
     }
 
     window.toggleDialogueBox = (side) => {
       if (side === 'A') {
         dialogueRevealA = !dialogueRevealA;
         renderDialoguePractice();
+        if (dialogueRevealA && practiceTtsAuto) window.speakDialogueSide('A');
       } else if (side === 'B') {
         dialogueRevealB = !dialogueRevealB;
         renderDialoguePractice();
+        if (dialogueRevealB && practiceTtsAuto) window.speakDialogueSide('B');
       }
     };
     window.prevDialogueState = () => {
       if (!dialoguePairs.length) return;
+      stopSpeechSynthesis();
       dialogueIndex = (dialogueIndex - 1 + dialoguePairs.length) % dialoguePairs.length;
       resetDialogueRevealForMode();
       renderDialoguePractice();
     };
     window.nextDialogueState = () => {
       if (!dialoguePairs.length) return;
+      const prevA = dialogueRevealA;
+      const prevB = dialogueRevealB;
+      let movedNext = false;
       if (dialogueRoleMode === 'a-hidden') {
         if (!dialogueRevealA) dialogueRevealA = true;
-        else { dialogueIndex = (dialogueIndex + 1) % dialoguePairs.length; resetDialogueRevealForMode(); }
+        else { dialogueIndex = (dialogueIndex + 1) % dialoguePairs.length; resetDialogueRevealForMode(); movedNext = true; }
       } else if (dialogueRoleMode === 'both-hidden') {
         if (!dialogueRevealA) dialogueRevealA = true;
         else if (!dialogueRevealB) dialogueRevealB = true;
-        else { dialogueIndex = (dialogueIndex + 1) % dialoguePairs.length; resetDialogueRevealForMode(); }
+        else { dialogueIndex = (dialogueIndex + 1) % dialoguePairs.length; resetDialogueRevealForMode(); movedNext = true; }
       } else {
         if (!dialogueRevealB) dialogueRevealB = true;
-        else { dialogueIndex = (dialogueIndex + 1) % dialoguePairs.length; resetDialogueRevealForMode(); }
+        else { dialogueIndex = (dialogueIndex + 1) % dialoguePairs.length; resetDialogueRevealForMode(); movedNext = true; }
       }
+      if (movedNext) stopSpeechSynthesis();
       renderDialoguePractice();
+      if (!movedNext && practiceTtsAuto) {
+        if (!prevA && dialogueRevealA) window.speakDialogueSide('A');
+        else if (!prevB && dialogueRevealB) window.speakDialogueSide('B');
+      }
     };
     window.copyDialogueSentences = () => {
       if (!dialoguePairs.length) { window.showTemporaryToast('복사할 대화가 없습니다.'); return; }
@@ -7463,6 +8296,16 @@ Provide 2 to 3 balanced groups.`;
     document.addEventListener('keydown', (e) => {
       const tag = (e.target && e.target.tagName) ? e.target.tagName.toLowerCase() : '';
       const isTyping = tag === 'input' || tag === 'textarea' || tag === 'select' || Boolean(e.target?.isContentEditable);
+
+      // 학부모 알림장 모달 Esc 닫기
+      const parentReportModal = document.getElementById('parent-report-modal');
+      if (parentReportModal && !parentReportModal.classList.contains('hidden')) {
+        if (!isTyping && e.key === 'Escape') {
+          e.preventDefault();
+          window.closeParentReportModal();
+        }
+        return;
+      }
 
       // 반별 수업 히스토리 모달 Esc 닫기
       const historyModal = document.getElementById('group-history-modal');
@@ -7560,9 +8403,13 @@ Provide 2 to 3 balanced groups.`;
         if (e.code === 'ArrowRight') { e.preventDefault(); window.nextSentence(); }
         else if (e.code === 'ArrowLeft') { e.preventDefault(); window.prevSentence(); }
         else if (e.code === 'Space') { e.preventDefault(); window.toggleAnswer(); }
+        else if (!e.ctrlKey && !e.metaKey && !e.altKey && e.code === 'KeyS') { e.preventDefault(); window.speakCurrentPracticeSentence(); }
       } else if (window.activeMode === 'practice3') {
         if (e.code === 'ArrowRight' || e.code === 'Space') { e.preventDefault(); window.nextDialogueState(); }
         else if (e.code === 'ArrowLeft') { e.preventDefault(); window.prevDialogueState(); }
+        else if (!e.ctrlKey && !e.metaKey && !e.altKey && e.code === 'KeyS') { e.preventDefault(); window.speakDialogueSequence(); }
+        else if (!e.ctrlKey && !e.metaKey && !e.altKey && e.key === '1') { e.preventDefault(); window.speakDialogueSide('A'); }
+        else if (!e.ctrlKey && !e.metaKey && !e.altKey && e.key === '2') { e.preventDefault(); window.speakDialogueSide('B'); }
       }
     });
 
@@ -7761,11 +8608,27 @@ Return pure JSON only: {"english":"...","korean":"...","question":"..."}`;
     let challengeTtsRate = 0.9; // 0.75 | 0.9 | 1.05
 
     function stopSpeechSynthesis() {
+      if (ttsSequenceTimer) {
+        clearTimeout(ttsSequenceTimer);
+        ttsSequenceTimer = null;
+      }
       try {
         if (window.speechSynthesis && typeof window.speechSynthesis.cancel === 'function') {
           window.speechSynthesis.cancel();
         }
       } catch (_) {}
+    }
+
+    function pickPreferredEnglishVoice() {
+      try {
+        const voices = window.speechSynthesis && window.speechSynthesis.getVoices ? window.speechSynthesis.getVoices() : [];
+        return voices.find(v => /en[-_]US/i.test(v.lang) && /Samantha|Google US English|Alex|Natural/i.test(v.name))
+          || voices.find(v => /en[-_]US/i.test(v.lang))
+          || voices.find(v => /^en/i.test(v.lang))
+          || null;
+      } catch (_) {
+        return null;
+      }
     }
 
     function speakEnglishText(text, rate = challengeTtsRate) {
@@ -7776,19 +8639,47 @@ Return pure JSON only: {"english":"...","korean":"...","question":"..."}`;
         return;
       }
       try {
-        window.speechSynthesis.cancel();
+        stopSpeechSynthesis();
         const utter = new SpeechSynthesisUtterance(clean);
         utter.lang = 'en-US';
         utter.rate = Number(rate) || 0.9;
-        const voices = window.speechSynthesis.getVoices ? window.speechSynthesis.getVoices() : [];
-        const preferred = voices.find(v => /en[-_]US/i.test(v.lang) && /Samantha|Google US English|Alex|Natural/i.test(v.name))
-          || voices.find(v => /en[-_]US/i.test(v.lang))
-          || voices.find(v => /^en/i.test(v.lang));
+        const preferred = pickPreferredEnglishVoice();
         if (preferred) utter.voice = preferred;
         window.speechSynthesis.speak(utter);
       } catch (err) {
         console.warn('TTS error:', err);
       }
+    }
+
+    function speakEnglishSequence(texts, rate = challengeTtsRate, gapMs = 400) {
+      const queue = (Array.isArray(texts) ? texts : []).map(t => String(t || '').trim()).filter(Boolean);
+      if (queue.length === 0) return;
+      if (!('speechSynthesis' in window) || typeof SpeechSynthesisUtterance === 'undefined') {
+        window.showTemporaryToast('이 브라우저는 음성 읽기(TTS)를 지원하지 않습니다.');
+        return;
+      }
+      stopSpeechSynthesis();
+      const preferred = pickPreferredEnglishVoice();
+      let idx = 0;
+      const playNext = () => {
+        if (idx >= queue.length) return;
+        try {
+          const utter = new SpeechSynthesisUtterance(queue[idx]);
+          utter.lang = 'en-US';
+          utter.rate = Number(rate) || 0.9;
+          if (preferred) utter.voice = preferred;
+          utter.onend = () => {
+            idx++;
+            if (idx < queue.length) {
+              ttsSequenceTimer = setTimeout(playNext, gapMs);
+            }
+          };
+          window.speechSynthesis.speak(utter);
+        } catch (err) {
+          console.warn('TTS sequence error:', err);
+        }
+      };
+      playNext();
     }
 
     window.speakChallengeText = (text) => {
@@ -7811,6 +8702,7 @@ Return pure JSON only: {"english":"...","korean":"...","question":"..."}`;
       const rates = [0.75, 0.9, 1.05];
       const idx = rates.indexOf(challengeTtsRate);
       challengeTtsRate = rates[(idx + 1) % rates.length];
+      syncPracticeTtsButtons();
       renderChallengeUI();
       const lbl = challengeTtsRate <= 0.75 ? '0.75x (천천히)' : (challengeTtsRate >= 1.05 ? '1.05x (빠르게)' : '0.9x (보통)');
       window.showTemporaryToast(`🔊 읽기 속도: ${lbl}`, 1500);
