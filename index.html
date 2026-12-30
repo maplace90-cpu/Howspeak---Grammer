@@ -1019,7 +1019,7 @@
         <h3 class="text-lg font-black text-slate-900"><i class="fas fa-database text-indigo-600 mr-2"></i>데이터 백업 및 복구</h3>
         <button type="button" onclick="window.closeBackupModal()" class="w-8 h-8 rounded-xl bg-slate-100 text-slate-500"><i class="fas fa-times"></i></button>
       </div>
-      <p class="text-xs font-bold text-slate-500">전체 클래스의 교재 데이터, AI 개념분류표(`conceptBoard`), 연습 설정을 JSON 파일로 안전하게 백업하거나 복구합니다.</p>
+      <p class="text-xs font-bold text-slate-500">전체 클래스의 교재 데이터, AI 개념분류표(`conceptBoard`), 저장된 AI 챌린지 세트를 JSON 파일로 안전하게 백업하거나 복구합니다.</p>
       <div class="space-y-3">
         <button type="button" onclick="window.executeBackup()" class="w-full py-3 rounded-2xl bg-indigo-600 hover:bg-indigo-700 text-white text-sm font-black shadow-md">
           <i class="fas fa-download mr-2"></i>전체 데이터 JSON 다운로드
@@ -1226,6 +1226,7 @@
     const LOCAL_STORAGE_KEY = 'howspeak_grammar_pro_v2_data';
     const GEMINI_KEY_STORAGE = 'howspeak_gemini_api_key';
     const FIREBASE_CFG_STORAGE = 'howspeak_firebase_config';
+    const AI_CHALLENGE_SETS_STORAGE = 'howspeak_ai_challenge_sets_v1';
 
     const classes = [
       {
@@ -2599,9 +2600,10 @@ Provide 2 to 3 balanced groups.`;
     window.executeBackup = () => {
       try {
         const payload = {
-          version: '3.1',
+          version: '3.2',
           exportedAt: new Date().toISOString(),
-          lessonData: {}
+          lessonData: {},
+          aiChallengeSets: loadSavedAiChallengeSets()
         };
         classes.forEach(cls => {
           const src = window.lessonData[cls.id] || {};
@@ -2679,13 +2681,25 @@ Provide 2 to 3 balanced groups.`;
               restoredCount += Object.keys(cleanedCls).length;
             }
           });
-          if (restoredCount === 0) throw new Error('No class data found');
+          let restoredAiSetsCount = 0;
+          if (Array.isArray(parsed.aiChallengeSets)) {
+            const validSets = parsed.aiChallengeSets.filter(s => s && s.id && Array.isArray(s.items) && s.items.length > 0);
+            if (validSets.length > 0) {
+              const existing = loadSavedAiChallengeSets();
+              const existingMap = new Map(existing.map(s => [String(s.id), s]));
+              validSets.forEach(s => existingMap.set(String(s.id), s));
+              saveAiChallengeSetsList(Array.from(existingMap.values()));
+              restoredAiSetsCount = validSets.length;
+            }
+          }
+          if (restoredCount === 0 && restoredAiSetsCount === 0) throw new Error('No class data found');
           saveLocalLessonData();
           window.closeBackupModal();
           if (window.currentClass) window.renderClassParts(window.currentClass);
           else window.renderHome();
           const editNote = clearedSavedEditsCount > 0 ? ` · 이전 편집본 ${clearedSavedEditsCount}건 초기화(최신 양면 반영)` : '';
-          window.showTemporaryToast(`백업 복구 완료! (총 ${restoredCount}개 파트${editNote})`, 3200);
+          const aiSetNote = restoredAiSetsCount > 0 ? ` · AI 세트 ${restoredAiSetsCount}개 복구` : '';
+          window.showTemporaryToast(`백업 복구 완료! (총 ${restoredCount}개 파트${aiSetNote}${editNote})`, 3400);
         } catch (err) {
           window.showTemporaryToast('유효한 HowSpeak 백업 JSON 파일이 아닙니다.');
         } finally {
@@ -6561,9 +6575,258 @@ Return pure JSON only: {"english":"...","korean":"...","question":"..."}`;
     let challengeAnswerVisible = false;
     let challengeInPlay = false;
     let challengeInSummary = false;
+    let challengeShowInlineSave = false;
+    let challengeSaveNameDraft = '';
+    let challengeEditingSetId = null;
+    let challengeEditingSetName = '';
+    let challengeExportSetId = null;
+    let challengeExportWeekNum = null;
+    let challengeDeleteConfirmId = null;
     let challengeTimerInterval = null;
     let challengeTimerRemaining = 0;
     let challengeBoom = false;
+
+    function loadSavedAiChallengeSets() {
+      try {
+        const raw = localStorage.getItem(AI_CHALLENGE_SETS_STORAGE);
+        if (!raw) return [];
+        const parsed = JSON.parse(raw);
+        return Array.isArray(parsed) ? parsed.filter(s => s && s.id && Array.isArray(s.items) && s.items.length > 0) : [];
+      } catch (_) {
+        return [];
+      }
+    }
+
+    function saveAiChallengeSetsList(sets) {
+      try {
+        localStorage.setItem(AI_CHALLENGE_SETS_STORAGE, JSON.stringify(Array.isArray(sets) ? sets : []));
+        return true;
+      } catch (e) {
+        console.warn('AI sets save failed:', e);
+        return false;
+      }
+    }
+
+    function buildDefaultAiSetName(clsId) {
+      const weeks = getActiveSelectedWeeks(clsId);
+      const parts = [formatSelectedWeeksLabel(weeks)];
+      if (challengeAiSituation.trim()) parts.push(challengeAiSituation.trim().slice(0, 12));
+      if (challengeAiGrammar.trim()) parts.push(challengeAiGrammar.trim().slice(0, 12));
+      if (parts.length === 1) {
+        const effDiff = getEffectiveChallengeDifficulty(clsId);
+        parts.push(effDiff.profile.shortLabel);
+      }
+      return parts.join(' · ');
+    }
+
+    window.toggleChallengeInlineSave = (show) => {
+      challengeShowInlineSave = (typeof show === 'boolean') ? show : !challengeShowInlineSave;
+      if (challengeShowInlineSave && !challengeSaveNameDraft && window.currentClass) {
+        challengeSaveNameDraft = buildDefaultAiSetName(window.currentClass.id);
+      }
+      renderChallengeUI();
+    };
+
+    window.setChallengeSaveNameDraft = (val) => {
+      challengeSaveNameDraft = String(val || '');
+    };
+
+    window.saveCurrentChallengeSet = (inputId) => {
+      if (!window.currentClass) return;
+      const baseItems = (challengeOriginalItems && challengeOriginalItems.length > 0) ? challengeOriginalItems : challengeItems;
+      if (!baseItems.length) {
+        window.showTemporaryToast('저장할 챌린지 문장이 없습니다.');
+        return;
+      }
+      const inp = inputId ? document.getElementById(inputId) : null;
+      const rawName = (inp ? inp.value : challengeSaveNameDraft || '').trim();
+      const name = rawName || buildDefaultAiSetName(window.currentClass.id);
+      const clsId = window.currentClass.id;
+      const weeks = getActiveSelectedWeeks(clsId);
+      const effDiff = getEffectiveChallengeDifficulty(clsId);
+
+      const newSet = {
+        id: `aiset_${Date.now()}_${Math.random().toString(36).slice(2, 6)}`,
+        name,
+        clsId,
+        weeks,
+        grammarPoint: challengeAiGrammar.trim(),
+        situation: challengeAiSituation.trim(),
+        difficulty: effDiff.key,
+        sentenceType: challengeWeekSentenceType,
+        createdAt: new Date().toISOString(),
+        items: baseItems.map(it => ({
+          ko: String(it.ko || '').trim(),
+          en: String(it.en || '').trim(),
+          weekNum: Number(it.weekNum) || weeks[0] || 1,
+          tag: String(it.tag || 'AI 생성')
+        }))
+      };
+
+      const list = loadSavedAiChallengeSets();
+      list.unshift(newSet);
+      if (saveAiChallengeSetsList(list)) {
+        challengeShowInlineSave = false;
+        challengeSaveNameDraft = '';
+        renderChallengeUI();
+        window.showTemporaryToast(`💾 "${name}" (${newSet.items.length}문장) 세트가 저장되었습니다!`);
+      } else {
+        window.showTemporaryToast('저장 공간 부족으로 세트를 저장하지 못했습니다.');
+      }
+    };
+
+    window.loadSavedAiChallengeSet = (setId) => {
+      const list = loadSavedAiChallengeSets();
+      const target = list.find(s => String(s.id) === String(setId));
+      if (!target || !Array.isArray(target.items) || target.items.length === 0) {
+        window.showTemporaryToast('저장된 세트를 찾을 수 없습니다.');
+        return;
+      }
+      beginChallengeSession(target.items, false);
+      window.showTemporaryToast(`📚 "${target.name}" (${target.items.length}문장) 세트를 불러왔습니다!`);
+    };
+
+    window.startRenameSavedAiSet = (setId) => {
+      const list = loadSavedAiChallengeSets();
+      const target = list.find(s => String(s.id) === String(setId));
+      if (!target) return;
+      challengeEditingSetId = String(setId);
+      challengeEditingSetName = target.name || '';
+      challengeExportSetId = null;
+      challengeDeleteConfirmId = null;
+      renderChallengeUI();
+    };
+
+    window.cancelRenameSavedAiSet = () => {
+      challengeEditingSetId = null;
+      challengeEditingSetName = '';
+      renderChallengeUI();
+    };
+
+    window.confirmRenameSavedAiSet = (setId, inputId) => {
+      const inp = document.getElementById(inputId);
+      const nextName = String(inp ? inp.value : challengeEditingSetName).trim();
+      if (!nextName) {
+        window.showTemporaryToast('세트 이름을 입력해 주세요.');
+        return;
+      }
+      const list = loadSavedAiChallengeSets();
+      const target = list.find(s => String(s.id) === String(setId));
+      if (!target) return;
+      target.name = nextName;
+      saveAiChallengeSetsList(list);
+      challengeEditingSetId = null;
+      challengeEditingSetName = '';
+      renderChallengeUI();
+      window.showTemporaryToast('세트 이름이 변경되었습니다!');
+    };
+
+    window.deleteSavedAiChallengeSet = (setId) => {
+      const idStr = String(setId);
+      if (challengeDeleteConfirmId !== idStr) {
+        challengeDeleteConfirmId = idStr;
+        renderChallengeUI();
+        return;
+      }
+      const list = loadSavedAiChallengeSets().filter(s => String(s.id) !== idStr);
+      saveAiChallengeSetsList(list);
+      challengeDeleteConfirmId = null;
+      if (challengeExportSetId === idStr) challengeExportSetId = null;
+      if (challengeEditingSetId === idStr) challengeEditingSetId = null;
+      renderChallengeUI();
+      window.showTemporaryToast('저장된 AI 세트가 삭제되었습니다.');
+    };
+
+    window.toggleExportSavedAiSet = (setId) => {
+      const idStr = String(setId);
+      if (challengeExportSetId === idStr) {
+        challengeExportSetId = null;
+      } else {
+        challengeExportSetId = idStr;
+        challengeEditingSetId = null;
+        challengeDeleteConfirmId = null;
+        if (window.currentClass) {
+          const clsData = window.lessonData[window.currentClass.id] || {};
+          const allNums = Object.keys(clsData).map(Number).filter(n => !isNaN(n) && clsData[n]).sort((a, b) => a - b);
+          const list = loadSavedAiChallengeSets();
+          const target = list.find(s => String(s.id) === idStr);
+          const defaultWeek = (target && Array.isArray(target.weeks) && allNums.includes(Number(target.weeks[0])))
+            ? Number(target.weeks[0])
+            : (allNums[0] || 1);
+          challengeExportWeekNum = defaultWeek;
+        }
+      }
+      renderChallengeUI();
+    };
+
+    window.setChallengeExportWeekNum = (val) => {
+      challengeExportWeekNum = Number(val) || 1;
+    };
+
+    window.appendSavedAiSetToLesson = async (setId, targetField) => {
+      if (!window.currentClass) return;
+      const clsId = window.currentClass.id;
+      const list = loadSavedAiChallengeSets();
+      const target = list.find(s => String(s.id) === String(setId));
+      if (!target || !Array.isArray(target.items) || target.items.length === 0) return;
+
+      const wNum = Number(challengeExportWeekNum);
+      const weekObj = window.lessonData[clsId]?.[wNum];
+      if (!weekObj) {
+        window.showTemporaryToast(`${wNum}주차 데이터를 찾을 수 없습니다.`);
+        return;
+      }
+
+      const field = targetField === 'expansion' ? 'expansion' : 'p2';
+      let addedCount = 0;
+
+      if (field === 'p2') {
+        const existingSets = getSentenceSets(weekObj.p2 || '');
+        const existingKeys = new Set(existingSets.map(s => (s.en || []).join(' ').trim().toLowerCase().replace(/[^a-z0-9]/g, '')));
+        const toAddLines = [];
+        target.items.forEach(it => {
+          const enKey = String(it.en || '').trim().toLowerCase().replace(/[^a-z0-9]/g, '');
+          if (!it.ko || !it.en || (enKey && existingKeys.has(enKey))) return;
+          if (enKey) existingKeys.add(enKey);
+          toAddLines.push(String(it.ko).trim(), String(it.en).trim());
+          addedCount++;
+        });
+        if (addedCount === 0) {
+          window.showTemporaryToast(`${wNum}주차 문장 쑥쑥(p2)에 이미 모든 문장이 들어 있습니다.`);
+          return;
+        }
+        const prevText = String(weekObj.p2 || '').trim();
+        weekObj.p2 = prevText ? `${prevText}\n${toAddLines.join('\n')}` : toAddLines.join('\n');
+      } else {
+        const existingLines = String(weekObj.expansion || '').split('\n').map(l => l.trim()).filter(Boolean);
+        const existingKeys = new Set(existingLines.map(l => {
+          const pts = l.split('/');
+          return (pts.length > 1 ? pts.slice(1).join('/') : l).trim().toLowerCase().replace(/[^a-z0-9]/g, '');
+        }));
+        const toAddLines = [];
+        target.items.forEach(it => {
+          const enKey = String(it.en || '').trim().toLowerCase().replace(/[^a-z0-9]/g, '');
+          if (!it.ko || !it.en || (enKey && existingKeys.has(enKey))) return;
+          if (enKey) existingKeys.add(enKey);
+          toAddLines.push(`${String(it.ko).trim()} / ${String(it.en).trim()}`);
+          addedCount++;
+        });
+        if (addedCount === 0) {
+          window.showTemporaryToast(`${wNum}주차 문장 확장(expansion)에 이미 모든 문장이 들어 있습니다.`);
+          return;
+        }
+        const prevText = String(weekObj.expansion || '').trim();
+        weekObj.expansion = prevText ? `${prevText}\n${toAddLines.join('\n')}` : toAddLines.join('\n');
+      }
+
+      if (weekObj.savedEdits) delete weekObj.savedEdits.textbook;
+      await window.saveClassCloud(clsId);
+      challengeExportSetId = null;
+      window.renderClassParts(window.currentClass);
+      renderChallengeUI();
+      const fieldLabel = field === 'p2' ? '문장 쑥쑥(p2)' : '문장 확장(expansion)';
+      window.showTemporaryToast(`✅ ${wNum}주차 ${fieldLabel}에 ${addedCount}문장이 추가되었습니다!`, 2800);
+    };
 
     function getActiveSelectedWeeks(clsId) {
       const clsData = window.lessonData[clsId] || {};
@@ -6657,6 +6920,11 @@ Return pure JSON only: {"english":"...","korean":"...","question":"..."}`;
       challengeAiDifficultyOverride = 'auto';
       challengeInPlay = false;
       challengeInSummary = false;
+      challengeShowInlineSave = false;
+      challengeSaveNameDraft = '';
+      challengeEditingSetId = null;
+      challengeExportSetId = null;
+      challengeDeleteConfirmId = null;
       challengeMarks = {};
       stopChallengeTimer();
       const badge = document.getElementById('challenge-class-badge');
@@ -6909,6 +7177,8 @@ Return ONLY a valid JSON array of ${askCount} unique objects:
       challengeAnswerVisible = false;
       challengeInPlay = true;
       challengeInSummary = false;
+      challengeShowInlineSave = false;
+      challengeSaveNameDraft = window.currentClass ? buildDefaultAiSetName(window.currentClass.id) : '';
       startChallengeTimer();
       renderChallengeUI();
     }
@@ -7153,6 +7423,64 @@ Return ONLY a valid JSON array of ${askCount} unique objects:
             <button type="button" ${challengeAiLoading ? 'disabled' : ''} onclick="window.startClassChallenge()" class="w-full py-4 rounded-2xl ${challengeAiLoading ? 'bg-amber-500' : 'bg-indigo-600 hover:bg-indigo-700'} text-white font-black text-base shadow-xl transition-all">
               <i class="fas ${challengeAiLoading ? 'fa-spinner fa-spin' : 'fa-play'} mr-2"></i>${challengeAiLoading ? 'AI 새 문장 생성 중...' : (challengeSourceMode === 'ai' ? '✨ AI 새 문장 10개 생성 & 챌린지 시작!' : '랜덤 10문장 챌린지 시작!')}
             </button>
+
+            ${(() => {
+              const allSavedSets = loadSavedAiChallengeSets();
+              const clsSavedSets = allSavedSets.filter(s => !s.clsId || s.clsId === clsId);
+              if (clsSavedSets.length === 0) {
+                return `
+                <div class="bg-slate-50 rounded-2xl p-3.5 border border-dashed border-slate-300 text-center text-xs font-bold text-slate-400">
+                  <i class="fas fa-bookmark mr-1.5"></i>저장된 AI 세트가 아직 없습니다. 챌린지 진행 중 또는 완료 화면에서 [💾 세트 저장]을 눌러 보관해 보세요.
+                </div>`;
+              }
+              return `
+              <div class="bg-slate-50 rounded-2xl p-4 border border-slate-200 space-y-3">
+                <div class="flex items-center justify-between gap-2">
+                  <span class="text-xs font-black text-slate-800"><i class="fas fa-bookmark text-indigo-600 mr-1.5"></i>저장된 AI 세트 목록 (${clsSavedSets.length}개)</span>
+                  <span class="text-[10.5px] font-bold text-slate-400">바로 시작 · 교재(p2/확장) 추가 · 이름 변경</span>
+                </div>
+                <div class="space-y-2 max-h-64 overflow-y-auto pr-0.5">
+                  ${clsSavedSets.map(set => {
+                    const sid = String(set.id);
+                    const dateStr = set.createdAt ? new Date(set.createdAt).toLocaleDateString('ko-KR') : '';
+                    const isRenaming = challengeEditingSetId === sid;
+                    const isExporting = challengeExportSetId === sid;
+                    const isConfirmDel = challengeDeleteConfirmId === sid;
+                    const renameInputId = `rename-aiset-${sid.replace(/[^a-zA-Z0-9_-]/g, '')}`;
+                    return `
+                    <div class="p-3 rounded-xl bg-white border border-slate-200 space-y-2">
+                      ${isRenaming ? `
+                      <div class="flex items-center gap-1.5">
+                        <input id="${renameInputId}" type="text" value="${escapeHtml(challengeEditingSetName)}" class="flex-1 px-2.5 py-1.5 rounded-lg border border-indigo-300 text-xs font-bold text-slate-800 focus:outline-none focus:ring-2 focus:ring-indigo-400">
+                        <button type="button" onclick="window.confirmRenameSavedAiSet('${escapeHtml(sid)}', '${renameInputId}')" class="px-2.5 py-1.5 rounded-lg bg-indigo-600 hover:bg-indigo-700 text-white text-[11px] font-black">저장</button>
+                        <button type="button" onclick="window.cancelRenameSavedAiSet()" class="px-2 py-1.5 rounded-lg bg-slate-100 hover:bg-slate-200 text-slate-600 text-[11px] font-black">취소</button>
+                      </div>` : `
+                      <div class="flex items-start justify-between gap-2 flex-wrap">
+                        <div class="min-w-0">
+                          <div class="text-xs font-black text-slate-900 truncate">${escapeHtml(set.name)}</div>
+                          <div class="text-[10.5px] font-bold text-slate-400 mt-0.5">${set.items.length}문장${set.grammarPoint ? ` · ${escapeHtml(set.grammarPoint)}` : ''}${set.situation ? ` · ${escapeHtml(set.situation)}` : ''}${dateStr ? ` · ${dateStr}` : ''}</div>
+                        </div>
+                        <div class="flex items-center gap-1 shrink-0 flex-wrap">
+                          <button type="button" onclick="window.loadSavedAiChallengeSet('${escapeHtml(sid)}')" class="px-2.5 py-1 rounded-lg bg-indigo-600 hover:bg-indigo-700 text-white text-[11px] font-black shadow-sm">▶ 시작</button>
+                          <button type="button" onclick="window.toggleExportSavedAiSet('${escapeHtml(sid)}')" class="px-2 py-1 rounded-lg border text-[11px] font-black ${isExporting ? 'bg-emerald-600 text-white border-emerald-600' : 'bg-emerald-50 hover:bg-emerald-100 text-emerald-700 border-emerald-200'}">📥 교재 추가</button>
+                          <button type="button" onclick="window.startRenameSavedAiSet('${escapeHtml(sid)}')" class="px-2 py-1 rounded-lg bg-slate-100 hover:bg-slate-200 text-slate-600 text-[11px] font-black" title="이름 변경">✏️</button>
+                          <button type="button" onclick="window.deleteSavedAiChallengeSet('${escapeHtml(sid)}')" class="px-2 py-1 rounded-lg text-[11px] font-black ${isConfirmDel ? 'bg-rose-600 text-white' : 'bg-rose-50 hover:bg-rose-100 text-rose-600'}">${isConfirmDel ? '삭제 확인' : '🗑️'}</button>
+                        </div>
+                      </div>`}
+                      ${isExporting ? `
+                      <div class="pt-2 border-t border-slate-100 flex items-center gap-1.5 flex-wrap">
+                        <span class="text-[11px] font-black text-emerald-800">추가할 주차:</span>
+                        <select onchange="window.setChallengeExportWeekNum(this.value)" class="px-2 py-1 rounded-lg border border-emerald-300 bg-emerald-50/50 text-xs font-black text-slate-800">
+                          ${allNums.map(n => `<option value="${n}" ${Number(challengeExportWeekNum) === n ? 'selected' : ''}>${n}주차 (${escapeHtml((clsData[n]?.title || '').slice(0, 14))})</option>`).join('')}
+                        </select>
+                        <button type="button" onclick="window.appendSavedAiSetToLesson('${escapeHtml(sid)}', 'p2')" class="px-2.5 py-1 rounded-lg bg-indigo-600 hover:bg-indigo-700 text-white text-[11px] font-black">📘 문장 쑥쑥(p2)에 추가</button>
+                        <button type="button" onclick="window.appendSavedAiSetToLesson('${escapeHtml(sid)}', 'expansion')" class="px-2.5 py-1 rounded-lg bg-fuchsia-600 hover:bg-fuchsia-700 text-white text-[11px] font-black">✨ 문장 확장(expansion)에 추가</button>
+                      </div>` : ''}
+                    </div>`;
+                  }).join('')}
+                </div>
+              </div>`;
+            })()}
           </div>
         `;
         return;
@@ -7198,6 +7526,13 @@ Return ONLY a valid JSON array of ${askCount} unique objects:
               </button>
             </div>
 
+            <!-- 💾 세트 저장 바 -->
+            <div class="p-3 rounded-2xl bg-amber-50/70 border border-amber-200 flex items-center gap-2 flex-wrap">
+              <span class="text-xs font-black text-amber-900 shrink-0"><i class="fas fa-floppy-disk text-amber-600 mr-1"></i>세트 저장</span>
+              <input id="challenge-summary-save-name" type="text" value="${escapeHtml(challengeSaveNameDraft || buildDefaultAiSetName(clsId))}" oninput="window.setChallengeSaveNameDraft(this.value)" placeholder="예: 2주차 카페·과거시제" class="flex-1 min-w-[160px] px-3 py-1.5 rounded-xl border border-amber-300 bg-white text-xs font-bold text-slate-800 focus:outline-none focus:ring-2 focus:ring-amber-400">
+              <button type="button" onclick="window.saveCurrentChallengeSet('challenge-summary-save-name')" class="px-3.5 py-1.5 rounded-xl bg-amber-500 hover:bg-amber-600 text-white text-xs font-black shadow-sm shrink-0">💾 세트 저장 (${totalOrig}문장)</button>
+            </div>
+
             <div class="bg-slate-50 rounded-2xl border border-slate-200 p-3 max-h-60 overflow-y-auto space-y-2 text-left">
               ${challengeItems.map((it, idx) => {
                 const mk = challengeMarks[idx];
@@ -7241,8 +7576,9 @@ Return ONLY a valid JSON array of ${askCount} unique objects:
       body.innerHTML = `
         <div class="text-center space-y-5 py-2">
           <div class="flex items-center justify-between gap-2 flex-wrap">
-            <div class="flex items-center gap-1.5">
+            <div class="flex items-center gap-1.5 flex-wrap">
               <button type="button" onclick="window.restartChallengeSetup()" class="px-3 py-1.5 rounded-xl bg-slate-100 text-slate-600 text-xs font-black hover:bg-slate-200"><i class="fas fa-sliders mr-1"></i>설정으로</button>
+              <button type="button" onclick="window.toggleChallengeInlineSave()" class="px-3 py-1.5 rounded-xl ${challengeShowInlineSave ? 'bg-amber-500 text-white border-amber-500' : 'bg-amber-50 text-amber-800 border-amber-200 hover:bg-amber-100'} border text-xs font-black" title="현재 세트를 이름과 함께 저장">💾 세트 저장</button>
               <button type="button" onclick="window.copyChallengeSentences()" class="px-3 py-1.5 rounded-xl bg-indigo-50 text-indigo-700 border border-indigo-200 text-xs font-black hover:bg-indigo-100" title="현재 챌린지 전체 한/영 문장 복사">📋 전체 복사</button>
             </div>
             <div class="flex items-center gap-2">
@@ -7250,6 +7586,13 @@ Return ONLY a valid JSON array of ${askCount} unique objects:
               <span class="text-sm font-black text-slate-400">${challengeIndex + 1} / ${challengeItems.length}</span>
             </div>
           </div>
+
+          ${challengeShowInlineSave ? `
+          <div class="p-3 rounded-2xl bg-amber-50 border border-amber-200 flex items-center gap-2 flex-wrap text-left">
+            <input id="challenge-play-save-name" type="text" value="${escapeHtml(challengeSaveNameDraft || buildDefaultAiSetName(clsId))}" oninput="window.setChallengeSaveNameDraft(this.value)" placeholder="세트 이름 (예: 2주차 카페·과거시제)" class="flex-1 min-w-[160px] px-3 py-1.5 rounded-xl border border-amber-300 bg-white text-xs font-bold text-slate-800 focus:outline-none focus:ring-2 focus:ring-amber-400">
+            <button type="button" onclick="window.saveCurrentChallengeSet('challenge-play-save-name')" class="px-3 py-1.5 rounded-xl bg-amber-500 hover:bg-amber-600 text-white text-xs font-black shadow-sm">저장</button>
+            <button type="button" onclick="window.toggleChallengeInlineSave(false)" class="px-2.5 py-1.5 rounded-xl bg-white border border-slate-200 text-slate-600 text-xs font-black">취소</button>
+          </div>` : ''}
 
           ${timerBadge ? `<div>${timerBadge}</div>` : ''}
 
