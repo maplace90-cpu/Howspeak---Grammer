@@ -745,6 +745,26 @@
       <!-- 선택된 수업 반 진도 요약 대시보드 (건너뛴 것 · 다음 할 것 · 복습 꺼내기) -->
       <div id="group-progress-dashboard" class="hidden"></div>
 
+      <!-- 파트 상태별 필터 & 키워드 검색 바 -->
+      <div id="parts-filter-bar" class="hidden bg-white rounded-2xl p-3.5 sm:p-4 border border-slate-200 shadow-sm space-y-2.5">
+        <div class="flex flex-col sm:flex-row items-stretch sm:items-center justify-between gap-2.5">
+          <div class="relative flex-1 min-w-0">
+            <i class="fas fa-magnifying-glass text-slate-400 text-xs absolute left-3.5 top-1/2 -translate-y-1/2 pointer-events-none"></i>
+            <input type="text" id="parts-search-input" oninput="window.setPartSearchQuery(this.value)" onkeydown="window.handlePartsSearchKeydown(event)" placeholder="파트 번호 · 제목 · 문법 표현 · 예문 · 메모 검색... (단축키 /)" class="w-full pl-9 pr-9 py-2 rounded-xl border border-slate-200 bg-slate-50 focus:bg-white text-xs sm:text-sm font-bold text-slate-800 placeholder:text-slate-400 focus:outline-none focus:ring-2 focus:ring-indigo-400 transition-all">
+            <button type="button" id="parts-search-clear-btn" onclick="window.clearPartSearchQuery()" class="hidden w-6 h-6 rounded-lg bg-slate-200 hover:bg-slate-300 text-slate-600 text-[10px] flex items-center justify-center absolute right-2 top-1/2 -translate-y-1/2" title="검색어 지우기 (Esc)">
+              <i class="fas fa-times"></i>
+            </button>
+          </div>
+          <div class="flex items-center justify-between sm:justify-end gap-2 shrink-0">
+            <span id="parts-filter-summary" class="text-[11px] font-black text-slate-500">전체 0개</span>
+            <button type="button" id="parts-filter-reset-btn" onclick="window.resetPartFilters()" class="hidden px-2.5 py-1.5 rounded-xl bg-slate-100 hover:bg-rose-50 text-slate-600 hover:text-rose-700 text-[11px] font-black transition-all">
+              <i class="fas fa-rotate-left mr-1"></i>필터 초기화
+            </button>
+          </div>
+        </div>
+        <div id="parts-status-tabs" class="flex items-center gap-1.5 flex-wrap"></div>
+      </div>
+
       <div id="parts-grid" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-5"></div>
     </section>
   </main>
@@ -3621,45 +3641,86 @@ Provide 2 to 3 balanced groups.`;
       if (target) window.renderClassParts(target);
     };
 
-    window.renderClassParts = (cls) => {
-      if (!cls) return;
-      const isSwitchingClass = !window.currentClass || window.currentClass.id !== cls.id;
-      window.currentClass = cls;
-      if (isSwitchingClass) {
-        babySimpleModeOverride = null;
-        basicShowExpansion = (cls.id !== 'baby');
-      }
-      document.getElementById('home-view')?.classList.add('hidden');
-      document.getElementById('class-view')?.classList.remove('hidden');
-      syncUrlHash(cls.id, null, null);
+    let partStatusFilter = 'all'; // 'all' | 'todo' | 'done' | 'skipped' | 'review' | 'memo' | 'no-story'
+    let partSearchQuery = '';
 
+    window.setPartStatusFilter = (filterKey) => {
+      partStatusFilter = filterKey || 'all';
+      if (window.currentClass) renderPartsFilterAndGrid(window.currentClass);
+    };
+
+    window.setPartSearchQuery = (val) => {
+      partSearchQuery = String(val || '');
+      if (window.currentClass) renderPartsFilterAndGrid(window.currentClass);
+    };
+
+    window.clearPartSearchQuery = () => {
+      partSearchQuery = '';
+      const inp = document.getElementById('parts-search-input');
+      if (inp) {
+        inp.value = '';
+        inp.focus();
+      }
+      if (window.currentClass) renderPartsFilterAndGrid(window.currentClass);
+    };
+
+    window.resetPartFilters = () => {
+      partStatusFilter = 'all';
+      partSearchQuery = '';
+      const inp = document.getElementById('parts-search-input');
+      if (inp) inp.value = '';
+      if (window.currentClass) renderPartsFilterAndGrid(window.currentClass);
+    };
+
+    window.handlePartsSearchKeydown = (e) => {
+      if (e.key === 'Escape') {
+        e.preventDefault();
+        if (partSearchQuery) {
+          partSearchQuery = '';
+          if (e.target) e.target.value = '';
+          if (window.currentClass) renderPartsFilterAndGrid(window.currentClass);
+        } else {
+          e.target?.blur();
+        }
+      }
+    };
+
+    function matchesPartSearchQuery(num, w, memo, rawQuery) {
+      const q = String(rawQuery || '').trim().toLowerCase();
+      if (!q) return true;
+      const tokens = q.split(/\s+/).filter(Boolean);
+      const haystack = [
+        `part ${num}`,
+        `part${num}`,
+        `${num}주차`,
+        String(num),
+        w?.title || '',
+        w?.keyExp || '',
+        w?.p2 || '',
+        w?.p1 || '',
+        w?.expansion || '',
+        memo || ''
+      ].join(' ').toLowerCase();
+      return tokens.every(tok => haystack.includes(tok));
+    }
+
+    function renderPartsFilterAndGrid(cls) {
+      if (!cls) return;
       const clsData = window.lessonData[cls.id] || {};
       const partNums = Object.keys(clsData).map(Number).filter(n => !isNaN(n) && clsData[n]).sort((a, b) => a - b);
       const theme = getThemeStyles(cls.id);
 
-      const badgeEl = document.getElementById('class-view-badge');
-      const countEl = document.getElementById('class-view-count');
-      const titleEl = document.getElementById('class-view-title');
-      const descEl = document.getElementById('class-view-desc');
-      if (badgeEl) {
-        badgeEl.innerText = cls.badge;
-        badgeEl.style.backgroundColor = theme.giuHex;
-      }
-      if (countEl) countEl.innerText = `${partNums.length} Parts`;
-      if (titleEl) titleEl.innerText = cls.name;
-      if (descEl) descEl.innerText = cls.desc;
-
-      updateActiveGroupNavPill();
-      renderGroupProgressDashboard(cls);
-
-      const activeGrp = getActiveStudyGroup();
-      const matchedGrp = (activeGrp && activeGrp.clsId === cls.id) ? activeGrp : null;
-      const grpProg = matchedGrp && matchedGrp.progress ? matchedGrp.progress : {};
-
+      const filterBar = document.getElementById('parts-filter-bar');
+      const tabsEl = document.getElementById('parts-status-tabs');
+      const summaryEl = document.getElementById('parts-filter-summary');
+      const clearBtn = document.getElementById('parts-search-clear-btn');
+      const resetBtn = document.getElementById('parts-filter-reset-btn');
+      const searchInp = document.getElementById('parts-search-input');
       const grid = document.getElementById('parts-grid');
       if (!grid) return;
 
       if (partNums.length === 0) {
+        filterBar?.classList.add('hidden');
         grid.innerHTML = `
           <div class="col-span-full bg-white rounded-3xl p-12 text-center border-2 border-dashed border-slate-200 space-y-3">
             <div class="text-slate-400 text-3xl"><i class="fas fa-folder-open"></i></div>
@@ -3670,7 +3731,23 @@ Provide 2 to 3 balanced groups.`;
         return;
       }
 
-      grid.innerHTML = partNums.map(num => {
+      filterBar?.classList.remove('hidden');
+      if (searchInp && document.activeElement !== searchInp && searchInp.value !== partSearchQuery) {
+        searchInp.value = partSearchQuery;
+      }
+
+      const activeGrp = getActiveStudyGroup();
+      const matchedGrp = (activeGrp && activeGrp.clsId === cls.id) ? activeGrp : null;
+      const grpProg = matchedGrp && matchedGrp.progress ? matchedGrp.progress : {};
+      const grpStats = matchedGrp ? computeGroupProgressStats(matchedGrp) : null;
+      const skippedSet = new Set(grpStats ? grpStats.skippedParts : []);
+
+      // 반 선택이 해제된 경우 반 전용 상태 필터는 자동으로 'all'로 복귀
+      if (!matchedGrp && ['todo', 'done', 'skipped', 'review', 'memo'].includes(partStatusFilter)) {
+        partStatusFilter = 'all';
+      }
+
+      const enriched = partNums.map(num => {
         const w = clsData[num];
         const p2Count = getSentenceSets(w.p2 || '').length;
         const expCount = String(w.expansion || '').split('\n').map(l => l.trim()).filter(Boolean).length;
@@ -3683,15 +3760,88 @@ Provide 2 to 3 balanced groups.`;
         const pDaysAgo = (matchedGrp && pStatus === 'done' && pLastTouch) ? calcDaysSince(pLastTouch) : 0;
         const pReviewCycle = matchedGrp ? getGroupReviewCycleDays(matchedGrp) : 14;
         const pNeedsReview = Boolean(matchedGrp && pStatus === 'done' && pLastTouch && pDaysAgo >= pReviewCycle);
+        const pIsSkipped = Boolean(matchedGrp && skippedSet.has(num));
         const pMemo = pRec ? (pRec.memo || '') : '';
+        return {
+          num, w, p2Count, expCount, hasStory,
+          pStatus, pDate, pRevDate, pDaysAgo, pNeedsReview, pIsSkipped, pMemo
+        };
+      });
+
+      // 상태별 카운트 계산
+      const counts = {
+        all: enriched.length,
+        todo: enriched.filter(e => e.pStatus !== 'done' && !e.pIsSkipped).length,
+        done: enriched.filter(e => e.pStatus === 'done').length,
+        skipped: enriched.filter(e => e.pIsSkipped).length,
+        review: enriched.filter(e => e.pNeedsReview).length,
+        memo: enriched.filter(e => Boolean(e.pMemo)).length,
+        'no-story': enriched.filter(e => !e.hasStory).length
+      };
+
+      // 상태 필터 + 키워드 검색 적용
+      const filtered = enriched.filter(e => {
+        if (partStatusFilter === 'todo' && (e.pStatus === 'done' || e.pIsSkipped)) return false;
+        if (partStatusFilter === 'done' && e.pStatus !== 'done') return false;
+        if (partStatusFilter === 'skipped' && !e.pIsSkipped) return false;
+        if (partStatusFilter === 'review' && !e.pNeedsReview) return false;
+        if (partStatusFilter === 'memo' && !e.pMemo) return false;
+        if (partStatusFilter === 'no-story' && e.hasStory) return false;
+        return matchesPartSearchQuery(e.num, e.w, e.pMemo, partSearchQuery);
+      });
+
+      const hasActiveFilter = partStatusFilter !== 'all' || partSearchQuery.trim() !== '';
+      clearBtn?.classList.toggle('hidden', !partSearchQuery);
+      resetBtn?.classList.toggle('hidden', !hasActiveFilter);
+      if (summaryEl) {
+        summaryEl.innerText = hasActiveFilter
+          ? `검색/필터 결과 ${filtered.length} / ${enriched.length}개`
+          : `전체 ${enriched.length}개 파트`;
+      }
+
+      if (tabsEl) {
+        const tabsDef = matchedGrp
+          ? [
+              { k: 'all', lbl: '전체', cnt: counts.all, activeCls: 'bg-slate-900 text-white border-slate-900', idleCls: 'bg-slate-50 text-slate-600 border-slate-200 hover:bg-slate-100' },
+              { k: 'todo', lbl: '⬜ 미진행', cnt: counts.todo, activeCls: 'bg-indigo-600 text-white border-indigo-600', idleCls: 'bg-white text-slate-700 border-slate-200 hover:bg-indigo-50 hover:border-indigo-200' },
+              { k: 'done', lbl: '✅ 완료', cnt: counts.done, activeCls: 'bg-emerald-600 text-white border-emerald-600', idleCls: 'bg-emerald-50/60 text-emerald-800 border-emerald-200 hover:bg-emerald-100' },
+              { k: 'skipped', lbl: '⏭️ 건너뜀', cnt: counts.skipped, activeCls: 'bg-amber-500 text-white border-amber-500', idleCls: 'bg-amber-50/60 text-amber-800 border-amber-200 hover:bg-amber-100' },
+              { k: 'review', lbl: '🔔 복습 추천', cnt: counts.review, activeCls: 'bg-rose-600 text-white border-rose-600', idleCls: 'bg-rose-50/60 text-rose-700 border-rose-200 hover:bg-rose-100' },
+              { k: 'memo', lbl: '📝 메모 있음', cnt: counts.memo, activeCls: 'bg-violet-600 text-white border-violet-600', idleCls: 'bg-violet-50/60 text-violet-800 border-violet-200 hover:bg-violet-100' }
+            ]
+          : [
+              { k: 'all', lbl: '전체 파트', cnt: counts.all, activeCls: 'bg-slate-900 text-white border-slate-900', idleCls: 'bg-slate-50 text-slate-600 border-slate-200 hover:bg-slate-100' },
+              { k: 'no-story', lbl: '📖 스토리 미생성', cnt: counts['no-story'], activeCls: 'bg-amber-500 text-white border-amber-500', idleCls: 'bg-amber-50/60 text-amber-800 border-amber-200 hover:bg-amber-100' }
+            ];
+
+        tabsEl.innerHTML = tabsDef.map(t => {
+          const isAct = partStatusFilter === t.k;
+          return `<button type="button" onclick="window.setPartStatusFilter('${t.k}')" class="px-2.5 py-1 rounded-xl text-[11px] font-black border transition-all shadow-xs ${isAct ? `${t.activeCls} shadow-sm` : t.idleCls}">${t.lbl} <span class="ml-0.5 ${isAct ? 'opacity-90' : 'opacity-70'}">${t.cnt}</span></button>`;
+        }).join('') + (!matchedGrp ? '<span class="text-[11px] font-bold text-slate-400 ml-1">· 위에서 수업 반을 선택하면 완료/미진행/복습 필터도 열립니다</span>' : '');
+      }
+
+      if (filtered.length === 0) {
+        grid.innerHTML = `
+          <div class="col-span-full bg-white rounded-3xl p-10 text-center border-2 border-dashed border-slate-200 space-y-3">
+            <div class="text-slate-300 text-3xl"><i class="fas fa-filter-circle-xmark"></i></div>
+            <div class="font-black text-slate-700 text-sm">조건에 맞는 파트가 없습니다.</div>
+            <div class="text-xs font-bold text-slate-400">${partSearchQuery ? `"${escapeHtml(partSearchQuery)}" 검색어 또는 선택한 상태 필터에 해당하는 파트가 없어요.` : '선택한 상태에 해당하는 파트가 아직 없습니다.'}</div>
+            <button type="button" onclick="window.resetPartFilters()" class="px-4 py-2 rounded-xl bg-slate-900 hover:bg-slate-800 text-white text-xs font-black shadow-sm">전체 파트 다시 보기 (${enriched.length})</button>
+          </div>
+        `;
+        return;
+      }
+
+      grid.innerHTML = filtered.map(item => {
+        const { num, w, p2Count, expCount, hasStory, pStatus, pDate, pRevDate, pDaysAgo, pNeedsReview, pIsSkipped, pMemo } = item;
         const isEditingMemo = matchedGrp && editingPartMemoNum === num;
         const cardBorder = matchedGrp
-          ? (pNeedsReview ? 'border-rose-300 bg-rose-50/20' : (pStatus === 'done' ? 'border-emerald-300 bg-emerald-50/20' : (pStatus === 'skipped' ? 'border-amber-300 bg-amber-50/20' : 'border-slate-200 bg-white')))
+          ? (pNeedsReview ? 'border-rose-300 bg-rose-50/20' : (pStatus === 'done' ? 'border-emerald-300 bg-emerald-50/20' : (pIsSkipped ? 'border-amber-300 bg-amber-50/20' : 'border-slate-200 bg-white')))
           : 'border-slate-200 bg-white';
         const statusBadge = matchedGrp
           ? (pStatus === 'done'
             ? `<span class="px-2 py-0.5 rounded-full bg-emerald-100 text-emerald-800 text-[10px] font-black">✅ 완료${pDate ? ` (${pDate})` : ''}</span>${pNeedsReview ? `<span class="px-2 py-0.5 rounded-full bg-rose-100 text-rose-700 text-[10px] font-black">🔔 ${pDaysAgo}일 전 복습 추천</span>` : (pRevDate ? `<span class="px-2 py-0.5 rounded-full bg-indigo-50 text-indigo-700 text-[10px] font-black">🔄 복습 ${pRevDate}</span>` : '')}`
-            : (pStatus === 'skipped'
+            : (pIsSkipped
               ? '<span class="px-2 py-0.5 rounded-full bg-amber-100 text-amber-800 text-[10px] font-black">⏭️ 건너뜀</span>'
               : '<span class="px-2 py-0.5 rounded-full bg-slate-100 text-slate-500 text-[10px] font-black">⬜ 미진행</span>'))
           : '';
@@ -3699,7 +3849,7 @@ Provide 2 to 3 balanced groups.`;
           <div class="rounded-3xl p-5 border ${cardBorder} shadow-sm hover:shadow-md hover:border-indigo-200 transition-all flex flex-col justify-between gap-4">
             <div class="space-y-2">
               <div class="flex items-center justify-between gap-2 flex-wrap">
-                <div class="flex items-center gap-1.5">
+                <div class="flex items-center gap-1.5 flex-wrap">
                   <span class="px-2.5 py-1 rounded-xl text-white text-xs font-black" style="background-color:${theme.giuHex};">Part ${String(num).padStart(2, '0')}</span>
                   ${statusBadge}
                 </div>
@@ -3736,6 +3886,43 @@ Provide 2 to 3 balanced groups.`;
           </div>
         `;
       }).join('');
+    }
+
+    window.renderClassParts = (cls) => {
+      if (!cls) return;
+      const isSwitchingClass = !window.currentClass || window.currentClass.id !== cls.id;
+      window.currentClass = cls;
+      if (isSwitchingClass) {
+        babySimpleModeOverride = null;
+        basicShowExpansion = (cls.id !== 'baby');
+        partStatusFilter = 'all';
+        partSearchQuery = '';
+        const inp = document.getElementById('parts-search-input');
+        if (inp) inp.value = '';
+      }
+      document.getElementById('home-view')?.classList.add('hidden');
+      document.getElementById('class-view')?.classList.remove('hidden');
+      syncUrlHash(cls.id, null, null);
+
+      const clsData = window.lessonData[cls.id] || {};
+      const partNums = Object.keys(clsData).map(Number).filter(n => !isNaN(n) && clsData[n]).sort((a, b) => a - b);
+      const theme = getThemeStyles(cls.id);
+
+      const badgeEl = document.getElementById('class-view-badge');
+      const countEl = document.getElementById('class-view-count');
+      const titleEl = document.getElementById('class-view-title');
+      const descEl = document.getElementById('class-view-desc');
+      if (badgeEl) {
+        badgeEl.innerText = cls.badge;
+        badgeEl.style.backgroundColor = theme.giuHex;
+      }
+      if (countEl) countEl.innerText = `${partNums.length} Parts`;
+      if (titleEl) titleEl.innerText = cls.name;
+      if (descEl) descEl.innerText = cls.desc;
+
+      updateActiveGroupNavPill();
+      renderGroupProgressDashboard(cls);
+      renderPartsFilterAndGrid(cls);
     };
 
     async function loadAndTranslateSentences() {
@@ -8377,7 +8564,23 @@ Provide 2 to 3 balanced groups.`;
       }
 
       const modal = document.getElementById('view-modal');
-      if (!modal || modal.classList.contains('hidden')) return;
+      if (!modal || modal.classList.contains('hidden')) {
+        // 클래스 목록 화면에서 '/' 키로 파트 검색창 바로 포커스
+        const classView = document.getElementById('class-view');
+        if (!isTyping && classView && !classView.classList.contains('hidden') && e.key === '/' && !e.ctrlKey && !e.metaKey && !e.altKey) {
+          const anyModalOpen = ['editor-modal', 'bulk-modal', 'settings-modal', 'backup-modal', 'pdf-modal', 'story-batch-modal', 'illust-picker-modal', 'group-modal']
+            .some(id => { const el = document.getElementById(id); return el && !el.classList.contains('hidden'); });
+          if (!anyModalOpen) {
+            const inp = document.getElementById('parts-search-input');
+            if (inp) {
+              e.preventDefault();
+              inp.focus();
+              inp.select();
+            }
+          }
+        }
+        return;
+      }
       if (isTyping || isInlineEditing) return;
 
       if (e.key === 'Escape' && isTvFocusMode) {
