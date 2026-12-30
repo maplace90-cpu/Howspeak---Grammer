@@ -6698,23 +6698,23 @@ Return pure JSON only: {"english":"...","korean":"...","question":"..."}`;
       if (!gp) return true;
       const en = String(enStr || '').trim();
       if (!en) return false;
-      if (/(be동사|be|am\s*\/\s*is|is\s*\/\s*are)/.test(gp)) {
-        return /(am|is|are|was|were|i'm|he's|she's|it's|you're|we're|they're|isn't|aren't|wasn't|weren't)/i.test(en);
+      if (/(be동사|\bbe\b|am\s*\/\s*is|is\s*\/\s*are)/.test(gp)) {
+        return /\b(am|is|are|was|were|i'm|he's|she's|it's|you're|we're|they're|isn't|aren't|wasn't|weren't)\b/i.test(en);
       }
       if (/(과거|past)/.test(gp) && !/(진행|완료|분사)/.test(gp)) {
-        return /(was|were|did|didn't|went|ate|saw|bought|made|took|came|had|drank|wrote|gave|found|met|felt|kept|left|told|thought|said|got|ran|swam|slept|read|spent|heard|knew|brought|caught|taught|won|lost|sat|stood|spoke|broke|chose|drove|fell|flew|forgot|grew|held|paid|put|sent|sold|sang|wore|[a-z]{2,}ed)/i.test(en);
+        return /\b(was|were|did|didn't|went|ate|saw|bought|made|took|came|had|drank|wrote|gave|found|met|felt|kept|left|told|thought|said|got|ran|swam|slept|read|spent|heard|knew|brought|caught|taught|won|lost|sat|stood|spoke|broke|chose|drove|fell|flew|forgot|grew|held|paid|put|sent|sold|sang|wore|[a-z]{2,}ed)\b/i.test(en);
       }
       if (/(현재진행|진행형|\-ing|continuous)/.test(gp)) {
-        return /(am|is|are|was|were|i'm|he's|she's|it's|you're|we're|they're|isn't|aren't|wasn't|weren't)\s+(?:not\s+|always\s+|currently\s+|still\s+)?[a-z]+ing/i.test(en);
+        return /\b(am|is|are|was|were|i'm|he's|she's|it's|you're|we're|they're|isn't|aren't|wasn't|weren't)\s+(?:not\s+|always\s+|currently\s+|still\s+)?[a-z]+ing\b/i.test(en);
       }
-      if (/(조동사|modal|can|should|must)/.test(gp)) {
-        return /(can|can't|cannot|could|couldn't|should|shouldn't|must|mustn't|may|might|will|won't|would|wouldn't|have\s+to|has\s+to|had\s+to)/i.test(en);
+      if (/(조동사|modal|\bcan\b|\bshould\b|\bmust\b)/.test(gp)) {
+        return /\b(can|can't|cannot|could|couldn't|should|shouldn't|must|mustn't|may|might|will|won't|would|wouldn't|have\s+to|has\s+to|had\s+to)\b/i.test(en);
       }
       if (/(조건|접속사|부사절|when|if|because|although)/.test(gp)) {
-        return /(if|when|because|before|after|although|though|while|unless|until|since|as\s+soon\s+as)/i.test(en);
+        return /\b(if|when|because|before|after|although|though|while|unless|until|since|as\s+soon\s+as)\b/i.test(en);
       }
       if (/(수동태|passive)/.test(gp)) {
-        return /(am|is|are|was|were|be|been|being)\s+(?:not\s+|often\s+|usually\s+|already\s+|just\s+)?(?:[a-z]{2,}ed|made|built|written|spoken|eaten|seen|taken|given|found|known|done|broken|chosen|driven|sold|sent|told|kept|left|held|bought|caught|taught|born|grown|drawn|sung|worn|thrown|shown|paid|put|cut|set)/i.test(en);
+        return /\b(am|is|are|was|were|be|been|being)\s+(?:not\s+|often\s+|usually\s+|already\s+|just\s+)?(?:[a-z]{2,}ed|made|built|written|spoken|eaten|seen|taken|given|found|known|done|broken|chosen|driven|sold|sent|told|kept|left|held|bought|caught|taught|born|grown|drawn|sung|worn|thrown|shown|paid|put|cut|set)\b/i.test(en);
       }
       return true;
     }
@@ -7020,10 +7020,7 @@ Return ONLY a valid JSON array of ${askCount} unique objects:
         window.showTemporaryToast('복사할 문장이 없습니다.');
         return;
       }
-      const text = challengeItems.map((it, i) => `${i + 1}. ${it.ko}
-   ${it.en}`).join('
-
-');
+      const text = challengeItems.map((it, i) => `${i + 1}. ${it.ko}\n   ${it.en}`).join('\n\n');
       copyTextToClipboardSafe(text, `📋 현재 챌린지 ${challengeItems.length}문장이 복사되었습니다!`);
     };
     window.restartChallengeSetup = () => {
