@@ -1511,6 +1511,52 @@
       }
     }
 
+    const GEMINI_FALLBACK_MODELS = [
+      'gemini-2.5-flash',
+      'gemini-2.5-flash-lite',
+      'gemini-3.5-flash-lite',
+      'gemini-3.8-flash'
+    ];
+    let cachedWorkingGeminiModel = null;
+
+    async function callGeminiGenerateContent(apiKey, bodyPayload) {
+      const modelsToTry = cachedWorkingGeminiModel
+        ? [cachedWorkingGeminiModel, ...GEMINI_FALLBACK_MODELS.filter(m => m !== cachedWorkingGeminiModel)]
+        : GEMINI_FALLBACK_MODELS;
+      let lastError = null;
+      for (const model of modelsToTry) {
+        try {
+          const res = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(model)}:generateContent?key=${encodeURIComponent(apiKey)}`, {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify(bodyPayload)
+          });
+          if (res.ok) {
+            cachedWorkingGeminiModel = model;
+            const json = await res.json();
+            return { json, model };
+          }
+          let errDetail = `HTTP ${res.status}`;
+          try {
+            const errJson = await res.json();
+            if (errJson?.error?.message) errDetail = `HTTP ${res.status}: ${errJson.error.message}`;
+          } catch (_) {}
+          lastError = new Error(errDetail);
+          // 404(모델 없음) 또는 400(모델 미지원)이면 다음 모델로 자동 폴백
+          if (res.status === 404 || (res.status === 400 && /model/i.test(errDetail))) {
+            continue;
+          }
+          throw lastError;
+        } catch (err) {
+          lastError = err;
+          if (!/HTTP 404/i.test(String(err?.message || ''))) {
+            throw err;
+          }
+        }
+      }
+      throw lastError || new Error('사용 가능한 Gemini 모델을 찾지 못했습니다.');
+    }
+
     // =========================================================================
     // [범용 AI 개념·단어 자동 분류 엔진 (`conceptBoard`) & 렌더러]
     // =========================================================================
@@ -1616,16 +1662,10 @@ Return ONLY valid JSON matching this schema:
   "tip": "1 short Korean tip for common mistakes"
 }
 Provide 2 to 3 balanced groups.`;
-        const res = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/gemini-2.0-flash:generateContent?key=${encodeURIComponent(apiKey)}`, {
-          method: 'POST',
-          headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify({
-            contents: [{ parts: [{ text: prompt }] }],
-            generationConfig: { temperature: 0.4, responseMimeType: 'application/json' }
-          })
+        const { json } = await callGeminiGenerateContent(apiKey, {
+          contents: [{ parts: [{ text: prompt }] }],
+          generationConfig: { temperature: 0.4, responseMimeType: 'application/json' }
         });
-        if (!res.ok) throw new Error(`HTTP ${res.status}`);
-        const json = await res.json();
         const text = json?.candidates?.[0]?.content?.parts?.[0]?.text || '';
         const parsed = JSON.parse(text.replace(/^```json\s*/i, '').replace(/```$/i, '').trim());
         return normalizeConceptBoard(parsed) || fallback;
@@ -2517,17 +2557,12 @@ Provide 2 to 3 balanced groups.`;
       }
       refreshSettingsKeyStatus('Gemini API 연결 테스트 중...', null);
       try {
-        const res = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/gemini-2.0-flash:generateContent?key=${encodeURIComponent(key)}`, {
-          method: 'POST',
-          headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify({
-            contents: [{ parts: [{ text: 'Reply with OK only.' }] }],
-            generationConfig: { maxOutputTokens: 8 }
-          })
+        const { model } = await callGeminiGenerateContent(key, {
+          contents: [{ parts: [{ text: 'Reply with OK only.' }] }],
+          generationConfig: { maxOutputTokens: 8 }
         });
-        if (!res.ok) throw new Error(`HTTP ${res.status}`);
-        refreshSettingsKeyStatus('연결 성공! Gemini API 키가 정상 작동합니다.', true);
-        window.showTemporaryToast('Gemini API 연결 테스트 성공!');
+        refreshSettingsKeyStatus(`연결 성공! (${model}) Gemini API 키가 정상 작동합니다.`, true);
+        window.showTemporaryToast(`Gemini API 연결 테스트 성공! (${model})`);
       } catch (err) {
         refreshSettingsKeyStatus(`연결 실패 (${err?.message || '오류'}) · 키 또는 네트워크를 확인해 주세요.`, false);
       }
@@ -6317,16 +6352,10 @@ Provide 2 to 3 balanced groups.`;
 Unit: ${weekData.title || ''}
 Key grammar: ${weekData.keyExp || ''}
 Return pure JSON only: {"english":"...","korean":"...","question":"..."}`;
-        const res = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/gemini-2.0-flash:generateContent?key=${encodeURIComponent(apiKey)}`, {
-          method: 'POST',
-          headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify({
-            contents: [{ parts: [{ text: prompt }] }],
-            generationConfig: { temperature: 0.6, responseMimeType: 'application/json' }
-          })
+        const { json } = await callGeminiGenerateContent(apiKey, {
+          contents: [{ parts: [{ text: prompt }] }],
+          generationConfig: { temperature: 0.6, responseMimeType: 'application/json' }
         });
-        if (!res.ok) throw new Error(`HTTP ${res.status}`);
-        const json = await res.json();
         const text = json?.candidates?.[0]?.content?.parts?.[0]?.text || '';
         const parsed = JSON.parse(text.replace(/^```json\s*/i, '').replace(/```$/i, '').trim());
         if (parsed && parsed.english) return parsed;
@@ -6422,6 +6451,8 @@ Return pure JSON only: {"english":"...","korean":"...","question":"..."}`;
     let challengeSelectedWeeks = new Set();
     let challengeWeekSentenceType = 'basic';
     let challengeSourceMode = 'saved'; // 'saved' | 'ai'
+    let challengeAiSituation = '';
+    const CHALLENGE_AI_SITUATION_PRESETS = ['학교', '여행', '음식·카페', '친구 대화', '주말 일상', '가족'];
     let challengeAiLoading = false;
     let challengeTimerMode = 'off';
     let challengeTimerSeconds = 7;
@@ -6535,8 +6566,17 @@ Return pure JSON only: {"english":"...","korean":"...","question":"..."}`;
     };
     window.setChallengeWeekSentenceType = (type) => { challengeWeekSentenceType = type; renderChallengeUI(); };
     window.setChallengeSourceMode = (mode) => { challengeSourceMode = mode === 'ai' ? 'ai' : 'saved'; renderChallengeUI(); };
+    window.setChallengeAiSituation = (val, shouldRender = false) => {
+      challengeAiSituation = String(val || '');
+      if (shouldRender) renderChallengeUI();
+    };
+    window.toggleChallengeAiSituationChip = (chip) => {
+      const c = String(chip || '').trim();
+      challengeAiSituation = (challengeAiSituation.trim() === c) ? '' : c;
+      renderChallengeUI();
+    };
 
-    async function generateAiChallengeSentences(clsId, weeks, sentenceType) {
+    async function generateAiChallengeSentences(clsId, weeks, sentenceType, situation = '') {
       const apiKey = getActiveGeminiApiKey();
       const clsData = window.lessonData[clsId] || {};
       const selectedParts = weeks.map(wNum => {
@@ -6549,23 +6589,22 @@ Return pure JSON only: {"english":"...","korean":"...","question":"..."}`;
         return { items: [], fallbackReason: 'no_key' };
       }
 
+      const cleanSituation = String(situation || '').trim();
+      const situationInstruction = cleanSituation
+        ? `\nSituation / Topic (MUST reflect this context naturally in every sentence): "${cleanSituation}".`
+        : '\nSituation / Topic: Free everyday situations appropriate for the students.';
+
       try {
         const prompt = `You are an English teacher for HowSpeak (${clsId}).
 Generate 10 fresh, natural Korean-English grammar speaking drill sentences based on these units:
 ${selectedParts}
-Sentence style: ${sentenceType === 'expansion' ? 'longer expanded sentences' : (sentenceType === 'all' ? 'mix of basic and expanded sentences' : 'clear core basic sentences')}.
+Sentence style: ${sentenceType === 'expansion' ? 'longer expanded sentences' : (sentenceType === 'all' ? 'mix of basic and expanded sentences' : 'clear core basic sentences')}.${situationInstruction}
 Return ONLY valid JSON array of 10 objects:
 [{"ko":"...","en":"...","weekNum":1,"tag":"AI 생성"}]`;
-        const res = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/gemini-2.0-flash:generateContent?key=${encodeURIComponent(apiKey)}`, {
-          method: 'POST',
-          headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify({
-            contents: [{ parts: [{ text: prompt }] }],
-            generationConfig: { temperature: 0.75, responseMimeType: 'application/json' }
-          })
+        const { json } = await callGeminiGenerateContent(apiKey, {
+          contents: [{ parts: [{ text: prompt }] }],
+          generationConfig: { temperature: 0.75, responseMimeType: 'application/json' }
         });
-        if (!res.ok) throw new Error(`HTTP ${res.status}`);
-        const json = await res.json();
         const text = json?.candidates?.[0]?.content?.parts?.[0]?.text || '';
         const parsed = JSON.parse(text.replace(/^```json\s*/i, '').replace(/```$/i, '').trim());
         if (!Array.isArray(parsed) || parsed.length === 0) throw new Error('Empty AI list');
@@ -6576,7 +6615,7 @@ Return ONLY valid JSON array of 10 objects:
             ko: String(it.ko).trim(),
             en: String(it.en).trim(),
             weekNum: Number(it.weekNum) || weeks[i % weeks.length] || 1,
-            tag: 'AI 생성'
+            tag: cleanSituation ? `AI · ${cleanSituation.slice(0, 12)}` : 'AI 생성'
           }));
         if (cleaned.length === 0) throw new Error('Invalid AI items');
         return { items: cleaned, fallbackReason: null };
@@ -6609,7 +6648,7 @@ Return ONLY valid JSON array of 10 objects:
         challengeAiLoading = true;
         renderChallengeUI();
         try {
-          const aiRes = await generateAiChallengeSentences(window.currentClass.id, weeks, challengeWeekSentenceType);
+          const aiRes = await generateAiChallengeSentences(window.currentClass.id, weeks, challengeWeekSentenceType, challengeAiSituation);
           if (aiRes.items.length > 0) {
             challengeItems = aiRes.items;
             challengeIndex = 0;
@@ -6709,6 +6748,20 @@ Return ONLY valid JSON array of 10 objects:
                 <button type="button" onclick="window.setChallengeWeekSentenceType('expansion')" class="py-2.5 rounded-xl text-xs font-black border transition-all ${challengeWeekSentenceType === 'expansion' ? 'bg-fuchsia-600 text-white border-fuchsia-600 shadow' : 'bg-white text-slate-600 border-slate-200'}">✨ 문장 확장</button>
                 <button type="button" onclick="window.setChallengeWeekSentenceType('all')" class="py-2.5 rounded-xl text-xs font-black border transition-all ${challengeWeekSentenceType === 'all' ? 'bg-slate-800 text-white border-slate-800 shadow' : 'bg-white text-slate-600 border-slate-200'}">📦 전체 섞기</button>
               </div>
+              ${challengeSourceMode === 'ai' ? `
+              <div class="pt-2.5 border-t border-indigo-200/70 space-y-2">
+                <div class="flex items-center justify-between gap-2">
+                  <label for="challenge-ai-situation-input" class="text-xs font-black text-indigo-950"><i class="fas fa-comments text-amber-500 mr-1.5"></i>AI 상황 / 주제 입력 <span class="text-[10.5px] font-bold text-slate-500">(선택 · 비워두면 자유 주제)</span></label>
+                  ${challengeAiSituation.trim() ? `<button type="button" onclick="window.setChallengeAiSituation('', true)" class="text-[10.5px] font-black text-rose-600 hover:underline">지우기</button>` : ''}
+                </div>
+                <input id="challenge-ai-situation-input" type="text" value="${escapeHtml(challengeAiSituation)}" oninput="window.setChallengeAiSituation(this.value, false)" placeholder="예: 카페에서 주문하기, 제주도 가족 여행, 학교 체육대회..." class="w-full px-3 py-2 rounded-xl border border-indigo-200 bg-white text-xs font-bold text-slate-800 focus:outline-none focus:ring-2 focus:ring-amber-400">
+                <div class="flex flex-wrap gap-1.5">
+                  ${CHALLENGE_AI_SITUATION_PRESETS.map(chip => {
+                    const active = challengeAiSituation.trim() === chip;
+                    return `<button type="button" onclick="window.toggleChallengeAiSituationChip('${escapeHtml(chip)}')" class="px-2.5 py-1 rounded-full text-[11px] font-black border transition-all ${active ? 'bg-amber-500 text-white border-amber-500 shadow-sm' : 'bg-white text-slate-600 border-indigo-200 hover:bg-amber-50'}">#${escapeHtml(chip)}</button>`;
+                  }).join('')}
+                </div>
+              </div>` : ''}
             </div>
 
             <div class="bg-amber-50/60 rounded-2xl p-4 border border-amber-200">
