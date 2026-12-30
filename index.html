@@ -579,6 +579,31 @@
       50% { opacity: 0.65; }
     }
     .timer-urgent-pulse { animation: urgentPulse 0.6s infinite; }
+    /* 랜덤 문장 챌린지 칠판 집중 모드 */
+    #challenge-modal.hs-ch-tv {
+      padding: 12px !important;
+      background: rgba(15, 23, 42, 0.94) !important;
+    }
+    #challenge-modal.hs-ch-tv #challenge-modal-box {
+      max-width: 96vw !important;
+      width: 96vw !important;
+      max-height: 94vh !important;
+      height: 94vh !important;
+    }
+    #challenge-modal.hs-ch-tv #challenge-modal-body {
+      flex: 1;
+      display: flex;
+      flex-direction: column;
+      justify-content: center;
+    }
+    #challenge-modal.hs-ch-tv .ch-card-stage {
+      padding: 2.5rem 2rem !important;
+    }
+    #challenge-modal.hs-ch-tv .ch-ko-text,
+    #challenge-modal.hs-ch-tv .ch-en-text {
+      font-size: clamp(2rem, 4.2vw, 4.2rem) !important;
+      line-height: 1.28 !important;
+    }
   </style>
 </head>
 <body class="bg-slate-100 text-slate-900 min-h-screen flex flex-col">
@@ -597,6 +622,11 @@
       </button>
 
       <div class="flex items-center gap-2">
+        <div id="active-group-nav-pill" class="hidden inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full bg-emerald-50 text-emerald-800 border border-emerald-200 text-xs font-black">
+          <span class="w-2 h-2 rounded-full bg-emerald-500 animate-pulse"></span>
+          <span id="active-group-nav-name" class="max-w-[140px] sm:max-w-[200px] truncate">반 이름</span>
+          <button type="button" onclick="window.clearActiveStudyGroup()" class="ml-0.5 text-emerald-600 hover:text-rose-600" title="수업 반 선택 해제"><i class="fas fa-times"></i></button>
+        </div>
         <span id="cloud-status-badge" class="hidden sm:inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full bg-slate-100 text-slate-600 text-xs font-black">
           <i class="fas fa-hard-drive text-slate-400"></i> 로컬 저장
         </span>
@@ -629,7 +659,17 @@
         </div>
       </div>
 
-      <div id="folder-grid"></div>
+      <!-- 내 수업 반 관리 (반별 진도표 · 복습 꺼내기) -->
+      <div id="study-groups-home-section" class="bg-white rounded-3xl p-5 sm:p-6 border border-slate-200 shadow-sm space-y-4"></div>
+
+      <!-- 커리큘럼 교재 폴더 -->
+      <div class="space-y-3">
+        <div class="flex items-center justify-between gap-2">
+          <h2 class="text-sm font-black text-slate-500 uppercase tracking-wider"><i class="fas fa-folder-open text-indigo-500 mr-1.5"></i>커리큘럼 교재 바로 열기</h2>
+          <span class="text-[11px] font-bold text-slate-400">반을 지정하지 않고 교재만 자유롭게 볼 때 사용</span>
+        </div>
+        <div id="folder-grid"></div>
+      </div>
     </section>
 
     <!-- 클래스 상세 뷰: 주차 목록 -->
@@ -688,6 +728,9 @@
         </div>
       </div>
 
+      <!-- 선택된 수업 반 진도 요약 대시보드 (건너뛴 것 · 다음 할 것 · 복습 꺼내기) -->
+      <div id="group-progress-dashboard" class="hidden"></div>
+
       <div id="parts-grid" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-5"></div>
     </section>
   </main>
@@ -742,6 +785,9 @@
       </div>
 
       <div class="flex items-center gap-1.5 sm:gap-2 shrink-0">
+        <button type="button" id="modal-group-done-btn" onclick="window.toggleActiveGroupCurrentPartDone()" class="hidden px-3 py-1.5 rounded-xl bg-emerald-50 hover:bg-emerald-100 text-emerald-700 border border-emerald-200 text-xs font-black flex items-center gap-1.5 transition-all" title="현재 수업 반의 이 파트 완료 여부 체크">
+          <i class="fas fa-check-circle"></i><span class="hidden md:inline">수업 완료</span>
+        </button>
         <button type="button" id="tv-focus-btn" onclick="window.toggleTvFocusMode()" class="px-3 py-1.5 rounded-xl bg-slate-900 hover:bg-slate-800 text-white text-xs font-black flex items-center gap-1.5 shadow-sm transition-all" title="TV·전자칠판 집중 모드 (단축키 T)">
           <i class="fas fa-tv text-amber-300"></i><span class="hidden sm:inline">칠판 집중</span>
         </button>
@@ -1019,7 +1065,7 @@
         <h3 class="text-lg font-black text-slate-900"><i class="fas fa-database text-indigo-600 mr-2"></i>데이터 백업 및 복구</h3>
         <button type="button" onclick="window.closeBackupModal()" class="w-8 h-8 rounded-xl bg-slate-100 text-slate-500"><i class="fas fa-times"></i></button>
       </div>
-      <p class="text-xs font-bold text-slate-500">전체 클래스의 교재 데이터, AI 개념분류표(`conceptBoard`), 저장된 AI 챌린지 세트를 JSON 파일로 안전하게 백업하거나 복구합니다.</p>
+      <p class="text-xs font-bold text-slate-500">전체 클래스의 교재 데이터, AI 개념분류표(`conceptBoard`), 저장된 AI 챌린지 세트, 수업 반·진도표를 JSON 파일로 안전하게 백업하거나 복구합니다.</p>
       <div class="space-y-3">
         <button type="button" onclick="window.executeBackup()" class="w-full py-3 rounded-2xl bg-indigo-600 hover:bg-indigo-700 text-white text-sm font-black shadow-md">
           <i class="fas fa-download mr-2"></i>전체 데이터 JSON 다운로드
@@ -1170,7 +1216,12 @@
           <span class="text-lg font-black text-slate-900">⚡ 랜덤 문장 챌린지</span>
           <span id="challenge-class-badge" class="px-2.5 py-0.5 rounded-full bg-indigo-100 text-indigo-700 text-xs font-black">Class</span>
         </div>
-        <button type="button" onclick="window.closeChallengeModal()" class="w-8 h-8 rounded-xl bg-slate-100 text-slate-500"><i class="fas fa-times"></i></button>
+        <div class="flex items-center gap-2">
+          <button type="button" id="challenge-tv-header-btn" onclick="window.toggleChallengeTvMode()" class="px-3 py-1.5 rounded-xl bg-slate-900 hover:bg-slate-800 text-white text-xs font-black flex items-center gap-1.5 shadow-sm transition-all" title="챌린지 칠판 집중 모드 (단축키 T)">
+            <i class="fas fa-tv text-amber-300"></i><span class="hidden sm:inline">칠판 집중</span>
+          </button>
+          <button type="button" onclick="window.closeChallengeModal()" class="w-8 h-8 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-500"><i class="fas fa-times"></i></button>
+        </div>
       </div>
       <div id="challenge-modal-body" class="p-6 overflow-y-auto"></div>
     </div>
@@ -1214,6 +1265,68 @@
     </div>
   </div>
 
+  <!-- 수업 반 등록 / 수정 모달 -->
+  <div id="group-modal" class="hidden fixed inset-0 z-[275] bg-slate-900/60 backdrop-blur-sm flex items-center justify-center p-4">
+    <div class="bg-white rounded-3xl w-full max-w-md p-6 shadow-2xl space-y-4">
+      <div class="flex items-center justify-between">
+        <h3 id="group-modal-title" class="text-lg font-black text-slate-900"><i class="fas fa-chalkboard-user text-indigo-600 mr-2"></i>새 수업 반 등록</h3>
+        <button type="button" onclick="window.closeGroupModal()" class="w-8 h-8 rounded-xl bg-slate-100 text-slate-500"><i class="fas fa-times"></i></button>
+      </div>
+      <div class="space-y-3 text-sm">
+        <div>
+          <label class="block text-xs font-black text-slate-600 mb-1">반 이름</label>
+          <input type="text" id="group-edit-name" placeholder="예: 월수 3시 초등A반" class="w-full px-3 py-2.5 rounded-xl border border-slate-300 font-bold text-slate-900 focus:outline-none focus:ring-2 focus:ring-indigo-400">
+        </div>
+        <div>
+          <label class="block text-xs font-black text-slate-600 mb-1">사용 커리큘럼 (교재)</label>
+          <select id="group-edit-class" class="w-full px-3 py-2.5 rounded-xl border border-slate-300 font-black text-slate-800 bg-white focus:outline-none focus:ring-2 focus:ring-indigo-400">
+            <option value="baby">Baby Class (STEP 1 · STARTER)</option>
+            <option value="boy">Boy Class (STEP 2 · ELEMENTARY)</option>
+            <option value="gentleman">Gentleman Class (STEP 3 · INTERMEDIATE)</option>
+            <option value="speaker">Speaker Class (STEP 4 · ADVANCED)</option>
+          </select>
+        </div>
+        <div>
+          <label class="block text-xs font-black text-slate-600 mb-1">수업 요일 · 시간 · 학생 메모 (선택)</label>
+          <input type="text" id="group-edit-memo" placeholder="예: 월/수 15:00 · 민수, 지우, 서연" class="w-full px-3 py-2.5 rounded-xl border border-slate-300 text-xs font-bold text-slate-700 focus:outline-none focus:ring-2 focus:ring-indigo-400">
+        </div>
+        <div>
+          <label class="block text-xs font-black text-slate-600 mb-1">복습 추천 알림 주기</label>
+          <select id="group-edit-review-days" class="w-full px-3 py-2.5 rounded-xl border border-slate-300 text-xs font-black text-slate-800 bg-white focus:outline-none focus:ring-2 focus:ring-indigo-400">
+            <option value="7">7일 (1주일 경과 시 복습 추천)</option>
+            <option value="14" selected>14일 (2주일 경과 시 복습 추천 · 기본)</option>
+            <option value="21">21일 (3주일 경과 시 복습 추천)</option>
+            <option value="30">30일 (한 달 경과 시 복습 추천)</option>
+          </select>
+        </div>
+      </div>
+      <div class="flex justify-end gap-2 pt-2">
+        <button type="button" onclick="window.closeGroupModal()" class="px-4 py-2 rounded-xl bg-slate-100 text-slate-600 text-xs font-black">취소</button>
+        <button type="button" onclick="window.saveStudyGroupFromModal()" class="px-5 py-2 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-black shadow-md">저장</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- 반별 수업 히스토리 & 복습 기록 모달 -->
+  <div id="group-history-modal" class="hidden fixed inset-0 z-[276] bg-slate-900/65 backdrop-blur-sm flex items-center justify-center p-4">
+    <div class="bg-white rounded-3xl w-full max-w-2xl max-h-[90vh] flex flex-col shadow-2xl overflow-hidden">
+      <div class="px-6 py-4 border-b border-slate-200 flex items-center justify-between gap-2">
+        <div class="min-w-0">
+          <div class="flex items-center gap-2 flex-wrap">
+            <h3 id="group-history-modal-title" class="text-base sm:text-lg font-black text-slate-900 truncate"><i class="fas fa-calendar-days text-indigo-600 mr-2"></i>반별 수업 히스토리</h3>
+            <span id="group-history-class-badge" class="px-2 py-0.5 rounded-lg bg-indigo-100 text-indigo-700 text-[10.5px] font-black">CLASS</span>
+          </div>
+          <p id="group-history-modal-sub" class="text-[11px] font-bold text-slate-500 mt-0.5">날짜별 진도·복습·수업 메모를 한눈에 확인하고 관리합니다.</p>
+        </div>
+        <div class="flex items-center gap-1.5 shrink-0">
+          <button type="button" onclick="window.copyGroupHistoryText()" class="px-3 py-1.5 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 text-xs font-black" title="수업 히스토리 전체 텍스트 복사">📋 복사</button>
+          <button type="button" onclick="window.closeGroupHistoryModal()" class="w-8 h-8 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-500"><i class="fas fa-times"></i></button>
+        </div>
+      </div>
+      <div id="group-history-modal-body" class="p-5 overflow-y-auto space-y-4"></div>
+    </div>
+  </div>
+
   <!-- 토스트 알림 -->
   <div id="toast-container" class="hidden fixed top-20 left-1/2 -translate-x-1/2 z-[300] pointer-events-none">
     <div id="toast-msg" class="px-5 py-2.5 rounded-2xl bg-slate-900/95 text-white text-xs sm:text-sm font-black shadow-2xl border border-slate-700"></div>
@@ -1227,6 +1340,8 @@
     const GEMINI_KEY_STORAGE = 'howspeak_gemini_api_key';
     const FIREBASE_CFG_STORAGE = 'howspeak_firebase_config';
     const AI_CHALLENGE_SETS_STORAGE = 'howspeak_ai_challenge_sets_v1';
+    const STUDY_GROUPS_STORAGE = 'howspeak_study_groups_v1';
+    const ACTIVE_STUDY_GROUP_STORAGE = 'howspeak_active_study_group_v1';
 
     const classes = [
       {
@@ -1755,6 +1870,977 @@ Provide 2 to 3 balanced groups.`;
     }
 
     // =========================================================================
+    // [수업 반 관리 & 반별 진도표 · 건너뛴 것 · 다음 할 것 · 복습 꺼내기 엔진]
+    // =========================================================================
+    let activeStudyGroupId = null;
+    let editingStudyGroupId = null;
+    let pendingGroupDeleteId = null;
+    let editingPartMemoNum = null;
+    let historyModalGroupId = null;
+    let historyFilterType = 'all';
+
+    function loadStudyGroups() {
+      try {
+        const raw = localStorage.getItem(STUDY_GROUPS_STORAGE);
+        if (!raw) return [];
+        const parsed = JSON.parse(raw);
+        return Array.isArray(parsed) ? parsed.filter(g => g && g.id && g.name && g.clsId) : [];
+      } catch (_) {
+        return [];
+      }
+    }
+
+    function saveStudyGroups(groups) {
+      try {
+        localStorage.setItem(STUDY_GROUPS_STORAGE, JSON.stringify(Array.isArray(groups) ? groups : []));
+        return true;
+      } catch (e) {
+        console.warn('Study groups save failed:', e);
+        return false;
+      }
+    }
+
+    function loadActiveStudyGroupId() {
+      try {
+        const id = (localStorage.getItem(ACTIVE_STUDY_GROUP_STORAGE) || '').trim();
+        if (!id) return null;
+        const groups = loadStudyGroups();
+        return groups.some(g => String(g.id) === id) ? id : null;
+      } catch (_) {
+        return null;
+      }
+    }
+
+    function persistActiveStudyGroupId(id) {
+      activeStudyGroupId = id ? String(id) : null;
+      try {
+        if (activeStudyGroupId) localStorage.setItem(ACTIVE_STUDY_GROUP_STORAGE, activeStudyGroupId);
+        else localStorage.removeItem(ACTIVE_STUDY_GROUP_STORAGE);
+      } catch (_) {}
+      updateActiveGroupNavPill();
+    }
+
+    function getActiveStudyGroup() {
+      if (!activeStudyGroupId) return null;
+      return loadStudyGroups().find(g => String(g.id) === String(activeStudyGroupId)) || null;
+    }
+
+    function updateActiveGroupNavPill() {
+      const pill = document.getElementById('active-group-nav-pill');
+      const nameEl = document.getElementById('active-group-nav-name');
+      const grp = getActiveStudyGroup();
+      if (!pill || !nameEl) return;
+      if (grp) {
+        nameEl.innerText = `수업 중: ${grp.name}`;
+        pill.classList.remove('hidden');
+      } else {
+        pill.classList.add('hidden');
+      }
+    }
+
+    function getGroupReviewCycleDays(group) {
+      const n = Number(group?.reviewCycleDays);
+      return [7, 14, 21, 30].includes(n) ? n : 14;
+    }
+
+    function toLocalDateKey(isoOrDate) {
+      const d = isoOrDate ? new Date(isoOrDate) : new Date();
+      if (isNaN(d.getTime())) return new Date().toISOString().slice(0, 10);
+      const y = d.getFullYear();
+      const m = String(d.getMonth() + 1).padStart(2, '0');
+      const day = String(d.getDate()).padStart(2, '0');
+      return `${y}-${m}-${day}`;
+    }
+
+    function calcDaysSince(isoOrDate) {
+      if (!isoOrDate) return 0;
+      const d = new Date(isoOrDate);
+      if (isNaN(d.getTime())) return 0;
+      const now = new Date();
+      const startToday = new Date(now.getFullYear(), now.getMonth(), now.getDate()).getTime();
+      const startTarget = new Date(d.getFullYear(), d.getMonth(), d.getDate()).getTime();
+      return Math.max(0, Math.floor((startToday - startTarget) / 86400000));
+    }
+
+    function formatShortDateKR(isoOrDate) {
+      if (!isoOrDate) return '';
+      try {
+        const d = new Date(isoOrDate);
+        if (isNaN(d.getTime())) return String(isoOrDate).slice(0, 10);
+        return `${d.getMonth() + 1}/${d.getDate()}`;
+      } catch (_) {
+        return '';
+      }
+    }
+
+    function formatDateHeaderWithDayKR(dateKey) {
+      try {
+        const pts = String(dateKey || '').split('-').map(Number);
+        if (pts.length !== 3) return String(dateKey || '');
+        const d = new Date(pts[0], pts[1] - 1, pts[2]);
+        const days = ['일', '월', '화', '수', '목', '금', '토'];
+        return `${pts[0]}.${String(pts[1]).padStart(2, '0')}.${String(pts[2]).padStart(2, '0')} (${days[d.getDay()]})`;
+      } catch (_) {
+        return String(dateKey || '');
+      }
+    }
+
+    function appendGroupHistoryEntry(targetGroup, { type, partNums = [], note = '', date = null }) {
+      if (!targetGroup) return;
+      if (!Array.isArray(targetGroup.history)) targetGroup.history = [];
+      const iso = date ? new Date(date).toISOString() : new Date().toISOString();
+      const dateKey = toLocalDateKey(iso);
+      const normParts = Array.isArray(partNums)
+        ? [...new Set(partNums.map(Number).filter(n => !isNaN(n) && n > 0))].sort((a, b) => a - b)
+        : [];
+      const cleanNote = String(note || '').trim();
+
+      // 같은 날 + 같은 유형 + 같은 단일 파트 기록은 덮어쓰기(중복 방지)
+      const partSig = normParts.join(',');
+      if (type !== 'note' && partSig) {
+        const dupIdx = targetGroup.history.findIndex(h =>
+          h && toLocalDateKey(h.date) === dateKey && h.type === type && (h.partNums || []).join(',') === partSig
+        );
+        if (dupIdx >= 0) {
+          targetGroup.history[dupIdx].date = iso;
+          if (cleanNote) targetGroup.history[dupIdx].note = cleanNote;
+          return;
+        }
+      }
+
+      targetGroup.history.unshift({
+        id: `hist_${Date.now()}_${Math.random().toString(36).slice(2, 6)}`,
+        date: iso,
+        type: ['done', 'skipped', 'review', 'memo', 'note'].includes(type) ? type : 'note',
+        partNums: normParts,
+        note: cleanNote
+      });
+      if (targetGroup.history.length > 200) {
+        targetGroup.history = targetGroup.history.slice(0, 200);
+      }
+    }
+
+    function getMergedGroupHistory(group) {
+      const explicit = Array.isArray(group?.history) ? group.history.filter(Boolean) : [];
+      const out = explicit.map(h => ({ ...h, isLegacy: false }));
+      const sigSet = new Set(out.map(h => `${toLocalDateKey(h.date)}|${h.type}|${(h.partNums || []).join(',')}`));
+
+      // Step 9-C 이전에 기록된 progress 항목도 타임라인에 자동 표시
+      const prog = (group && group.progress && typeof group.progress === 'object') ? group.progress : {};
+      Object.keys(prog).forEach(k => {
+        const pNum = Number(k);
+        const rec = prog[k];
+        if (isNaN(pNum) || !rec) return;
+        if ((rec.status === 'done' || rec.status === 'skipped') && rec.date) {
+          const sig = `${toLocalDateKey(rec.date)}|${rec.status}|${pNum}`;
+          if (!sigSet.has(sig)) {
+            sigSet.add(sig);
+            out.push({
+              id: `legacy_${rec.status}_${pNum}`,
+              date: rec.date,
+              type: rec.status,
+              partNums: [pNum],
+              note: rec.memo || '',
+              isLegacy: true
+            });
+          }
+        }
+        if (rec.reviewedAt) {
+          const sigR = `${toLocalDateKey(rec.reviewedAt)}|review|${pNum}`;
+          if (!sigSet.has(sigR)) {
+            sigSet.add(sigR);
+            out.push({
+              id: `legacy_review_${pNum}`,
+              date: rec.reviewedAt,
+              type: 'review',
+              partNums: [pNum],
+              note: '',
+              isLegacy: true
+            });
+          }
+        }
+      });
+
+      out.sort((a, b) => new Date(b.date || 0).getTime() - new Date(a.date || 0).getTime());
+      return out;
+    }
+
+    function computeGroupProgressStats(group) {
+      const clsData = window.lessonData[group.clsId] || {};
+      const partNums = Object.keys(clsData).map(Number).filter(n => !isNaN(n) && clsData[n]).sort((a, b) => a - b);
+      const prog = (group && group.progress && typeof group.progress === 'object') ? group.progress : {};
+      const reviewCycleDays = getGroupReviewCycleDays(group);
+
+      const doneParts = [];
+      const dueReviewParts = [];
+      partNums.forEach(n => {
+        const rec = prog[n];
+        if (rec?.status === 'done') {
+          doneParts.push(n);
+          const lastTouched = rec.reviewedAt || rec.date;
+          if (lastTouched) {
+            const daysAgo = calcDaysSince(lastTouched);
+            if (daysAgo >= reviewCycleDays) {
+              dueReviewParts.push({ partNum: n, daysAgo, lastDate: lastTouched });
+            }
+          }
+        }
+      });
+      dueReviewParts.sort((a, b) => b.daysAgo - a.daysAgo || a.partNum - b.partNum);
+
+      const maxDone = doneParts.length > 0 ? Math.max(...doneParts) : 0;
+      // 건너뛴 파트: 명시적으로 'skipped'이거나, 완료된 가장 높은 주차보다 앞에 있는데 아직 미완료인 파트
+      const skippedParts = partNums.filter(n => {
+        const st = prog[n]?.status;
+        if (st === 'done') return false;
+        if (st === 'skipped') return true;
+        return maxDone > 0 && n < maxDone;
+      });
+
+      // 다음 해야 할 파트: maxDone 이후 첫 미완료 파트 -> 없으면 전체 중 첫 미완료 파트
+      let nextPart = partNums.find(n => n > maxDone && prog[n]?.status !== 'done') || null;
+      if (nextPart === null) {
+        nextPart = partNums.find(n => prog[n]?.status !== 'done') || null;
+      }
+
+      const pct = partNums.length > 0 ? Math.round((doneParts.length / partNums.length) * 100) : 0;
+      const historyCount = getMergedGroupHistory(group).length;
+      return { partNums, doneParts, skippedParts, nextPart, maxDone, pct, reviewCycleDays, dueReviewParts, historyCount };
+    }
+
+    window.openGroupModal = (groupId = null, defaultClsId = null) => {
+      editingStudyGroupId = groupId ? String(groupId) : null;
+      const titleEl = document.getElementById('group-modal-title');
+      const nameEl = document.getElementById('group-edit-name');
+      const clsEl = document.getElementById('group-edit-class');
+      const memoEl = document.getElementById('group-edit-memo');
+      const cycleEl = document.getElementById('group-edit-review-days');
+
+      if (editingStudyGroupId) {
+        const grp = loadStudyGroups().find(g => String(g.id) === editingStudyGroupId);
+        if (!grp) return;
+        if (titleEl) titleEl.innerHTML = '<i class="fas fa-pen-to-square text-indigo-600 mr-2"></i>수업 반 수정';
+        if (nameEl) nameEl.value = grp.name || '';
+        if (clsEl) clsEl.value = grp.clsId || 'boy';
+        if (memoEl) memoEl.value = grp.memo || '';
+        if (cycleEl) cycleEl.value = String(getGroupReviewCycleDays(grp));
+      } else {
+        if (titleEl) titleEl.innerHTML = '<i class="fas fa-chalkboard-user text-indigo-600 mr-2"></i>새 수업 반 등록';
+        if (nameEl) nameEl.value = '';
+        if (clsEl) clsEl.value = defaultClsId || (window.currentClass ? window.currentClass.id : 'boy');
+        if (memoEl) memoEl.value = '';
+        if (cycleEl) cycleEl.value = '14';
+      }
+      document.getElementById('group-modal')?.classList.remove('hidden');
+      setTimeout(() => nameEl?.focus(), 50);
+    };
+
+    window.closeGroupModal = () => {
+      editingStudyGroupId = null;
+      document.getElementById('group-modal')?.classList.add('hidden');
+    };
+
+    window.saveStudyGroupFromModal = () => {
+      const name = (document.getElementById('group-edit-name')?.value || '').trim();
+      const clsId = document.getElementById('group-edit-class')?.value || 'boy';
+      const memo = (document.getElementById('group-edit-memo')?.value || '').trim();
+      const reviewCycleDays = Number(document.getElementById('group-edit-review-days')?.value) || 14;
+      if (!name) {
+        window.showTemporaryToast('반 이름을 입력해 주세요.');
+        return;
+      }
+      const list = loadStudyGroups();
+      if (editingStudyGroupId) {
+        const target = list.find(g => String(g.id) === editingStudyGroupId);
+        if (target) {
+          target.name = name;
+          target.clsId = clsId;
+          target.memo = memo;
+          target.reviewCycleDays = reviewCycleDays;
+        }
+        saveStudyGroups(list);
+        window.showTemporaryToast(`"${name}" 반 정보가 수정되었습니다.`);
+      } else {
+        const newGrp = {
+          id: `grp_${Date.now()}_${Math.random().toString(36).slice(2, 6)}`,
+          name,
+          clsId,
+          memo,
+          reviewCycleDays,
+          createdAt: new Date().toISOString(),
+          progress: {},
+          history: []
+        };
+        list.unshift(newGrp);
+        saveStudyGroups(list);
+        window.showTemporaryToast(`🏫 "${name}" 반이 등록되었습니다!`);
+      }
+      window.closeGroupModal();
+      updateActiveGroupNavPill();
+      if (window.currentClass) window.renderClassParts(window.currentClass);
+      else window.renderHome();
+    };
+
+    window.deleteStudyGroup = (groupId) => {
+      const idStr = String(groupId);
+      if (pendingGroupDeleteId !== idStr) {
+        pendingGroupDeleteId = idStr;
+        renderHomeStudyGroupsSection();
+        return;
+      }
+      const nextList = loadStudyGroups().filter(g => String(g.id) !== idStr);
+      saveStudyGroups(nextList);
+      pendingGroupDeleteId = null;
+      if (activeStudyGroupId === idStr) persistActiveStudyGroupId(null);
+      window.showTemporaryToast('수업 반이 삭제되었습니다.');
+      if (window.currentClass) window.renderClassParts(window.currentClass);
+      else window.renderHome();
+    };
+
+    window.selectStudyGroupAndOpen = (groupId) => {
+      const grp = loadStudyGroups().find(g => String(g.id) === String(groupId));
+      if (!grp) return;
+      persistActiveStudyGroupId(grp.id);
+      const clsObj = classes.find(c => c.id === grp.clsId);
+      if (clsObj) {
+        window.renderClassParts(clsObj);
+        window.showTemporaryToast(`🟢 "${grp.name}" 수업을 시작합니다!`);
+      }
+    };
+
+    window.switchActiveStudyGroupInClass = (groupId) => {
+      if (!groupId) {
+        persistActiveStudyGroupId(null);
+      } else {
+        persistActiveStudyGroupId(groupId);
+      }
+      if (window.currentClass) window.renderClassParts(window.currentClass);
+    };
+
+    window.clearActiveStudyGroup = () => {
+      persistActiveStudyGroupId(null);
+      if (window.currentClass) window.renderClassParts(window.currentClass);
+      else window.renderHome();
+      window.showTemporaryToast('수업 반 선택이 해제되었습니다 (자유 열람 모드).');
+    };
+
+    window.setGroupPartProgress = (partNum, status) => {
+      const grp = getActiveStudyGroup();
+      if (!grp) return;
+      const list = loadStudyGroups();
+      const target = list.find(g => String(g.id) === String(grp.id));
+      if (!target) return;
+      if (!target.progress || typeof target.progress !== 'object') target.progress = {};
+      const pKey = Number(partNum);
+      const prev = target.progress[pKey] || {};
+
+      if (status === 'reset') {
+        if (prev.memo) {
+          target.progress[pKey] = { status: '', date: '', reviewedAt: '', memo: prev.memo };
+        } else {
+          delete target.progress[pKey];
+        }
+      } else {
+        const nextStatus = (prev.status === status) ? '' : status;
+        const nowIso = new Date().toISOString();
+        target.progress[pKey] = {
+          status: nextStatus,
+          date: nextStatus ? nowIso : '',
+          reviewedAt: nextStatus === 'done' ? (prev.reviewedAt || '') : '',
+          memo: prev.memo || ''
+        };
+        if (nextStatus === 'done' || nextStatus === 'skipped') {
+          appendGroupHistoryEntry(target, {
+            type: nextStatus,
+            partNums: [pKey],
+            note: prev.memo || '',
+            date: nowIso
+          });
+        }
+      }
+      saveStudyGroups(list);
+      updateModalGroupDoneBtn();
+      if (window.currentClass) window.renderClassParts(window.currentClass);
+    };
+
+    window.toggleGroupPartMemoEdit = (partNum) => {
+      const n = Number(partNum);
+      editingPartMemoNum = (editingPartMemoNum === n) ? null : n;
+      if (window.currentClass) window.renderClassParts(window.currentClass);
+    };
+
+    window.saveGroupPartMemo = (partNum, inputId) => {
+      const grp = getActiveStudyGroup();
+      if (!grp) return;
+      const inp = document.getElementById(inputId);
+      const memoText = String(inp ? inp.value : '').trim();
+      const list = loadStudyGroups();
+      const target = list.find(g => String(g.id) === String(grp.id));
+      if (!target) return;
+      if (!target.progress || typeof target.progress !== 'object') target.progress = {};
+      const pKey = Number(partNum);
+      const prev = target.progress[pKey] || {};
+      target.progress[pKey] = {
+        status: prev.status || '',
+        date: prev.date || '',
+        reviewedAt: prev.reviewedAt || '',
+        memo: memoText
+      };
+      if (memoText) {
+        appendGroupHistoryEntry(target, {
+          type: 'memo',
+          partNums: [pKey],
+          note: memoText
+        });
+      }
+      saveStudyGroups(list);
+      editingPartMemoNum = null;
+      if (window.currentClass) window.renderClassParts(window.currentClass);
+      window.showTemporaryToast(`Part ${pKey} 수업 메모가 저장되었습니다.`);
+    };
+
+    function updateModalGroupDoneBtn() {
+      const btn = document.getElementById('modal-group-done-btn');
+      if (!btn) return;
+      const grp = getActiveStudyGroup();
+      if (!grp || !window.currentClass || grp.clsId !== window.currentClass.id || !window.currentPart) {
+        btn.classList.add('hidden');
+        return;
+      }
+      const st = grp.progress?.[window.currentPart]?.status;
+      btn.classList.remove('hidden');
+      if (st === 'done') {
+        btn.className = 'px-3 py-1.5 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-black flex items-center gap-1.5 shadow-sm transition-all';
+        btn.innerHTML = `<i class="fas fa-check-circle"></i><span class="hidden md:inline">${escapeHtml(grp.name.slice(0, 8))} 완료됨</span>`;
+      } else {
+        btn.className = 'px-3 py-1.5 rounded-xl bg-emerald-50 hover:bg-emerald-100 text-emerald-700 border border-emerald-200 text-xs font-black flex items-center gap-1.5 transition-all';
+        btn.innerHTML = `<i class="far fa-circle-check"></i><span class="hidden md:inline">이 반 수업 완료</span>`;
+      }
+    }
+
+    window.toggleActiveGroupCurrentPartDone = () => {
+      if (!window.currentPart) return;
+      const grp = getActiveStudyGroup();
+      if (!grp) return;
+      const wasDone = grp.progress?.[window.currentPart]?.status === 'done';
+      window.setGroupPartProgress(window.currentPart, 'done');
+      window.showTemporaryToast(wasDone ? `Part ${window.currentPart} 완료 표시가 해제되었습니다.` : `✅ "${grp.name}" Part ${window.currentPart} 수업 완료로 기록되었습니다!`);
+    };
+
+    window.openReviewChallengeForActiveGroup = () => {
+      const grp = getActiveStudyGroup();
+      if (!grp || !window.currentClass || grp.clsId !== window.currentClass.id) return;
+      const stats = computeGroupProgressStats(grp);
+      if (stats.doneParts.length === 0) {
+        window.showTemporaryToast('아직 완료(✅)로 표시된 파트가 없습니다. 먼저 수업한 파트를 완료 처리해 주세요.');
+        return;
+      }
+      window.openChallengeModal(stats.doneParts);
+      window.showTemporaryToast(`🔄 "${grp.name}" 완료 주차(${formatSelectedWeeksLabel(stats.doneParts)}) 복습 챌린지 준비 완료!`, 2600);
+    };
+
+    window.openDueReviewChallengeForActiveGroup = () => {
+      const grp = getActiveStudyGroup();
+      if (!grp || !window.currentClass || grp.clsId !== window.currentClass.id) return;
+      const stats = computeGroupProgressStats(grp);
+      const dueNums = stats.dueReviewParts.map(d => d.partNum);
+      if (dueNums.length === 0) {
+        window.openReviewChallengeForActiveGroup();
+        return;
+      }
+      window.openChallengeModal(dueNums);
+      window.showTemporaryToast(`🔔 "${grp.name}" 복습 추천 파트(${formatSelectedWeeksLabel(dueNums)}) 챌린지가 열렸습니다!`, 2600);
+    };
+
+    window.markGroupPartsReviewed = (partNums, groupId = null) => {
+      const targetId = groupId || activeStudyGroupId;
+      if (!targetId) return;
+      const nums = Array.isArray(partNums)
+        ? partNums.map(Number).filter(n => !isNaN(n) && n > 0)
+        : [Number(partNums)].filter(n => !isNaN(n) && n > 0);
+      if (nums.length === 0) return;
+
+      const list = loadStudyGroups();
+      const target = list.find(g => String(g.id) === String(targetId));
+      if (!target) return;
+      if (!target.progress || typeof target.progress !== 'object') target.progress = {};
+      const nowIso = new Date().toISOString();
+
+      nums.forEach(pNum => {
+        const prev = target.progress[pNum] || {};
+        target.progress[pNum] = {
+          status: prev.status || 'done',
+          date: prev.date || nowIso,
+          reviewedAt: nowIso,
+          memo: prev.memo || ''
+        };
+      });
+      appendGroupHistoryEntry(target, {
+        type: 'review',
+        partNums: nums,
+        note: `${formatSelectedWeeksLabel(nums)} 복습 완료`,
+        date: nowIso
+      });
+      saveStudyGroups(list);
+
+      if (window.currentClass) window.renderClassParts(window.currentClass);
+      else renderHomeStudyGroupsSection();
+      if (historyModalGroupId && String(historyModalGroupId) === String(targetId)) {
+        renderGroupHistoryModal();
+      }
+      window.showTemporaryToast(`🔄 "${target.name}" ${formatSelectedWeeksLabel(nums)} 오늘 복습 완료로 기록되었습니다!`, 2400);
+    };
+
+    window.setActiveGroupReviewCycleDays = (days) => {
+      const grp = getActiveStudyGroup();
+      if (!grp) return;
+      const val = [7, 14, 21, 30].includes(Number(days)) ? Number(days) : 14;
+      const list = loadStudyGroups();
+      const target = list.find(g => String(g.id) === String(grp.id));
+      if (!target) return;
+      target.reviewCycleDays = val;
+      saveStudyGroups(list);
+      if (window.currentClass) window.renderClassParts(window.currentClass);
+      window.showTemporaryToast(`🔔 복습 추천 알림 기준이 ${val}일로 변경되었습니다.`, 1800);
+    };
+
+    window.openGroupHistoryModal = (groupId = null) => {
+      const targetId = groupId || activeStudyGroupId;
+      if (!targetId) return;
+      const grp = loadStudyGroups().find(g => String(g.id) === String(targetId));
+      if (!grp) return;
+      historyModalGroupId = String(grp.id);
+      historyFilterType = 'all';
+      document.getElementById('group-history-modal')?.classList.remove('hidden');
+      renderGroupHistoryModal();
+    };
+
+    window.closeGroupHistoryModal = () => {
+      historyModalGroupId = null;
+      document.getElementById('group-history-modal')?.classList.add('hidden');
+    };
+
+    window.setGroupHistoryFilter = (filterType) => {
+      historyFilterType = ['all', 'done', 'review', 'skipped', 'memo'].includes(filterType) ? filterType : 'all';
+      renderGroupHistoryModal();
+    };
+
+    window.addManualGroupHistoryEntry = () => {
+      if (!historyModalGroupId) return;
+      const list = loadStudyGroups();
+      const target = list.find(g => String(g.id) === String(historyModalGroupId));
+      if (!target) return;
+
+      const dateVal = (document.getElementById('hist-add-date')?.value || '').trim();
+      const typeVal = document.getElementById('hist-add-type')?.value || 'note';
+      const partVal = Number(document.getElementById('hist-add-part')?.value || 0);
+      const noteVal = (document.getElementById('hist-add-note')?.value || '').trim();
+      if (!noteVal && !partVal) {
+        window.showTemporaryToast('파트 선택 또는 수업 기록 메모를 입력해 주세요.');
+        return;
+      }
+
+      const iso = dateVal ? new Date(`${dateVal}T12:00:00`).toISOString() : new Date().toISOString();
+      const pNums = partVal > 0 ? [partVal] : [];
+
+      // 진도 완료/복습 완료 선택 시 progress에도 동기화
+      if (partVal > 0 && (typeVal === 'done' || typeVal === 'review')) {
+        if (!target.progress || typeof target.progress !== 'object') target.progress = {};
+        const prev = target.progress[partVal] || {};
+        target.progress[partVal] = {
+          status: 'done',
+          date: typeVal === 'done' ? iso : (prev.date || iso),
+          reviewedAt: typeVal === 'review' ? iso : (prev.reviewedAt || ''),
+          memo: noteVal || prev.memo || ''
+        };
+      }
+
+      appendGroupHistoryEntry(target, {
+        type: typeVal,
+        partNums: pNums,
+        note: noteVal,
+        date: iso
+      });
+      saveStudyGroups(list);
+      renderGroupHistoryModal();
+      if (window.currentClass) window.renderClassParts(window.currentClass);
+      else renderHomeStudyGroupsSection();
+      window.showTemporaryToast('📅 수업 히스토리에 기록이 추가되었습니다!');
+    };
+
+    window.deleteGroupHistoryEntry = (entryId) => {
+      if (!historyModalGroupId) return;
+      const list = loadStudyGroups();
+      const target = list.find(g => String(g.id) === String(historyModalGroupId));
+      if (!target || !Array.isArray(target.history)) return;
+      target.history = target.history.filter(h => String(h.id) !== String(entryId));
+      saveStudyGroups(list);
+      renderGroupHistoryModal();
+      if (window.currentClass) window.renderClassParts(window.currentClass);
+      else renderHomeStudyGroupsSection();
+      window.showTemporaryToast('기록이 삭제되었습니다.');
+    };
+
+    window.copyGroupHistoryText = () => {
+      if (!historyModalGroupId) return;
+      const grp = loadStudyGroups().find(g => String(g.id) === String(historyModalGroupId));
+      if (!grp) return;
+      const clsObj = classes.find(c => c.id === grp.clsId) || classes[0];
+      const clsData = window.lessonData[grp.clsId] || {};
+      const entries = getMergedGroupHistory(grp);
+      if (entries.length === 0) {
+        window.showTemporaryToast('복사할 수업 히스토리가 없습니다.');
+        return;
+      }
+      const typeLabel = { done: '진도 완료', review: '복습 완료', skipped: '건너뜀', memo: '수업 메모', note: '수업 일지' };
+      const lines = [`[${grp.name} · ${clsObj.name} 수업 히스토리]`];
+      if (grp.memo) lines.push(`반 메모: ${grp.memo}`);
+      lines.push('');
+      entries.forEach(h => {
+        const dStr = formatDateHeaderWithDayKR(toLocalDateKey(h.date));
+        const pLabel = (h.partNums && h.partNums.length > 0)
+          ? h.partNums.map(n => `Part ${n}${clsData[n]?.title ? `(${clsData[n].title})` : ''}`).join(', ')
+          : '';
+        lines.push(`- ${dStr} | [${typeLabel[h.type] || '기록'}] ${pLabel}${h.note ? ` — ${h.note}` : ''}`);
+      });
+      copyTextToClipboardSafe(lines.join('\n'), `📋 "${grp.name}" 수업 히스토리 ${entries.length}건이 복사되었습니다!`);
+    };
+
+    function renderGroupHistoryModal() {
+      const body = document.getElementById('group-history-modal-body');
+      const titleEl = document.getElementById('group-history-modal-title');
+      const badgeEl = document.getElementById('group-history-class-badge');
+      const subEl = document.getElementById('group-history-modal-sub');
+      if (!body || !historyModalGroupId) return;
+
+      const grp = loadStudyGroups().find(g => String(g.id) === String(historyModalGroupId));
+      if (!grp) return;
+      const clsObj = classes.find(c => c.id === grp.clsId) || classes[0];
+      const clsData = window.lessonData[grp.clsId] || {};
+      const allPartNums = Object.keys(clsData).map(Number).filter(n => !isNaN(n) && clsData[n]).sort((a, b) => a - b);
+      const stats = computeGroupProgressStats(grp);
+      const allEntries = getMergedGroupHistory(grp);
+      const filtered = allEntries.filter(h => {
+        if (historyFilterType === 'all') return true;
+        if (historyFilterType === 'memo') return h.type === 'memo' || h.type === 'note';
+        return h.type === historyFilterType;
+      });
+
+      if (titleEl) titleEl.innerHTML = `<i class="fas fa-calendar-days text-indigo-600 mr-2"></i>${escapeHtml(grp.name)} 수업 히스토리`;
+      if (badgeEl) badgeEl.innerText = clsObj.name;
+      if (subEl) subEl.innerText = `총 기록 ${allEntries.length}건 · 완료 ${stats.doneParts.length}/${stats.partNums.length} 파트 · 복습 알림 기준 ${stats.reviewCycleDays}일`;
+
+      // 날짜별 그룹화
+      const groupedMap = new Map();
+      filtered.forEach(h => {
+        const dk = toLocalDateKey(h.date);
+        if (!groupedMap.has(dk)) groupedMap.set(dk, []);
+        groupedMap.get(dk).push(h);
+      });
+
+      const typeStyleMap = {
+        done: { icon: '✅', label: '진도 완료', cls: 'bg-emerald-100 text-emerald-800 border-emerald-200' },
+        review: { icon: '🔄', label: '복습 완료', cls: 'bg-indigo-100 text-indigo-800 border-indigo-200' },
+        skipped: { icon: '⏭️', label: '건너뜀', cls: 'bg-amber-100 text-amber-800 border-amber-200' },
+        memo: { icon: '📝', label: '파트 메모', cls: 'bg-slate-100 text-slate-700 border-slate-200' },
+        note: { icon: '✏️', label: '수업 일지', cls: 'bg-violet-100 text-violet-800 border-violet-200' }
+      };
+
+      const todayKey = toLocalDateKey(new Date());
+
+      const timelineHtml = groupedMap.size > 0
+        ? Array.from(groupedMap.entries()).map(([dk, items]) => `
+            <div class="space-y-1.5">
+              <div class="flex items-center gap-2">
+                <span class="px-2.5 py-0.5 rounded-full bg-slate-800 text-white text-[11px] font-black">${escapeHtml(formatDateHeaderWithDayKR(dk))}</span>
+                <div class="flex-1 h-px bg-slate-200"></div>
+              </div>
+              <div class="space-y-1.5 pl-2">
+                ${items.map(h => {
+                  const st = typeStyleMap[h.type] || typeStyleMap.note;
+                  const partsText = (h.partNums && h.partNums.length > 0)
+                    ? h.partNums.map(n => `Part ${n}${clsData[n]?.title ? ` · ${escapeHtml(clsData[n].title)}` : ''}`).join(', ')
+                    : '';
+                  return `
+                    <div class="p-2.5 rounded-xl bg-white border border-slate-200 flex items-start justify-between gap-2">
+                      <div class="min-w-0 space-y-1">
+                        <div class="flex items-center gap-1.5 flex-wrap">
+                          <span class="px-2 py-0.5 rounded-full border text-[10px] font-black ${st.cls}">${st.icon} ${st.label}</span>
+                          ${partsText ? `<span class="text-xs font-black text-slate-900">${partsText}</span>` : ''}
+                        </div>
+                        ${h.note ? `<div class="text-xs font-bold text-slate-600 pl-0.5">${escapeHtml(h.note)}</div>` : ''}
+                      </div>
+                      ${!h.isLegacy ? `<button type="button" onclick="window.deleteGroupHistoryEntry('${escapeHtml(h.id)}')" class="w-6 h-6 rounded-lg bg-slate-50 hover:bg-rose-50 text-slate-400 hover:text-rose-600 text-[10px] shrink-0" title="기록 삭제"><i class="fas fa-trash"></i></button>` : ''}
+                    </div>
+                  `;
+                }).join('')}
+              </div>
+            </div>
+          `).join('')
+        : '<div class="p-8 rounded-2xl border-2 border-dashed border-slate-200 text-center text-xs font-bold text-slate-400">해당 조건의 수업 기록이 아직 없습니다. 위 입력 칸에서 오늘 수업을 기록하거나 파트 완료를 체크해 보세요.</div>';
+
+      body.innerHTML = `
+        <!-- 빠른 수업 일지 기록 추가 -->
+        <div class="p-3.5 rounded-2xl bg-indigo-50/60 border border-indigo-200 space-y-2">
+          <div class="text-xs font-black text-indigo-950"><i class="fas fa-plus-circle text-indigo-600 mr-1.5"></i>수업 기록 직접 추가</div>
+          <div class="grid grid-cols-1 sm:grid-cols-3 gap-2">
+            <input id="hist-add-date" type="date" value="${todayKey}" class="px-2.5 py-1.5 rounded-xl border border-indigo-200 bg-white text-xs font-black text-slate-800">
+            <select id="hist-add-type" class="px-2.5 py-1.5 rounded-xl border border-indigo-200 bg-white text-xs font-black text-slate-800">
+              <option value="note">✏️ 수업 일지</option>
+              <option value="review">🔄 복습 완료</option>
+              <option value="done">✅ 진도 완료</option>
+            </select>
+            <select id="hist-add-part" class="px-2.5 py-1.5 rounded-xl border border-indigo-200 bg-white text-xs font-black text-slate-800">
+              <option value="0">파트 선택 (선택사항)</option>
+              ${allPartNums.map(n => `<option value="${n}">Part ${n} · ${escapeHtml((clsData[n]?.title || '').slice(0, 16))}</option>`).join('')}
+            </select>
+          </div>
+          <div class="flex items-center gap-2">
+            <input id="hist-add-note" type="text" placeholder="예: 말하기 챌린지 10문장 통과, 다음 시간 Part 2 복습 예정" class="flex-1 px-3 py-1.5 rounded-xl border border-indigo-200 bg-white text-xs font-bold text-slate-800 focus:outline-none focus:ring-2 focus:ring-indigo-400">
+            <button type="button" onclick="window.addManualGroupHistoryEntry()" class="px-3.5 py-1.5 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-black shadow-sm shrink-0">기록 추가</button>
+          </div>
+        </div>
+
+        <!-- 복습 추천 요약 (있을 경우) -->
+        ${stats.dueReviewParts.length > 0 ? `
+        <div class="p-3 rounded-2xl bg-rose-50/70 border border-rose-200 flex items-center justify-between gap-2 flex-wrap">
+          <div class="text-xs font-black text-rose-900">
+            🔔 복습 추천 (${stats.reviewCycleDays}일+ 경과): ${stats.dueReviewParts.map(d => `Part ${d.partNum}(${d.daysAgo}일 전)`).join(', ')}
+          </div>
+          <button type="button" onclick="window.markGroupPartsReviewed([${stats.dueReviewParts.map(d => d.partNum).join(',')}], '${escapeHtml(grp.id)}')" class="px-3 py-1 rounded-xl bg-rose-600 hover:bg-rose-700 text-white text-[11px] font-black shadow-sm">✓ 모두 오늘 복습 완료</button>
+        </div>` : ''}
+
+        <!-- 필터 탭 -->
+        <div class="flex items-center gap-1.5 flex-wrap">
+          ${[
+            { k: 'all', lbl: `전체 (${allEntries.length})` },
+            { k: 'done', lbl: '✅ 진도 완료' },
+            { k: 'review', lbl: '🔄 복습' },
+            { k: 'skipped', lbl: '⏭️ 건너뜀' },
+            { k: 'memo', lbl: '📝 메모·일지' }
+          ].map(f => `<button type="button" onclick="window.setGroupHistoryFilter('${f.k}')" class="px-2.5 py-1 rounded-xl text-[11px] font-black border transition-all ${historyFilterType === f.k ? 'bg-slate-900 text-white border-slate-900' : 'bg-slate-50 text-slate-600 border-slate-200 hover:bg-slate-100'}">${f.lbl}</button>`).join('')}
+        </div>
+
+        <!-- 날짜별 타임라인 -->
+        <div class="space-y-3.5">${timelineHtml}</div>
+      `;
+    }
+
+    function renderHomeStudyGroupsSection() {
+      const mount = document.getElementById('study-groups-home-section');
+      if (!mount) return;
+      const groups = loadStudyGroups();
+      const activeGrp = getActiveStudyGroup();
+
+      const headerHtml = `
+        <div class="flex items-center justify-between gap-3 flex-wrap">
+          <div>
+            <div class="flex items-center gap-2">
+              <h2 class="text-lg font-black text-slate-900"><i class="fas fa-chalkboard-user text-indigo-600 mr-1.5"></i>내 수업 반 관리</h2>
+              <span class="px-2 py-0.5 rounded-full bg-indigo-50 text-indigo-700 text-[11px] font-black">${groups.length}개 반</span>
+            </div>
+            <p class="text-xs font-bold text-slate-500 mt-0.5">수업할 반을 먼저 선택하면 반별 진도·건너뛴 파트·복습 챌린지가 자동으로 관리됩니다.</p>
+          </div>
+          <button type="button" onclick="window.openGroupModal(null)" class="px-4 py-2.5 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-black shadow-sm flex items-center gap-1.5">
+            <i class="fas fa-plus"></i> 새 수업 반 등록
+          </button>
+        </div>
+      `;
+
+      if (groups.length === 0) {
+        mount.innerHTML = `
+          ${headerHtml}
+          <div class="rounded-2xl border-2 border-dashed border-slate-200 bg-slate-50/70 p-6 text-center space-y-2">
+            <div class="text-sm font-black text-slate-600">등록된 수업 반이 아직 없습니다.</div>
+            <div class="text-xs font-bold text-slate-400">예: "월수 3시 초등A반 (Boy Class)"처럼 반을 등록해 두면 반마다 진도와 복습을 따로 기록할 수 있어요.</div>
+          </div>
+        `;
+        return;
+      }
+
+      const cardsHtml = groups.map(grp => {
+        const clsObj = classes.find(c => c.id === grp.clsId) || classes[0];
+        const theme = getThemeStyles(clsObj.id);
+        const stats = computeGroupProgressStats(grp);
+        const isCurrent = activeGrp && String(activeGrp.id) === String(grp.id);
+        const isConfirmDel = pendingGroupDeleteId === String(grp.id);
+        return `
+          <div class="rounded-2xl p-4 border-2 transition-all flex flex-col justify-between gap-3 ${isCurrent ? 'border-emerald-400 bg-emerald-50/30 shadow-md' : 'border-slate-200 bg-slate-50/50 hover:border-indigo-300'}">
+            <div class="space-y-2">
+              <div class="flex items-start justify-between gap-2">
+                <div class="min-w-0">
+                  <div class="flex items-center gap-1.5 flex-wrap">
+                    <span class="px-2 py-0.5 rounded-lg text-[10px] font-black text-white" style="background-color:${theme.giuHex};">${escapeHtml(clsObj.name)}</span>
+                    ${isCurrent ? '<span class="px-2 py-0.5 rounded-full bg-emerald-600 text-white text-[10px] font-black">🟢 수업 중</span>' : ''}
+                  </div>
+                  <h3 class="text-base font-black text-slate-900 mt-1 truncate">${escapeHtml(grp.name)}</h3>
+                  ${grp.memo ? `<div class="text-[11px] font-bold text-slate-500 truncate">${escapeHtml(grp.memo)}</div>` : ''}
+                </div>
+                <div class="flex items-center gap-1 shrink-0">
+                  <button type="button" onclick="window.openGroupHistoryModal('${escapeHtml(grp.id)}')" class="px-2 h-7 rounded-lg bg-white border border-indigo-200 hover:bg-indigo-50 text-indigo-700 text-[10.5px] font-black" title="수업 히스토리 보기">📅 ${stats.historyCount}</button>
+                  <button type="button" onclick="window.openGroupModal('${escapeHtml(grp.id)}')" class="w-7 h-7 rounded-lg bg-white border border-slate-200 hover:bg-slate-100 text-slate-500 text-[11px]" title="반 수정"><i class="fas fa-pen"></i></button>
+                  <button type="button" onclick="window.deleteStudyGroup('${escapeHtml(grp.id)}')" class="px-2 h-7 rounded-lg text-[11px] font-black ${isConfirmDel ? 'bg-rose-600 text-white' : 'bg-white border border-rose-200 text-rose-600 hover:bg-rose-50'}" title="반 삭제">${isConfirmDel ? '삭제?' : '<i class="fas fa-trash"></i>'}</button>
+                </div>
+              </div>
+
+              <!-- 진도 바 -->
+              <div class="space-y-1">
+                <div class="flex items-center justify-between text-[11px] font-black">
+                  <span class="text-slate-600">진도 ${stats.doneParts.length} / ${stats.partNums.length} 파트</span>
+                  <span class="text-indigo-700">${stats.pct}%</span>
+                </div>
+                <div class="w-full h-2 rounded-full bg-slate-200 overflow-hidden">
+                  <div class="h-2 rounded-full bg-emerald-500 transition-all" style="width:${stats.pct}%"></div>
+                </div>
+              </div>
+
+              <!-- 다음 할 것 / 건너뛴 것 / 복습 추천 요약 뱃지 -->
+              <div class="flex items-center gap-1.5 flex-wrap text-[10.5px] font-black">
+                ${stats.nextPart !== null ? `<span class="px-2 py-0.5 rounded-full bg-indigo-100 text-indigo-800">🎯 다음: Part ${stats.nextPart}</span>` : '<span class="px-2 py-0.5 rounded-full bg-emerald-100 text-emerald-800">🎉 전 과정 완료</span>'}
+                ${stats.skippedParts.length > 0 ? `<span class="px-2 py-0.5 rounded-full bg-amber-100 text-amber-800">⏭️ 건너뜀 ${stats.skippedParts.length}</span>` : ''}
+                ${stats.dueReviewParts.length > 0 ? `<span class="px-2 py-0.5 rounded-full bg-rose-100 text-rose-700 border border-rose-200">🔔 복습 추천 ${stats.dueReviewParts.length}</span>` : ''}
+              </div>
+            </div>
+
+            <button type="button" onclick="window.selectStudyGroupAndOpen('${escapeHtml(grp.id)}')" class="w-full py-2.5 rounded-xl bg-slate-900 hover:bg-indigo-600 text-white text-xs font-black shadow-sm transition-all">
+              ▶ 이 반 수업 시작
+            </button>
+          </div>
+        `;
+      }).join('');
+
+      mount.innerHTML = `
+        ${headerHtml}
+        <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">${cardsHtml}</div>
+      `;
+    }
+
+    function renderGroupProgressDashboard(cls) {
+      const dash = document.getElementById('group-progress-dashboard');
+      if (!dash || !cls) return;
+      const clsGroups = loadStudyGroups().filter(g => g.clsId === cls.id);
+      const activeGrp = getActiveStudyGroup();
+      const matchedGrp = (activeGrp && activeGrp.clsId === cls.id) ? activeGrp : null;
+
+      if (!matchedGrp) {
+        dash.classList.remove('hidden');
+        dash.innerHTML = `
+          <div class="bg-slate-50 rounded-2xl px-4 py-3 border border-slate-200 flex items-center justify-between gap-2 flex-wrap">
+            <div class="flex items-center gap-2 flex-wrap">
+              <span class="text-xs font-black text-slate-600"><i class="fas fa-chalkboard-user text-indigo-500 mr-1"></i>수업 반 선택:</span>
+              ${clsGroups.length > 0 ? clsGroups.map(g => `<button type="button" onclick="window.switchActiveStudyGroupInClass('${escapeHtml(g.id)}')" class="px-3 py-1 rounded-xl bg-white hover:bg-indigo-50 border border-slate-200 hover:border-indigo-300 text-xs font-black text-slate-700 transition-all">🏫 ${escapeHtml(g.name)}</button>`).join('') : '<span class="text-xs font-bold text-slate-400">이 커리큘럼에 등록된 반이 아직 없습니다.</span>'}
+            </div>
+            <button type="button" onclick="window.openGroupModal(null, '${escapeHtml(cls.id)}')" class="px-3 py-1.5 rounded-xl bg-indigo-50 hover:bg-indigo-100 text-indigo-700 border border-indigo-200 text-xs font-black">+ 이 교재로 반 등록</button>
+          </div>
+        `;
+        return;
+      }
+
+      const stats = computeGroupProgressStats(matchedGrp);
+      const clsData = window.lessonData[cls.id] || {};
+      const nextTitle = stats.nextPart !== null ? (clsData[stats.nextPart]?.title || `Part ${stats.nextPart}`) : '';
+
+      dash.classList.remove('hidden');
+      dash.innerHTML = `
+        <div class="bg-white rounded-3xl p-5 border-2 border-emerald-200 shadow-sm space-y-4">
+          <div class="flex items-center justify-between gap-3 flex-wrap">
+            <div class="flex items-center gap-2.5 flex-wrap">
+              <span class="px-3 py-1 rounded-full bg-emerald-600 text-white text-xs font-black">🟢 수업 중: ${escapeHtml(matchedGrp.name)}</span>
+              ${matchedGrp.memo ? `<span class="text-xs font-bold text-slate-500">${escapeHtml(matchedGrp.memo)}</span>` : ''}
+              <span class="text-xs font-black text-emerald-700 bg-emerald-50 px-2.5 py-0.5 rounded-full border border-emerald-200">진도 ${stats.doneParts.length} / ${stats.partNums.length} (${stats.pct}%)</span>
+            </div>
+            <div class="flex items-center gap-1.5 flex-wrap">
+              ${clsGroups.length > 1 ? `
+              <select onchange="window.switchActiveStudyGroupInClass(this.value)" class="px-2.5 py-1.5 rounded-xl border border-slate-200 bg-slate-50 text-xs font-black text-slate-700">
+                ${clsGroups.map(g => `<option value="${escapeHtml(g.id)}" ${String(g.id) === String(matchedGrp.id) ? 'selected' : ''}>🏫 ${escapeHtml(g.name)}</option>`).join('')}
+                <option value="">자유 열람 모드</option>
+              </select>` : ''}
+              <button type="button" onclick="window.openGroupHistoryModal('${escapeHtml(matchedGrp.id)}')" class="px-2.5 py-1.5 rounded-xl bg-indigo-50 hover:bg-indigo-100 text-indigo-700 border border-indigo-200 text-xs font-black">📅 수업 히스토리 (${stats.historyCount})</button>
+              <button type="button" onclick="window.openGroupModal('${escapeHtml(matchedGrp.id)}')" class="px-2.5 py-1.5 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-600 text-xs font-black">반 정보 수정</button>
+              <button type="button" onclick="window.clearActiveStudyGroup()" class="px-2.5 py-1.5 rounded-xl bg-slate-100 hover:bg-rose-100 text-slate-500 hover:text-rose-700 text-xs font-black">반 선택 해제</button>
+            </div>
+          </div>
+
+          <div class="w-full h-2.5 rounded-full bg-slate-100 overflow-hidden">
+            <div class="h-2.5 rounded-full bg-emerald-500 transition-all duration-300" style="width:${stats.pct}%"></div>
+          </div>
+
+          <!-- 3칸 요약: 건너뛴 파트 / 다음 해야 할 파트 / 복습 꺼내기 -->
+          <div class="grid grid-cols-1 md:grid-cols-3 gap-3">
+            <!-- 1. 건너뛴 파트 -->
+            <div class="rounded-2xl p-3.5 border ${stats.skippedParts.length > 0 ? 'bg-amber-50/70 border-amber-200' : 'bg-slate-50 border-slate-200'} space-y-2">
+              <div class="flex items-center justify-between">
+                <span class="text-xs font-black ${stats.skippedParts.length > 0 ? 'text-amber-900' : 'text-slate-600'}">⏭️ 건너뛴 파트</span>
+                <span class="text-xs font-black ${stats.skippedParts.length > 0 ? 'text-amber-700' : 'text-slate-400'}">${stats.skippedParts.length}개</span>
+              </div>
+              ${stats.skippedParts.length > 0 ? `
+              <div class="flex flex-wrap gap-1.5">
+                ${stats.skippedParts.map(n => `<button type="button" onclick="window.openModal(${n}, 'textbook')" class="px-2.5 py-1 rounded-lg bg-white hover:bg-amber-100 border border-amber-300 text-amber-900 text-[11px] font-black shadow-sm">Part ${n} 열기</button>`).join('')}
+              </div>` : '<div class="text-[11px] font-bold text-slate-400">건너뛴 파트가 없습니다 👍</div>'}
+            </div>
+
+            <!-- 2. 다음 해야 할 파트 -->
+            <div class="rounded-2xl p-3.5 border bg-indigo-50/70 border-indigo-200 space-y-2">
+              <div class="flex items-center justify-between">
+                <span class="text-xs font-black text-indigo-950">🎯 다음 해야 할 파트</span>
+                ${stats.nextPart !== null ? `<span class="text-xs font-black text-indigo-700">Part ${stats.nextPart}</span>` : '<span class="text-xs font-black text-emerald-700">완료!</span>'}
+              </div>
+              ${stats.nextPart !== null ? `
+              <div class="flex items-center justify-between gap-2">
+                <span class="text-xs font-bold text-indigo-900 truncate">${escapeHtml(nextTitle)}</span>
+                <button type="button" onclick="window.openModal(${stats.nextPart}, 'textbook')" class="px-3 py-1.5 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white text-[11px] font-black shrink-0 shadow-sm">📘 바로 수업</button>
+              </div>` : '<div class="text-[11px] font-bold text-emerald-700">등록된 모든 파트를 완료했습니다! 🎉</div>'}
+            </div>
+
+            <!-- 3. 복습 꺼내기 -->
+            <div class="rounded-2xl p-3.5 border bg-emerald-50/70 border-emerald-200 space-y-2">
+              <div class="flex items-center justify-between">
+                <span class="text-xs font-black text-emerald-950">🔄 복습 꺼내기</span>
+                <span class="text-xs font-black text-emerald-700">완료 ${stats.doneParts.length}개</span>
+              </div>
+              ${stats.doneParts.length > 0 ? `
+              <div class="flex items-center justify-between gap-2 flex-wrap">
+                <span class="text-[11px] font-bold text-emerald-800 truncate">${escapeHtml(formatSelectedWeeksLabel(stats.doneParts))}</span>
+                <button type="button" onclick="window.openReviewChallengeForActiveGroup()" class="px-3 py-1.5 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-[11px] font-black shrink-0 shadow-sm">⚡ 완료 주차 복습 챌린지</button>
+              </div>` : '<div class="text-[11px] font-bold text-slate-400">완료한 파트가 생기면 여기서 바로 복습할 수 있어요.</div>'}
+            </div>
+          </div>
+
+          <!-- 🔔 복습 추천 알림 배너 (완료 후 N일 이상 경과 파트 자동 감지) -->
+          ${stats.dueReviewParts.length > 0 ? `
+          <div class="rounded-2xl p-3.5 bg-rose-50/80 border-2 border-rose-200 space-y-2.5">
+            <div class="flex items-center justify-between gap-2 flex-wrap">
+              <div class="flex items-center gap-2 flex-wrap">
+                <span class="px-2.5 py-0.5 rounded-full bg-rose-600 text-white text-[11px] font-black">🔔 복습 추천 알림</span>
+                <span class="text-xs font-black text-rose-950">${stats.reviewCycleDays}일 이상 지난 완료 파트 ${stats.dueReviewParts.length}개가 있습니다</span>
+              </div>
+              <div class="flex items-center gap-1 flex-wrap">
+                <span class="text-[10.5px] font-bold text-rose-700 mr-0.5">기준:</span>
+                ${[7, 14, 21, 30].map(d => `<button type="button" onclick="window.setActiveGroupReviewCycleDays(${d})" class="px-2 py-0.5 rounded-lg text-[10.5px] font-black border ${stats.reviewCycleDays === d ? 'bg-rose-600 text-white border-rose-600' : 'bg-white text-rose-700 border-rose-200 hover:bg-rose-100'}">${d}일</button>`).join('')}
+              </div>
+            </div>
+            <div class="flex items-center justify-between gap-2 flex-wrap">
+              <div class="flex items-center gap-1.5 flex-wrap">
+                ${stats.dueReviewParts.map(d => `<button type="button" onclick="window.openModal(${d.partNum}, 'textbook')" class="px-2.5 py-1 rounded-xl bg-white hover:bg-rose-100 border border-rose-300 text-rose-900 text-[11px] font-black shadow-sm">Part ${d.partNum} <span class="text-rose-500">(${d.daysAgo}일 전)</span></button>`).join('')}
+              </div>
+              <div class="flex items-center gap-1.5 shrink-0 flex-wrap">
+                <button type="button" onclick="window.openDueReviewChallengeForActiveGroup()" class="px-3 py-1.5 rounded-xl bg-rose-600 hover:bg-rose-700 text-white text-[11px] font-black shadow-sm">⚡ 추천 파트만 복습 챌린지</button>
+                <button type="button" onclick="window.markGroupPartsReviewed([${stats.dueReviewParts.map(d => d.partNum).join(',')}])" class="px-3 py-1.5 rounded-xl bg-white hover:bg-emerald-50 text-emerald-700 border border-emerald-300 text-[11px] font-black">✓ 오늘 복습 완료</button>
+              </div>
+            </div>
+          </div>` : (stats.doneParts.length > 0 ? `
+          <div class="rounded-2xl px-3.5 py-2 bg-slate-50 border border-slate-200 flex items-center justify-between gap-2 flex-wrap text-[11px]">
+            <span class="font-bold text-slate-500">🔔 복습 알림: 현재 ${stats.reviewCycleDays}일 이상 지난 파트가 없습니다 👍</span>
+            <div class="flex items-center gap-1">
+              <span class="text-slate-400 font-bold mr-0.5">알림 주기:</span>
+              ${[7, 14, 21, 30].map(d => `<button type="button" onclick="window.setActiveGroupReviewCycleDays(${d})" class="px-2 py-0.5 rounded-lg text-[10.5px] font-black border ${stats.reviewCycleDays === d ? 'bg-slate-800 text-white border-slate-800' : 'bg-white text-slate-500 border-slate-200 hover:bg-slate-100'}">${d}일</button>`).join('')}
+            </div>
+          </div>` : '')}
+        </div>
+      `;
+    }
+
+    // =========================================================================
     // [홈 화면 · 클래스 파트 목록 · 뷰어 모달 · 인라인 편집]
     // =========================================================================
     window.renderHome = () => {
@@ -1764,6 +2850,9 @@ Provide 2 to 3 balanced groups.`;
       document.getElementById('class-view')?.classList.add('hidden');
       document.getElementById('view-modal')?.classList.add('hidden');
       syncUrlHash(null, null, null);
+      pendingGroupDeleteId = null;
+      updateActiveGroupNavPill();
+      renderHomeStudyGroupsSection();
 
       const grid = document.getElementById('folder-grid');
       if (!grid) return;
@@ -1826,6 +2915,13 @@ Provide 2 to 3 balanced groups.`;
       if (titleEl) titleEl.innerText = cls.name;
       if (descEl) descEl.innerText = cls.desc;
 
+      updateActiveGroupNavPill();
+      renderGroupProgressDashboard(cls);
+
+      const activeGrp = getActiveStudyGroup();
+      const matchedGrp = (activeGrp && activeGrp.clsId === cls.id) ? activeGrp : null;
+      const grpProg = matchedGrp && matchedGrp.progress ? matchedGrp.progress : {};
+
       const grid = document.getElementById('parts-grid');
       if (!grid) return;
 
@@ -1845,11 +2941,34 @@ Provide 2 to 3 balanced groups.`;
         const p2Count = getSentenceSets(w.p2 || '').length;
         const expCount = String(w.expansion || '').split('\n').map(l => l.trim()).filter(Boolean).length;
         const hasStory = Boolean((w.longStory && w.longStory.english) || (w.p8 && w.p8.trim()));
+        const pRec = matchedGrp ? (grpProg[num] || {}) : null;
+        const pStatus = pRec ? (pRec.status || '') : '';
+        const pDate = pRec && pRec.date ? formatShortDateKR(pRec.date) : '';
+        const pRevDate = pRec && pRec.reviewedAt ? formatShortDateKR(pRec.reviewedAt) : '';
+        const pLastTouch = pRec ? (pRec.reviewedAt || pRec.date || '') : '';
+        const pDaysAgo = (matchedGrp && pStatus === 'done' && pLastTouch) ? calcDaysSince(pLastTouch) : 0;
+        const pReviewCycle = matchedGrp ? getGroupReviewCycleDays(matchedGrp) : 14;
+        const pNeedsReview = Boolean(matchedGrp && pStatus === 'done' && pLastTouch && pDaysAgo >= pReviewCycle);
+        const pMemo = pRec ? (pRec.memo || '') : '';
+        const isEditingMemo = matchedGrp && editingPartMemoNum === num;
+        const cardBorder = matchedGrp
+          ? (pNeedsReview ? 'border-rose-300 bg-rose-50/20' : (pStatus === 'done' ? 'border-emerald-300 bg-emerald-50/20' : (pStatus === 'skipped' ? 'border-amber-300 bg-amber-50/20' : 'border-slate-200 bg-white')))
+          : 'border-slate-200 bg-white';
+        const statusBadge = matchedGrp
+          ? (pStatus === 'done'
+            ? `<span class="px-2 py-0.5 rounded-full bg-emerald-100 text-emerald-800 text-[10px] font-black">✅ 완료${pDate ? ` (${pDate})` : ''}</span>${pNeedsReview ? `<span class="px-2 py-0.5 rounded-full bg-rose-100 text-rose-700 text-[10px] font-black">🔔 ${pDaysAgo}일 전 복습 추천</span>` : (pRevDate ? `<span class="px-2 py-0.5 rounded-full bg-indigo-50 text-indigo-700 text-[10px] font-black">🔄 복습 ${pRevDate}</span>` : '')}`
+            : (pStatus === 'skipped'
+              ? '<span class="px-2 py-0.5 rounded-full bg-amber-100 text-amber-800 text-[10px] font-black">⏭️ 건너뜀</span>'
+              : '<span class="px-2 py-0.5 rounded-full bg-slate-100 text-slate-500 text-[10px] font-black">⬜ 미진행</span>'))
+          : '';
         return `
-          <div class="bg-white rounded-3xl p-5 border border-slate-200 shadow-sm hover:shadow-md hover:border-indigo-200 transition-all flex flex-col justify-between gap-4">
-            <div>
-              <div class="flex items-center justify-between gap-2 mb-2">
-                <span class="px-2.5 py-1 rounded-xl text-white text-xs font-black" style="background-color:${theme.giuHex};">Part ${String(num).padStart(2, '0')}</span>
+          <div class="rounded-3xl p-5 border ${cardBorder} shadow-sm hover:shadow-md hover:border-indigo-200 transition-all flex flex-col justify-between gap-4">
+            <div class="space-y-2">
+              <div class="flex items-center justify-between gap-2 flex-wrap">
+                <div class="flex items-center gap-1.5">
+                  <span class="px-2.5 py-1 rounded-xl text-white text-xs font-black" style="background-color:${theme.giuHex};">Part ${String(num).padStart(2, '0')}</span>
+                  ${statusBadge}
+                </div>
                 <div class="flex items-center gap-1.5 text-[10px] font-black text-slate-400">
                   <span>문장 ${p2Count}</span>
                   <span>·</span>
@@ -1858,8 +2977,21 @@ Provide 2 to 3 balanced groups.`;
                 </div>
               </div>
               <h3 class="text-base font-black text-slate-900 leading-snug line-clamp-2">${escapeHtml(w.title || `Part ${num}`)}</h3>
+              ${matchedGrp && pMemo && !isEditingMemo ? `<div class="px-2.5 py-1.5 rounded-xl bg-slate-100/80 text-[11px] font-bold text-slate-600"><i class="fas fa-sticky-note text-amber-500 mr-1"></i>${escapeHtml(pMemo)}</div>` : ''}
+              ${isEditingMemo ? `
+              <div class="flex items-center gap-1.5">
+                <input id="part-memo-input-${num}" type="text" value="${escapeHtml(pMemo)}" placeholder="예: 숙제 3쪽, 다음 시간 대화 복습" class="flex-1 px-2.5 py-1.5 rounded-xl border border-indigo-300 bg-white text-xs font-bold text-slate-800 focus:outline-none focus:ring-2 focus:ring-indigo-400">
+                <button type="button" onclick="window.saveGroupPartMemo(${num}, 'part-memo-input-${num}')" class="px-2.5 py-1.5 rounded-xl bg-indigo-600 text-white text-[11px] font-black">저장</button>
+              </div>` : ''}
             </div>
             <div class="space-y-2 pt-3 border-t border-slate-100">
+              ${matchedGrp ? `
+              <div class="grid ${pStatus === 'done' ? 'grid-cols-4' : 'grid-cols-3'} gap-1.5">
+                <button type="button" onclick="window.setGroupPartProgress(${num}, 'done')" class="py-1.5 rounded-xl text-[11px] font-black border transition-all ${pStatus === 'done' ? 'bg-emerald-600 text-white border-emerald-600 shadow-sm' : 'bg-white hover:bg-emerald-50 text-emerald-700 border-emerald-200'}">✅ 완료</button>
+                ${pStatus === 'done' ? `<button type="button" onclick="window.markGroupPartsReviewed([${num}])" class="py-1.5 rounded-xl text-[11px] font-black border transition-all ${pNeedsReview ? 'bg-rose-600 hover:bg-rose-700 text-white border-rose-600 shadow-sm' : 'bg-indigo-50 hover:bg-indigo-100 text-indigo-700 border-indigo-200'}" title="오늘 복습 완료로 기록">🔄 복습</button>` : ''}
+                <button type="button" onclick="window.setGroupPartProgress(${num}, 'skipped')" class="py-1.5 rounded-xl text-[11px] font-black border transition-all ${pStatus === 'skipped' ? 'bg-amber-500 text-white border-amber-500 shadow-sm' : 'bg-white hover:bg-amber-50 text-amber-700 border-amber-200'}">⏭️ 건너뜀</button>
+                <button type="button" onclick="window.toggleGroupPartMemoEdit(${num})" class="py-1.5 rounded-xl text-[11px] font-black border transition-all ${isEditingMemo ? 'bg-indigo-600 text-white border-indigo-600' : 'bg-white hover:bg-slate-100 text-slate-600 border-slate-200'}">📝 메모</button>
+              </div>` : ''}
               <button type="button" onclick="window.openModal(${num}, 'textbook')" class="w-full py-2.5 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-black shadow-sm transition-all">📘 통합 교재 열기 (앞면 · 문법 · 쓰기)</button>
               <div class="grid grid-cols-3 gap-1.5">
                 <button type="button" onclick="window.openModal(${num}, 'practice')" class="py-2 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 text-[11px] font-black transition-all">🎯 문장</button>
@@ -1911,6 +3043,7 @@ Provide 2 to 3 balanced groups.`;
       const titleEl = document.getElementById('modal-part-title');
       if (clsLabel) clsLabel.innerText = `${window.currentClass.name} · PART ${String(partNum).padStart(2, '0')}`;
       if (titleEl) titleEl.innerText = w.title || `Part ${partNum}`;
+      updateModalGroupDoneBtn();
 
       window.switchMode(mode);
     };
@@ -2600,10 +3733,11 @@ Provide 2 to 3 balanced groups.`;
     window.executeBackup = () => {
       try {
         const payload = {
-          version: '3.2',
+          version: '3.4',
           exportedAt: new Date().toISOString(),
           lessonData: {},
-          aiChallengeSets: loadSavedAiChallengeSets()
+          aiChallengeSets: loadSavedAiChallengeSets(),
+          studyGroups: loadStudyGroups()
         };
         classes.forEach(cls => {
           const src = window.lessonData[cls.id] || {};
@@ -2692,14 +3826,26 @@ Provide 2 to 3 balanced groups.`;
               restoredAiSetsCount = validSets.length;
             }
           }
-          if (restoredCount === 0 && restoredAiSetsCount === 0) throw new Error('No class data found');
+          let restoredGroupsCount = 0;
+          if (Array.isArray(parsed.studyGroups)) {
+            const validGroups = parsed.studyGroups.filter(g => g && g.id && g.name && g.clsId);
+            if (validGroups.length > 0) {
+              const existingG = loadStudyGroups();
+              const gMap = new Map(existingG.map(g => [String(g.id), g]));
+              validGroups.forEach(g => gMap.set(String(g.id), g));
+              saveStudyGroups(Array.from(gMap.values()));
+              restoredGroupsCount = validGroups.length;
+            }
+          }
+          if (restoredCount === 0 && restoredAiSetsCount === 0 && restoredGroupsCount === 0) throw new Error('No class data found');
           saveLocalLessonData();
           window.closeBackupModal();
           if (window.currentClass) window.renderClassParts(window.currentClass);
           else window.renderHome();
           const editNote = clearedSavedEditsCount > 0 ? ` · 이전 편집본 ${clearedSavedEditsCount}건 초기화(최신 양면 반영)` : '';
-          const aiSetNote = restoredAiSetsCount > 0 ? ` · AI 세트 ${restoredAiSetsCount}개 복구` : '';
-          window.showTemporaryToast(`백업 복구 완료! (총 ${restoredCount}개 파트${aiSetNote}${editNote})`, 3400);
+          const aiSetNote = restoredAiSetsCount > 0 ? ` · AI 세트 ${restoredAiSetsCount}개` : '';
+          const grpNote = restoredGroupsCount > 0 ? ` · 수업 반 ${restoredGroupsCount}개` : '';
+          window.showTemporaryToast(`백업 복구 완료! (총 ${restoredCount}개 파트${aiSetNote}${grpNote}${editNote})`, 3500);
         } catch (err) {
           window.showTemporaryToast('유효한 HowSpeak 백업 JSON 파일이 아닙니다.');
         } finally {
@@ -6318,14 +7464,32 @@ Provide 2 to 3 balanced groups.`;
       const tag = (e.target && e.target.tagName) ? e.target.tagName.toLowerCase() : '';
       const isTyping = tag === 'input' || tag === 'textarea' || tag === 'select' || Boolean(e.target?.isContentEditable);
 
+      // 반별 수업 히스토리 모달 Esc 닫기
+      const historyModal = document.getElementById('group-history-modal');
+      if (historyModal && !historyModal.classList.contains('hidden')) {
+        if (!isTyping && e.key === 'Escape') {
+          e.preventDefault();
+          window.closeGroupHistoryModal();
+        }
+        return;
+      }
+
       // [Step 8-F] 랜덤 문장 챌린지 모달 전용 키보드 단축키 (칠판 집중 모드 Esc와 충돌 방지)
       const challengeModal = document.getElementById('challenge-modal');
       if (challengeModal && !challengeModal.classList.contains('hidden')) {
         if (isTyping) return;
         if (e.key === 'Escape') {
           e.preventDefault();
-          window.closeChallengeModal();
+          if (challengeTvMode) window.toggleChallengeTvMode(false);
+          else window.closeChallengeModal();
           return;
+        }
+        if (!e.ctrlKey && !e.metaKey && !e.altKey) {
+          if (e.code === 'KeyT') {
+            e.preventDefault();
+            window.toggleChallengeTvMode();
+            return;
+          }
         }
         if (!e.ctrlKey && !e.metaKey && !e.altKey && challengeInPlay) {
           if (e.code === 'KeyR') {
@@ -6334,6 +7498,11 @@ Provide 2 to 3 balanced groups.`;
             return;
           }
           if (!challengeInSummary) {
+            if (e.code === 'KeyS') {
+              e.preventDefault();
+              window.speakCurrentChallengeSentence();
+              return;
+            }
             if (e.code === 'ArrowLeft') {
               e.preventDefault();
               window.prevChallengeSentence();
@@ -6581,10 +7750,94 @@ Return pure JSON only: {"english":"...","korean":"...","question":"..."}`;
     let challengeEditingSetName = '';
     let challengeExportSetId = null;
     let challengeExportWeekNum = null;
+    let challengePdfSetId = null;
+    let isAiSetPdfExporting = false;
     let challengeDeleteConfirmId = null;
     let challengeTimerInterval = null;
     let challengeTimerRemaining = 0;
     let challengeBoom = false;
+    let challengeTvMode = false;
+    let challengeTtsAuto = false;
+    let challengeTtsRate = 0.9; // 0.75 | 0.9 | 1.05
+
+    function stopSpeechSynthesis() {
+      try {
+        if (window.speechSynthesis && typeof window.speechSynthesis.cancel === 'function') {
+          window.speechSynthesis.cancel();
+        }
+      } catch (_) {}
+    }
+
+    function speakEnglishText(text, rate = challengeTtsRate) {
+      const clean = String(text || '').trim();
+      if (!clean) return;
+      if (!('speechSynthesis' in window) || typeof SpeechSynthesisUtterance === 'undefined') {
+        window.showTemporaryToast('이 브라우저는 음성 읽기(TTS)를 지원하지 않습니다.');
+        return;
+      }
+      try {
+        window.speechSynthesis.cancel();
+        const utter = new SpeechSynthesisUtterance(clean);
+        utter.lang = 'en-US';
+        utter.rate = Number(rate) || 0.9;
+        const voices = window.speechSynthesis.getVoices ? window.speechSynthesis.getVoices() : [];
+        const preferred = voices.find(v => /en[-_]US/i.test(v.lang) && /Samantha|Google US English|Alex|Natural/i.test(v.name))
+          || voices.find(v => /en[-_]US/i.test(v.lang))
+          || voices.find(v => /^en/i.test(v.lang));
+        if (preferred) utter.voice = preferred;
+        window.speechSynthesis.speak(utter);
+      } catch (err) {
+        console.warn('TTS error:', err);
+      }
+    }
+
+    window.speakChallengeText = (text) => {
+      speakEnglishText(text, challengeTtsRate);
+    };
+
+    window.speakCurrentChallengeSentence = () => {
+      const cur = challengeItems[challengeIndex];
+      if (!cur || !cur.en) return;
+      speakEnglishText(cur.en, challengeTtsRate);
+    };
+
+    window.toggleChallengeTtsAuto = () => {
+      challengeTtsAuto = !challengeTtsAuto;
+      renderChallengeUI();
+      window.showTemporaryToast(challengeTtsAuto ? '🔊 정답 공개 시 원어민 음성 자동 읽기 ON' : '🔇 자동 읽기 OFF', 1700);
+    };
+
+    window.cycleChallengeTtsRate = () => {
+      const rates = [0.75, 0.9, 1.05];
+      const idx = rates.indexOf(challengeTtsRate);
+      challengeTtsRate = rates[(idx + 1) % rates.length];
+      renderChallengeUI();
+      const lbl = challengeTtsRate <= 0.75 ? '0.75x (천천히)' : (challengeTtsRate >= 1.05 ? '1.05x (빠르게)' : '0.9x (보통)');
+      window.showTemporaryToast(`🔊 읽기 속도: ${lbl}`, 1500);
+    };
+
+    function syncChallengeTvModeUI() {
+      const modal = document.getElementById('challenge-modal');
+      const btn = document.getElementById('challenge-tv-header-btn');
+      if (modal) modal.classList.toggle('hs-ch-tv', challengeTvMode);
+      if (btn) {
+        if (challengeTvMode) {
+          btn.className = 'px-3 py-1.5 rounded-xl bg-rose-600 hover:bg-rose-500 text-white text-xs font-black flex items-center gap-1.5 shadow-sm transition-all';
+          btn.innerHTML = '<i class="fas fa-compress"></i><span class="hidden sm:inline">칠판 나가기 (Esc)</span>';
+        } else {
+          btn.className = 'px-3 py-1.5 rounded-xl bg-slate-900 hover:bg-slate-800 text-white text-xs font-black flex items-center gap-1.5 shadow-sm transition-all';
+          btn.innerHTML = '<i class="fas fa-tv text-amber-300"></i><span class="hidden sm:inline">칠판 집중</span>';
+        }
+      }
+    }
+
+    window.toggleChallengeTvMode = (forceState) => {
+      challengeTvMode = (typeof forceState === 'boolean') ? forceState : !challengeTvMode;
+      syncChallengeTvModeUI();
+      if (challengeTvMode) {
+        window.showTemporaryToast('챌린지 칠판 집중 모드 ON (음성 읽기 S · 나가기 Esc)', 2000);
+      }
+    };
 
     function loadSavedAiChallengeSets() {
       try {
@@ -6693,6 +7946,7 @@ Return pure JSON only: {"english":"...","korean":"...","question":"..."}`;
       challengeEditingSetId = String(setId);
       challengeEditingSetName = target.name || '';
       challengeExportSetId = null;
+      challengePdfSetId = null;
       challengeDeleteConfirmId = null;
       renderChallengeUI();
     };
@@ -6732,6 +7986,7 @@ Return pure JSON only: {"english":"...","korean":"...","question":"..."}`;
       saveAiChallengeSetsList(list);
       challengeDeleteConfirmId = null;
       if (challengeExportSetId === idStr) challengeExportSetId = null;
+      if (challengePdfSetId === idStr) challengePdfSetId = null;
       if (challengeEditingSetId === idStr) challengeEditingSetId = null;
       renderChallengeUI();
       window.showTemporaryToast('저장된 AI 세트가 삭제되었습니다.');
@@ -6743,6 +7998,7 @@ Return pure JSON only: {"english":"...","korean":"...","question":"..."}`;
         challengeExportSetId = null;
       } else {
         challengeExportSetId = idStr;
+        challengePdfSetId = null;
         challengeEditingSetId = null;
         challengeDeleteConfirmId = null;
         if (window.currentClass) {
@@ -6826,6 +8082,288 @@ Return pure JSON only: {"english":"...","korean":"...","question":"..."}`;
       renderChallengeUI();
       const fieldLabel = field === 'p2' ? '문장 쑥쑥(p2)' : '문장 확장(expansion)';
       window.showTemporaryToast(`✅ ${wNum}주차 ${fieldLabel}에 ${addedCount}문장이 추가되었습니다!`, 2800);
+    };
+
+    window.togglePdfPanelForSavedAiSet = (setId) => {
+      const idStr = String(setId);
+      if (challengePdfSetId === idStr) {
+        challengePdfSetId = null;
+      } else {
+        challengePdfSetId = idStr;
+        challengeExportSetId = null;
+        challengeEditingSetId = null;
+        challengeDeleteConfirmId = null;
+      }
+      renderChallengeUI();
+    };
+
+    function buildAiSetPdfPagesHtml(meta, items, mode) {
+      const clsObj = classes.find(c => c.id === meta.clsId) || window.currentClass || classes[1];
+      const theme = getThemeStyles(clsObj.id);
+      const todayStr = new Date().toLocaleDateString('ko-KR');
+      const setTitle = String(meta.name || 'AI 10문장 챌린지').trim();
+      const subBits = [
+        clsObj.name,
+        meta.grammarPoint ? `문법: ${meta.grammarPoint}` : '',
+        meta.situation ? `주제: ${meta.situation}` : ''
+      ].filter(Boolean).join(' · ');
+
+      const pages = [];
+
+      if (mode === 'writing') {
+        // 4선 따라쓰기 숙제장 (양면 2쪽: 앞면 1~5번, 뒷면 6~10번)
+        const chunks = [];
+        for (let i = 0; i < items.length; i += 5) {
+          chunks.push({ startIdx: i, rows: items.slice(i, i + 5) });
+        }
+        chunks.forEach((chunk, pIdx) => {
+          const rowsHtml = chunk.rows.map((it, idx) => {
+            const num = chunk.startIdx + idx + 1;
+            return `
+              <div class="p-2.5 rounded-xl border border-slate-200 bg-slate-50/40">
+                <div class="flex items-baseline justify-between gap-2 mb-0.5">
+                  <div class="font-black text-[10.8pt] text-slate-800">
+                    <span class="${theme.numColor} mr-1">${num}.</span>${escapeHtml(it.ko)}
+                  </div>
+                  <span class="text-[8pt] font-bold text-slate-400 shrink-0">${it.weekNum ? `${it.weekNum}주차` : ''}</span>
+                </div>
+                <div class="rounded-en text-[13.5pt] font-black leading-tight mb-1 pl-1" style="color:${theme.giuHex};">
+                  ${escapeHtml(it.en)}
+                </div>
+                ${renderFourLineRow('normal', it.en)}
+                ${renderFourLineRow('normal', '')}
+              </div>
+            `;
+          }).join('');
+
+          pages.push(`
+            <div class="basic-page" style="--basic-main:${theme.giuHex};">
+              <div class="space-y-2.5">
+                <div class="flex items-center justify-between gap-3 border-b-2 pb-2" style="border-color:${theme.giuHex};">
+                  <div class="flex items-center gap-2.5 min-w-0">
+                    <div class="px-2.5 py-1 rounded-xl text-white font-black text-center leading-tight shrink-0" style="background-color:${theme.giuHex};">
+                      <div class="text-[6.5pt] uppercase opacity-80">AI WRITE</div>
+                      <div class="text-[11.5pt]">P.${pIdx + 1}/${chunks.length}</div>
+                    </div>
+                    <div class="min-w-0">
+                      <div class="text-[7.8pt] font-black uppercase tracking-wider text-slate-400">
+                        <span style="color:${theme.giuHex};">HOWSPEAK</span> · ${escapeHtml(subBits)}
+                      </div>
+                      <h2 class="text-[13pt] font-black text-slate-900 leading-tight truncate">${escapeHtml(setTitle)} — 4선 따라쓰기 숙제장</h2>
+                    </div>
+                  </div>
+                  <div class="text-right text-[8.2pt] font-bold text-slate-500 shrink-0 leading-snug">
+                    <div>Date: ${todayStr}</div>
+                    <div>Name: _______________</div>
+                  </div>
+                </div>
+                <div class="space-y-2">${rowsHtml}</div>
+              </div>
+              <div class="mt-2 pt-1.5 border-t border-slate-200 flex items-center justify-between text-[8pt] font-black text-slate-500">
+                <span>□ 대문자 시작 &nbsp; □ 띄어쓰기 &nbsp; □ 마침표(.) / 물음표(?) &nbsp; □ 큰 소리로 2번 읽기</span>
+                <span>선생님 확인: ( &nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp; )</span>
+              </div>
+            </div>
+          `);
+        });
+        return pages;
+      }
+
+      // 백지 영작 시험지 (1쪽)
+      const testRowsHtml = items.map((it, idx) => `
+        <div class="px-2.5 py-1.5 rounded-xl border border-slate-200 bg-white">
+          <div class="flex items-center justify-between gap-2 mb-0.5">
+            <div class="font-black text-[10.2pt] text-slate-900">
+              <span class="${theme.numColor} mr-1">${idx + 1}.</span>${escapeHtml(it.ko)}
+            </div>
+            <span class="text-[7.6pt] font-bold text-slate-400 shrink-0">${it.weekNum ? `${it.weekNum}주차` : ''}</span>
+          </div>
+          ${renderFourLineRow('normal', '')}
+        </div>
+      `).join('');
+
+      pages.push(`
+        <div class="basic-page" style="--basic-main:${theme.giuHex};">
+          <div class="space-y-2">
+            <div class="flex items-center justify-between gap-3 border-b-2 pb-2" style="border-color:${theme.giuHex};">
+              <div class="flex items-center gap-2.5 min-w-0">
+                <div class="px-2.5 py-1 rounded-xl text-white font-black text-center leading-tight shrink-0" style="background-color:${theme.giuHex};">
+                  <div class="text-[6.5pt] uppercase opacity-80">AI TEST</div>
+                  <div class="text-[11.5pt]">${items.length}Q</div>
+                </div>
+                <div class="min-w-0">
+                  <div class="text-[7.8pt] font-black uppercase tracking-wider text-slate-400">
+                    <span style="color:${theme.giuHex};">HOWSPEAK</span> · ${escapeHtml(subBits)}
+                  </div>
+                  <h2 class="text-[13pt] font-black text-slate-900 leading-tight truncate">${escapeHtml(setTitle)} — 실전 영작 시험지</h2>
+                </div>
+              </div>
+              <div class="text-right text-[8.2pt] font-bold text-slate-500 shrink-0 leading-snug">
+                <div>Score: _____ / ${items.length}</div>
+                <div>Name: _______________</div>
+              </div>
+            </div>
+            <div class="space-y-1.5">${testRowsHtml}</div>
+          </div>
+          <div class="mt-2 pt-1.5 border-t border-slate-200 flex items-center justify-between text-[8pt] font-black text-slate-500">
+            <span>우리말을 보고 알맞은 영어 문장을 또박또박 써 보세요.</span>
+            <span>Date: ${todayStr} · PASS □ / 재시험 □</span>
+          </div>
+        </div>
+      `);
+
+      // 시험지 + 정답지 모드일 때 2쪽에 교사용 정답지 추가
+      if (mode === 'test_with_key') {
+        const keyRowsHtml = items.map((it, idx) => `
+          <div class="px-3 py-2 rounded-xl border border-rose-200 bg-rose-50/30 flex items-start justify-between gap-3">
+            <div class="min-w-0 space-y-0.5">
+              <div class="text-[9.5pt] font-bold text-slate-600"><strong class="text-rose-700 mr-1">${idx + 1}.</strong>${escapeHtml(it.ko)}</div>
+              <div class="rounded-en text-[11.5pt] font-black text-slate-900">${escapeHtml(it.en)}</div>
+            </div>
+            ${it.weekNum ? `<span class="px-2 py-0.5 rounded-full bg-white border border-rose-200 text-rose-700 text-[7.8pt] font-black shrink-0">${it.weekNum}주차</span>` : ''}
+          </div>
+        `).join('');
+
+        pages.push(`
+          <div class="basic-page answer-key-page" style="--basic-main:#be123c;">
+            <div class="space-y-2.5">
+              <div class="flex items-center justify-between gap-3 border-b-2 border-rose-700 pb-2">
+                <div class="flex items-center gap-2.5 min-w-0">
+                  <div class="px-2.5 py-1 rounded-xl bg-rose-700 text-white font-black text-center leading-tight shrink-0">
+                    <div class="text-[6.2pt] uppercase opacity-85">KEY</div>
+                    <div class="text-[11.5pt]">${items.length}Q</div>
+                  </div>
+                  <div class="min-w-0">
+                    <div class="flex items-center gap-1.5 text-[7.5pt] font-black uppercase tracking-wider text-rose-700">
+                      <span>🔑 TEACHER ANSWER KEY</span>
+                      <span>·</span>
+                      <span class="px-1.5 py-0.5 rounded bg-rose-100 text-rose-800">학생 배포 금지</span>
+                    </div>
+                    <h2 class="text-[12.5pt] font-black text-slate-900 leading-tight truncate">${escapeHtml(setTitle)} — 교사용 정답지</h2>
+                  </div>
+                </div>
+                <div class="text-right text-[7.8pt] font-bold text-slate-500 shrink-0">Date: ${todayStr}</div>
+              </div>
+              <div class="space-y-1.5">${keyRowsHtml}</div>
+            </div>
+            <div class="mt-2 pt-1.5 border-t border-rose-200 flex items-center justify-between text-[7.8pt] font-black text-rose-700">
+              <span>HowSpeak AI Challenge Answer Key · ${escapeHtml(clsObj.name)}</span>
+              <span>총 ${items.length}문항</span>
+            </div>
+          </div>
+        `);
+      }
+
+      return pages;
+    }
+
+    async function exportAiItemsToPdf(meta, items, mode) {
+      if (isAiSetPdfExporting) return;
+      if (!Array.isArray(items) || items.length === 0) {
+        window.showTemporaryToast('출력할 문장이 없습니다.');
+        return;
+      }
+      if (!window.jspdf || !window.jspdf.jsPDF) {
+        window.showTemporaryToast('PDF 라이브러리가 아직 로딩 중입니다. 잠시 후 다시 눌러주세요.');
+        return;
+      }
+
+      isAiSetPdfExporting = true;
+      window.showTemporaryToast('📄 A4 PDF를 생성하고 있습니다...', 4000);
+      document.body.classList.add('pdf-capturing');
+
+      const stage = document.createElement('div');
+      stage.style.position = 'fixed';
+      stage.style.left = '-10000px';
+      stage.style.top = '0';
+      stage.style.width = '210mm';
+      stage.style.backgroundColor = '#ffffff';
+      stage.style.zIndex = '-1';
+      stage.style.pointerEvents = 'none';
+      stage.style.overflow = 'visible';
+      document.body.appendChild(stage);
+
+      try {
+        if (document.fonts && document.fonts.ready) {
+          await document.fonts.ready;
+        }
+        const pagesHtml = buildAiSetPdfPagesHtml(meta, items, mode);
+        const { jsPDF } = window.jspdf;
+        const pdf = new jsPDF({ orientation: 'portrait', unit: 'mm', format: 'a4' });
+
+        for (let i = 0; i < pagesHtml.length; i++) {
+          stage.innerHTML = pagesHtml[i];
+          const pageEl = stage.firstElementChild;
+          await new Promise(resolve => requestAnimationFrame(() => requestAnimationFrame(resolve)));
+
+          const rect = pageEl.getBoundingClientRect();
+          const captureW = Math.ceil(rect.width || pageEl.offsetWidth || 794);
+          const captureH = Math.ceil(Math.max(pageEl.scrollHeight, rect.height, pageEl.offsetHeight) || 1123);
+
+          const { canvas, imgData } = await renderSheetCanvasNativeOrFallback(pageEl, captureW, captureH);
+          if (i > 0) pdf.addPage();
+
+          const pageW = pdf.internal.pageSize.getWidth();
+          const pageH = pdf.internal.pageSize.getHeight();
+          const projectedH = pageW * (canvas.height / canvas.width);
+          let drawW = pageW;
+          let drawH = projectedH;
+          let offsetX = 0;
+          if (projectedH <= pageH + 1.5) {
+            drawW = pageW;
+            drawH = Math.min(projectedH, pageH);
+          } else {
+            const ratio = Math.min(pageW / canvas.width, pageH / canvas.height);
+            drawW = canvas.width * ratio;
+            drawH = canvas.height * ratio;
+            offsetX = (pageW - drawW) / 2;
+          }
+          pdf.addImage(imgData, 'JPEG', offsetX, 0, drawW, drawH);
+        }
+
+        const safeName = String(meta.name || 'AI_Set').replace(/[\\/:*?"<>|\s]+/g, '_').slice(0, 32);
+        const modeTag = mode === 'writing' ? '4선쓰기장' : (mode === 'test_with_key' ? '시험지_정답지' : '백지시험지');
+        pdf.save(`HowSpeak_${safeName}_${modeTag}.pdf`);
+        window.showTemporaryToast(`✅ PDF 다운로드 완료! (${pagesHtml.length}쪽 · ${modeTag})`, 2600);
+      } catch (err) {
+        console.error('AI Set PDF export error:', err);
+        window.showTemporaryToast('PDF 생성 중 오류가 발생했습니다.');
+      } finally {
+        if (stage.parentNode) stage.parentNode.removeChild(stage);
+        document.body.classList.remove('pdf-capturing');
+        document.body.classList.remove('pdf-capturing-h2c');
+        isAiSetPdfExporting = false;
+      }
+    }
+
+    window.exportSavedAiSetToPdf = async (setId, mode = 'test_with_key') => {
+      const target = loadSavedAiChallengeSets().find(s => String(s.id) === String(setId));
+      if (!target || !Array.isArray(target.items) || target.items.length === 0) {
+        window.showTemporaryToast('저장된 세트를 찾을 수 없습니다.');
+        return;
+      }
+      await exportAiItemsToPdf({
+        name: target.name,
+        clsId: target.clsId || (window.currentClass ? window.currentClass.id : 'boy'),
+        grammarPoint: target.grammarPoint || '',
+        situation: target.situation || ''
+      }, target.items, mode);
+    };
+
+    window.exportCurrentChallengeToPdf = async (mode = 'test_with_key') => {
+      const baseItems = (challengeOriginalItems && challengeOriginalItems.length > 0) ? challengeOriginalItems : challengeItems;
+      if (!baseItems.length) {
+        window.showTemporaryToast('출력할 챌린지 문장이 없습니다.');
+        return;
+      }
+      const clsId = window.currentClass ? window.currentClass.id : 'boy';
+      const draftName = (document.getElementById('challenge-summary-save-name')?.value || challengeSaveNameDraft || buildDefaultAiSetName(clsId)).trim();
+      await exportAiItemsToPdf({
+        name: draftName || buildDefaultAiSetName(clsId),
+        clsId,
+        grammarPoint: challengeAiGrammar.trim(),
+        situation: challengeAiSituation.trim()
+      }, baseItems, mode);
     };
 
     function getActiveSelectedWeeks(clsId) {
@@ -6912,11 +8450,14 @@ Return pure JSON only: {"english":"...","korean":"...","question":"..."}`;
       }, 1000);
     }
 
-    window.openChallengeModal = () => {
+    window.openChallengeModal = (preselectedWeeks = null) => {
       if (!window.currentClass) return;
       const clsData = window.lessonData[window.currentClass.id] || {};
       const allNums = Object.keys(clsData).map(Number).filter(n => !isNaN(n) && clsData[n]).sort((a, b) => a - b);
-      challengeSelectedWeeks = new Set(allNums);
+      const validPre = Array.isArray(preselectedWeeks)
+        ? preselectedWeeks.map(Number).filter(n => allNums.includes(n))
+        : [];
+      challengeSelectedWeeks = new Set(validPre.length > 0 ? validPre : allNums);
       challengeAiDifficultyOverride = 'auto';
       challengeInPlay = false;
       challengeInSummary = false;
@@ -6924,6 +8465,7 @@ Return pure JSON only: {"english":"...","korean":"...","question":"..."}`;
       challengeSaveNameDraft = '';
       challengeEditingSetId = null;
       challengeExportSetId = null;
+      challengePdfSetId = null;
       challengeDeleteConfirmId = null;
       challengeMarks = {};
       stopChallengeTimer();
@@ -6934,6 +8476,9 @@ Return pure JSON only: {"english":"...","korean":"...","question":"..."}`;
     };
     window.closeChallengeModal = () => {
       stopChallengeTimer();
+      stopSpeechSynthesis();
+      challengeTvMode = false;
+      syncChallengeTvModeUI();
       document.getElementById('challenge-modal')?.classList.add('hidden');
     };
     window.setChallengeWeekSentenceType = (type) => { challengeWeekSentenceType = type; renderChallengeUI(); };
@@ -7219,10 +8764,16 @@ Return ONLY a valid JSON array of ${askCount} unique objects:
     };
     window.revealChallengeAnswer = () => {
       challengeAnswerVisible = !challengeAnswerVisible;
-      if (challengeAnswerVisible) stopChallengeTimer();
+      if (challengeAnswerVisible) {
+        stopChallengeTimer();
+        if (challengeTtsAuto) window.speakCurrentChallengeSentence();
+      } else {
+        stopSpeechSynthesis();
+      }
       renderChallengeUI();
     };
     window.nextChallengeSentence = () => {
+      stopSpeechSynthesis();
       if (!challengeItems.length) return;
       if (challengeIndex >= challengeItems.length - 1) {
         stopChallengeTimer();
@@ -7236,6 +8787,7 @@ Return ONLY a valid JSON array of ${askCount} unique objects:
       renderChallengeUI();
     };
     window.prevChallengeSentence = () => {
+      stopSpeechSynthesis();
       if (!challengeItems.length) return;
       if (challengeInSummary) {
         challengeInSummary = false;
@@ -7255,6 +8807,7 @@ Return ONLY a valid JSON array of ${askCount} unique objects:
       renderChallengeUI();
     };
     window.markChallengeSentence = (status) => {
+      stopSpeechSynthesis();
       if (!challengeItems.length || challengeInSummary) return;
       challengeMarks[challengeIndex] = status === 'retry' ? 'retry' : 'correct';
       if (challengeIndex >= challengeItems.length - 1) {
@@ -7445,6 +8998,7 @@ Return ONLY a valid JSON array of ${askCount} unique objects:
                     const dateStr = set.createdAt ? new Date(set.createdAt).toLocaleDateString('ko-KR') : '';
                     const isRenaming = challengeEditingSetId === sid;
                     const isExporting = challengeExportSetId === sid;
+                    const isPdfOpen = challengePdfSetId === sid;
                     const isConfirmDel = challengeDeleteConfirmId === sid;
                     const renameInputId = `rename-aiset-${sid.replace(/[^a-zA-Z0-9_-]/g, '')}`;
                     return `
@@ -7462,11 +9016,19 @@ Return ONLY a valid JSON array of ${askCount} unique objects:
                         </div>
                         <div class="flex items-center gap-1 shrink-0 flex-wrap">
                           <button type="button" onclick="window.loadSavedAiChallengeSet('${escapeHtml(sid)}')" class="px-2.5 py-1 rounded-lg bg-indigo-600 hover:bg-indigo-700 text-white text-[11px] font-black shadow-sm">▶ 시작</button>
+                          <button type="button" onclick="window.togglePdfPanelForSavedAiSet('${escapeHtml(sid)}')" class="px-2 py-1 rounded-lg border text-[11px] font-black ${isPdfOpen ? 'bg-rose-600 text-white border-rose-600' : 'bg-rose-50 hover:bg-rose-100 text-rose-700 border-rose-200'}">📄 PDF</button>
                           <button type="button" onclick="window.toggleExportSavedAiSet('${escapeHtml(sid)}')" class="px-2 py-1 rounded-lg border text-[11px] font-black ${isExporting ? 'bg-emerald-600 text-white border-emerald-600' : 'bg-emerald-50 hover:bg-emerald-100 text-emerald-700 border-emerald-200'}">📥 교재 추가</button>
                           <button type="button" onclick="window.startRenameSavedAiSet('${escapeHtml(sid)}')" class="px-2 py-1 rounded-lg bg-slate-100 hover:bg-slate-200 text-slate-600 text-[11px] font-black" title="이름 변경">✏️</button>
                           <button type="button" onclick="window.deleteSavedAiChallengeSet('${escapeHtml(sid)}')" class="px-2 py-1 rounded-lg text-[11px] font-black ${isConfirmDel ? 'bg-rose-600 text-white' : 'bg-rose-50 hover:bg-rose-100 text-rose-600'}">${isConfirmDel ? '삭제 확인' : '🗑️'}</button>
                         </div>
                       </div>`}
+                      ${isPdfOpen ? `
+                      <div class="pt-2 border-t border-rose-100 flex items-center gap-1.5 flex-wrap">
+                        <span class="text-[11px] font-black text-rose-800"><i class="fas fa-file-pdf mr-1"></i>A4 PDF 인쇄:</span>
+                        <button type="button" onclick="window.exportSavedAiSetToPdf('${escapeHtml(sid)}', 'test')" class="px-2.5 py-1 rounded-lg bg-slate-900 hover:bg-slate-800 text-white text-[11px] font-black">① 백지 시험지 (1쪽)</button>
+                        <button type="button" onclick="window.exportSavedAiSetToPdf('${escapeHtml(sid)}', 'test_with_key')" class="px-2.5 py-1 rounded-lg bg-rose-600 hover:bg-rose-700 text-white text-[11px] font-black">② 시험지+정답지 (2쪽)</button>
+                        <button type="button" onclick="window.exportSavedAiSetToPdf('${escapeHtml(sid)}', 'writing')" class="px-2.5 py-1 rounded-lg bg-emerald-600 hover:bg-emerald-700 text-white text-[11px] font-black">③ 4선 따라쓰기장 (양면 2쪽)</button>
+                      </div>` : ''}
                       ${isExporting ? `
                       <div class="pt-2 border-t border-slate-100 flex items-center gap-1.5 flex-wrap">
                         <span class="text-[11px] font-black text-emerald-800">추가할 주차:</span>
@@ -7533,6 +9095,16 @@ Return ONLY a valid JSON array of ${askCount} unique objects:
               <button type="button" onclick="window.saveCurrentChallengeSet('challenge-summary-save-name')" class="px-3.5 py-1.5 rounded-xl bg-amber-500 hover:bg-amber-600 text-white text-xs font-black shadow-sm shrink-0">💾 세트 저장 (${totalOrig}문장)</button>
             </div>
 
+            <!-- 📄 현재 세트 A4 PDF 즉시 인쇄 바 -->
+            <div class="p-3 rounded-2xl bg-rose-50/60 border border-rose-200 flex items-center justify-between gap-2 flex-wrap">
+              <span class="text-xs font-black text-rose-900"><i class="fas fa-file-pdf text-rose-600 mr-1.5"></i>A4 PDF 워크시트 인쇄</span>
+              <div class="flex items-center gap-1.5 flex-wrap">
+                <button type="button" onclick="window.exportCurrentChallengeToPdf('test')" class="px-2.5 py-1.5 rounded-xl bg-slate-900 hover:bg-slate-800 text-white text-[11px] font-black">① 백지 시험지</button>
+                <button type="button" onclick="window.exportCurrentChallengeToPdf('test_with_key')" class="px-2.5 py-1.5 rounded-xl bg-rose-600 hover:bg-rose-700 text-white text-[11px] font-black">② 시험지+정답지</button>
+                <button type="button" onclick="window.exportCurrentChallengeToPdf('writing')" class="px-2.5 py-1.5 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-[11px] font-black">③ 4선 따라쓰기장</button>
+              </div>
+            </div>
+
             <div class="bg-slate-50 rounded-2xl border border-slate-200 p-3 max-h-60 overflow-y-auto space-y-2 text-left">
               ${challengeItems.map((it, idx) => {
                 const mk = challengeMarks[idx];
@@ -7545,7 +9117,10 @@ Return ONLY a valid JSON array of ${askCount} unique objects:
                   <div class="p-2.5 rounded-xl bg-white border border-slate-200 flex items-start justify-between gap-2">
                     <div class="min-w-0 space-y-0.5">
                       <div class="text-xs font-black text-slate-800">${idx + 1}. ${escapeHtml(it.ko)}</div>
-                      <div class="rounded-en text-xs font-bold text-emerald-700">${escapeHtml(it.en)}</div>
+                      <div class="rounded-en text-xs font-bold text-emerald-700 flex items-center gap-1.5">
+                        <span>${escapeHtml(it.en)}</span>
+                        <button type="button" onclick="window.speakChallengeText('${escapeHtml(it.en).replace(/'/g, "\\'")}')" class="w-6 h-6 rounded-lg bg-emerald-50 hover:bg-emerald-100 text-emerald-700 inline-flex items-center justify-center shrink-0" title="원어민 음성 듣기"><i class="fas fa-volume-high text-[10px]"></i></button>
+                      </div>
                     </div>
                     ${badge}
                   </div>
@@ -7596,11 +9171,25 @@ Return ONLY a valid JSON array of ${askCount} unique objects:
 
           ${timerBadge ? `<div>${timerBadge}</div>` : ''}
 
-          <div class="bg-slate-50 rounded-3xl p-7 sm:p-8 border border-slate-200 space-y-5 relative">
+          <div class="ch-card-stage bg-slate-50 rounded-3xl p-7 sm:p-8 border border-slate-200 space-y-5 relative">
             ${curMark ? `<span class="absolute top-3 right-3 px-2.5 py-0.5 rounded-full text-[11px] font-black ${curMark === 'correct' ? 'bg-emerald-100 text-emerald-700' : 'bg-rose-100 text-rose-700'}">${curMark === 'correct' ? '⭕ 맞음' : '❌ 다시(보류)'}</span>` : ''}
-            <div class="text-2xl sm:text-3xl font-black text-slate-900 leading-snug">${escapeHtml(cur.ko)}</div>
+            <div class="ch-ko-text text-2xl sm:text-3xl font-black text-slate-900 leading-snug">${escapeHtml(cur.ko)}</div>
             <div class="h-px w-24 bg-slate-200 mx-auto"></div>
-            <div class="${challengeAnswerVisible ? 'opacity-100' : 'opacity-0'} transition-opacity duration-200 rounded-en text-2xl sm:text-3xl font-black text-emerald-700">${escapeHtml(cur.en)}</div>
+            <div class="${challengeAnswerVisible ? 'opacity-100' : 'opacity-0'} transition-opacity duration-200 space-y-2">
+              <div class="ch-en-text rounded-en text-2xl sm:text-3xl font-black text-emerald-700">${escapeHtml(cur.en)}</div>
+            </div>
+            <!-- 원어민 음성(TTS) 컨트롤 바 -->
+            <div class="flex items-center justify-center gap-1.5 flex-wrap pt-1">
+              <button type="button" onclick="window.speakCurrentChallengeSentence()" class="px-3 py-1.5 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-black shadow-sm flex items-center gap-1.5" title="원어민 음성 듣기 (단축키 S)">
+                <i class="fas fa-volume-high"></i> 원어민 듣기 (S)
+              </button>
+              <button type="button" onclick="window.toggleChallengeTtsAuto()" class="px-2.5 py-1.5 rounded-xl border text-[11px] font-black transition-all ${challengeTtsAuto ? 'bg-indigo-600 text-white border-indigo-600' : 'bg-white text-slate-600 border-slate-200 hover:bg-slate-100'}" title="정답 공개 시 자동 음성 재생">
+                자동 읽기 ${challengeTtsAuto ? 'ON' : 'OFF'}
+              </button>
+              <button type="button" onclick="window.cycleChallengeTtsRate()" class="px-2.5 py-1.5 rounded-xl bg-white hover:bg-slate-100 border border-slate-200 text-slate-600 text-[11px] font-black" title="음성 속도 변경">
+                속도 ${challengeTtsRate}x
+              </button>
+            </div>
           </div>
 
           <!-- ⭕ 맞음 / ❌ 다시(보류) 체크 버튼 -->
@@ -7620,7 +9209,7 @@ Return ONLY a valid JSON array of ${askCount} unique objects:
           </div>
 
           <div class="text-[11px] font-bold text-slate-400">
-            키보드: <kbd class="px-1.5 py-0.5 rounded bg-slate-100 border border-slate-200 text-slate-600">←/→</kbd> 이동 · <kbd class="px-1.5 py-0.5 rounded bg-slate-100 border border-slate-200 text-slate-600">Space</kbd> 정답 · <kbd class="px-1.5 py-0.5 rounded bg-slate-100 border border-slate-200 text-slate-600">O/1</kbd> 맞음 · <kbd class="px-1.5 py-0.5 rounded bg-slate-100 border border-slate-200 text-slate-600">X/2</kbd> 보류 · <kbd class="px-1.5 py-0.5 rounded bg-slate-100 border border-slate-200 text-slate-600">R</kbd> 섞기 · <kbd class="px-1.5 py-0.5 rounded bg-slate-100 border border-slate-200 text-slate-600">Esc</kbd> 닫기
+            키보드: <kbd class="px-1.5 py-0.5 rounded bg-slate-100 border border-slate-200 text-slate-600">←/→</kbd> 이동 · <kbd class="px-1.5 py-0.5 rounded bg-slate-100 border border-slate-200 text-slate-600">Space</kbd> 정답 · <kbd class="px-1.5 py-0.5 rounded bg-slate-100 border border-slate-200 text-slate-600">S</kbd> 듣기 · <kbd class="px-1.5 py-0.5 rounded bg-slate-100 border border-slate-200 text-slate-600">T</kbd> 칠판 · <kbd class="px-1.5 py-0.5 rounded bg-slate-100 border border-slate-200 text-slate-600">O/1</kbd> 맞음 · <kbd class="px-1.5 py-0.5 rounded bg-slate-100 border border-slate-200 text-slate-600">X/2</kbd> 보류 · <kbd class="px-1.5 py-0.5 rounded bg-slate-100 border border-slate-200 text-slate-600">R</kbd> 섞기 · <kbd class="px-1.5 py-0.5 rounded bg-slate-100 border border-slate-200 text-slate-600">Esc</kbd> 닫기
           </div>
         </div>
       `;
@@ -7997,6 +9586,8 @@ Return ONLY a valid JSON array of ${askCount} unique objects:
     // 최종 앱 초기화
     function initFinalApp() {
       loadLocalLessonData();
+      activeStudyGroupId = loadActiveStudyGroupId();
+      updateActiveGroupNavPill();
       initFirebaseIfConfigured();
       try {
         if (!restoreViewFromUrl()) window.renderHome();
