@@ -5764,50 +5764,120 @@ Provide 2 to 3 balanced groups.`;
     // =========================================================================
     // [통합 교재 2쪽: 문법 연습 (Exercises) 렌더러 + 문제 자동 생성 엔진]
     // =========================================================================
-    const GIU_CONFUSABLE_PAIRS = [
-      // Be동사 · 축약형 · 조동사 · do/have
-      ['am', 'are'], ['is', 'are'], ['are', 'is'], ['was', 'were'], ['were', 'was'],
-      ["i'm", "he's"], ["you're", "she's"], ["he's", "they're"], ["she's", "they're"],
-      ["it's", "they're"], ["we're", "he's"], ["they're", "it's"],
-      ["isn't", "aren't"], ["aren't", "isn't"], ["wasn't", "weren't"], ["weren't", "wasn't"],
-      ['do', 'does'], ['does', 'do'], ['did', 'do'],
-      ["don't", "doesn't"], ["doesn't", "don't"], ["didn't", "don't"],
-      ['have', 'has'], ['has', 'have'], ['had', 'have'],
-      ["haven't", "hasn't"], ["hasn't", "haven't"], ["i've", "he's"], ["we've", "he's"], ["they've", "it's"],
+    // 1) 의미 대조 선택형 전용 (한글 해석이 함께 제시되는 선택형/스토리에서만 제한적 사용 · 오류 수정 문제에는 절대 미사용)
+    const GIU_MEANING_CHOICE_PAIRS = [
       ['can', 'must'], ['cannot', 'can'], ["can't", 'can'], ["couldn't", "can't"],
       ['should', 'must'], ["shouldn't", "mustn't"], ['must', 'can'],
-      ['will', 'would'], ['would', 'will'], ["won't", "don't"], ["wouldn't", "didn't"], ['may', 'must'],
+      ['will', 'would'], ['would', 'will'], ['may', 'must'],
       ['what', 'where'], ['where', 'when'], ['who', 'what'], ['why', 'how'], ['how', 'who'], ['which', 'who'],
-      // 불규칙 동사 (원형 ↔ 과거형)
-      ['go', 'went'], ['went', 'go'], ['eat', 'ate'], ['ate', 'eat'],
-      ['see', 'saw'], ['saw', 'see'], ['buy', 'bought'], ['bought', 'buy'],
-      ['make', 'made'], ['made', 'make'], ['take', 'took'], ['took', 'take'],
-      ['come', 'came'], ['came', 'come'], ['drink', 'drank'], ['drank', 'drink'],
-      ['write', 'wrote'], ['wrote', 'write'], ['give', 'gave'], ['gave', 'give'],
-      ['find', 'found'], ['found', 'find'], ['meet', 'met'], ['met', 'meet'],
-      // 관사 · 수량 · 지시어
-      ['a', 'an'], ['an', 'a'], ['some', 'any'], ['any', 'some'],
-      ['many', 'much'], ['much', 'many'],
-      ['this', 'these'], ['these', 'this'], ['that', 'those'], ['those', 'that'],
-      // 전치사
+      ['some', 'any'], ['any', 'some'], ['many', 'much'], ['much', 'many'],
       ['in', 'on'], ['on', 'at'], ['at', 'in'],
       ['to', 'for'], ['for', 'to'], ['with', 'for'], ['from', 'to'],
-      // 접속사
       ['when', 'because'], ['because', 'if'], ['if', 'although'],
       ['before', 'after'], ['after', 'before'], ['although', 'because'],
       ['while', 'when'], ['and', 'but'], ['but', 'so']
     ];
 
-    const GIU_SECONDARY_PAIRS = [
-      // 인칭대명사 (동사/전치사/접속사 후보가 없을 때 2순위로 사용)
-      ['i', 'me'], ['me', 'i'], ['my', 'me'],
-      ['you', 'your'], ['your', 'you'],
-      ['he', 'his'], ['his', 'him'], ['him', 'his'],
-      ['she', 'her'], ['her', 'she'],
-      ['we', 'our'], ['our', 'us'], ['us', 'our'],
-      ['they', 'their'], ['their', 'them'], ['them', 'their'],
-      ['it', 'its'], ['its', 'it']
-    ];
+    // 2) 100% 문법적 비문 생성용 핵심 사전 (주어 유지 · 동사/조동사/관사/시제/수일치 규칙 기반)
+    const GIU_PAST_TIME_RE = /\b(yesterday|ago|last\s+(?:night|week|month|year|weekend|summer|winter|monday|tuesday|wednesday|thursday|friday|saturday|sunday)|in\s+(?:19|20)\d{2})\b/i;
+    const GIU_KNOWN_PP_SET = new Set([
+      'been', 'gone', 'done', 'eaten', 'seen', 'made', 'taken', 'come', 'written', 'given', 'found', 'met', 'had',
+      'finished', 'played', 'watched', 'studied', 'lived', 'worked', 'visited', 'bought', 'lost', 'won', 'left',
+      'heard', 'read', 'cleaned', 'cooked', 'started', 'opened', 'closed', 'learned', 'stayed', 'tried', 'walked',
+      'drunk', 'spoken', 'ridden', 'sung', 'known', 'thought', 'brought', 'taught', 'caught', 'felt', 'broken', 'chosen', 'driven'
+    ]);
+    const GIU_KNOWN_BASE_VERBS = new Set([
+      'play', 'watch', 'walk', 'talk', 'work', 'help', 'clean', 'cook', 'listen', 'visit', 'wash', 'jump', 'climb',
+      'laugh', 'smile', 'look', 'need', 'want', 'start', 'finish', 'open', 'call', 'learn', 'stay', 'enjoy', 'follow',
+      'review', 'brush', 'study', 'cry', 'try', 'carry', 'worry', 'fly', 'like', 'love', 'live', 'dance', 'close', 'use',
+      'bake', 'move', 'stop', 'plan', 'drop', 'shop', 'go', 'eat', 'see', 'buy', 'make', 'take', 'come', 'drink', 'write',
+      'give', 'find', 'meet', 'read', 'sleep', 'run', 'swim', 'sing', 'speak', 'ride', 'drive', 'know', 'think', 'bring',
+      'teach', 'catch', 'feel', 'leave', 'lose', 'win', 'keep', 'sit', 'stand', 'tell', 'say', 'get', 'send', 'spend',
+      'build', 'hear', 'wear', 'break', 'choose', 'fall', 'forget', 'grow', 'hold', 'pay', 'sell', 'wake', 'rain',
+      'practice', 'express', 'check', 'travel', 'ask', 'answer', 'be'
+    ]);
+    const GIU_IRR_PAST_TO_BASE = {
+      went: 'go', ate: 'eat', saw: 'see', bought: 'buy', made: 'make', took: 'take', came: 'come',
+      drank: 'drink', wrote: 'write', gave: 'give', found: 'find', met: 'meet', had: 'have', did: 'do',
+      swam: 'swim', ran: 'run', spoke: 'speak', rode: 'ride', sang: 'sing', slept: 'sleep', knew: 'know',
+      thought: 'think', brought: 'bring', taught: 'teach', caught: 'catch', felt: 'feel', left: 'leave',
+      lost: 'lose', won: 'win', kept: 'keep', sat: 'sit', stood: 'stand', told: 'tell', said: 'say',
+      got: 'get', sent: 'send', spent: 'spend', built: 'build', heard: 'hear', wore: 'wear', broke: 'break',
+      chose: 'chose_skip', drove: 'drive', fell: 'fall', flew: 'fly', forgot: 'forget', grew: 'grow',
+      held: 'hold', paid: 'pay', sold: 'sell', woke: 'wake'
+    };
+    GIU_IRR_PAST_TO_BASE.chose = 'choose';
+    const GIU_BASE_TO_IRR_PAST = Object.fromEntries(Object.entries(GIU_IRR_PAST_TO_BASE).map(([p, b]) => [b, p]));
+    const GIU_E_ENDING_PAST = {
+      liked: 'like', loved: 'love', lived: 'live', danced: 'dance', closed: 'close', used: 'use',
+      baked: 'bake', moved: 'move', smiled: 'smile', hoped: 'hope', saved: 'save', arrived: 'arrive',
+      decided: 'decide', practiced: 'practice', shared: 'share', invited: 'invite', changed: 'change'
+    };
+    const GIU_DOUBLE_PAST = {
+      stopped: 'stop', planned: 'plan', dropped: 'drop', shopped: 'shop', hugged: 'hug', chatted: 'chat', jogged: 'jog'
+    };
+    const GIU_STRICT_CONTRACTION_ERRORS = {
+      "i'm": { wrong: 'I are', altAnswer: 'I am', rule: 'Be동사 수일치' },
+      "you're": { wrong: 'you is', altAnswer: 'you are', rule: 'Be동사 수일치' },
+      "we're": { wrong: 'we is', altAnswer: 'we are', rule: 'Be동사 수일치' },
+      "they're": { wrong: 'they is', altAnswer: 'they are', rule: 'Be동사 수일치' },
+      "i've": { wrong: 'I has', altAnswer: 'I have', rule: '동사 수일치' },
+      "you've": { wrong: 'you has', altAnswer: 'you have', rule: '동사 수일치' },
+      "we've": { wrong: 'we has', altAnswer: 'we have', rule: '동사 수일치' },
+      "they've": { wrong: 'they has', altAnswer: 'they have', rule: '동사 수일치' },
+      "isn't": { wrong: "aren't", altAnswer: '', rule: 'Be동사 수일치' },
+      "aren't": { wrong: "isn't", altAnswer: '', rule: 'Be동사 수일치' },
+      "wasn't": { wrong: "weren't", altAnswer: '', rule: 'Be동사 수일치' },
+      "weren't": { wrong: "wasn't", altAnswer: '', rule: 'Be동사 수일치' },
+      "don't": { wrong: "doesn't", altAnswer: '', rule: '일반동사 수일치' },
+      "doesn't": { wrong: "don't", altAnswer: '', rule: '일반동사 수일치' },
+      "haven't": { wrong: "hasn't", altAnswer: '', rule: '동사 수일치' },
+      "hasn't": { wrong: "haven't", altAnswer: '', rule: '동사 수일치' }
+    };
+
+    function cleanGiuTokenWord(tok) {
+      return String(tok || '').replace(/^[^a-zA-Z']+|[^a-zA-Z']+$/g, '');
+    }
+
+    function toGiu3rdSingular(baseLower) {
+      const b = String(baseLower || '').toLowerCase();
+      if (b === 'have') return 'has';
+      if (b === 'do') return 'does';
+      if (b === 'go') return 'goes';
+      if (b === 'be') return 'is';
+      if (/[^aeiou]y$/.test(b)) return `${b.slice(0, -1)}ies`;
+      if (/(?:ch|sh|s|x|z|o)$/.test(b)) return `${b}es`;
+      return `${b}s`;
+    }
+
+    function applyGiuCaseMatch(clean, replacement, idx) {
+      if (!replacement) return replacement;
+      if (replacement === 'I' || replacement.startsWith('I ')) return replacement;
+      if (idx === 0) return replacement[0].toUpperCase() + replacement.slice(1);
+      if (clean && clean !== 'I' && clean[0] === clean[0].toUpperCase() && clean[0] !== clean[0].toLowerCase()) {
+        return replacement[0].toUpperCase() + replacement.slice(1);
+      }
+      return replacement;
+    }
+
+    function isGiuVowelSoundWord(word) {
+      const raw = String(word || '');
+      const w = raw.toLowerCase();
+      if (!w || !/^[a-z]/.test(w)) return null;
+      if (raw.length >= 2 && raw === raw.toUpperCase()) return null; // 약어(MP3 등) 제외
+      if (/^(?:hour|honest|honor|honour|heir)/.test(w)) return true;
+      if (/^(?:uni|use|usu|eur|one|once|ufo)/.test(w)) return false;
+      return /^[aeiou]/.test(w);
+    }
+
+    function replaceTokenPreservingPunct(tok, original, replacementHtml) {
+      const t = String(tok || '');
+      const pos = original ? t.indexOf(original) : -1;
+      if (pos < 0) return replacementHtml;
+      const prefix = t.slice(0, pos);
+      const suffix = t.slice(pos + original.length);
+      return `${escapeHtml(prefix)}${replacementHtml}${escapeHtml(suffix)}`;
+    }
 
     // =========================================================================
     // [Step 8-B] 하이브리드 일러스트 엔진 (12종 내장 컬러 SVG 자동 매칭 + 직접 교체/붙여넣기)
@@ -6254,9 +6324,18 @@ Provide 2 to 3 balanced groups.`;
 
     function buildGiuClauseMatchData(pool, seedStr) {
       const pairs = [];
+      const seenLeft = new Set();
+      const seenRight = new Set();
       for (const item of pool) {
         const sp = splitClausePair(item.en);
-        if (sp) pairs.push({ left: sp.left, right: sp.right, ko: item.ko, source: item.source });
+        if (sp) {
+          const lk = sp.left.toLowerCase().replace(/[^a-z0-9]/g, '');
+          const rk = sp.right.toLowerCase().replace(/[^a-z0-9]/g, '');
+          if (seenLeft.has(lk) || seenRight.has(rk)) continue;
+          seenLeft.add(lk);
+          seenRight.add(rk);
+          pairs.push({ left: sp.left, right: sp.right, ko: item.ko, source: item.source });
+        }
         if (pairs.length >= 4) break;
       }
       if (pairs.length < 3) return null;
@@ -6302,105 +6381,264 @@ Provide 2 to 3 balanced groups.`;
       `;
     }
 
-    function pickGiuGrammarMutation(enStr, seedStr) {
-      const tokens = String(enStr || '').trim().split(/\s+/);
-      const applyCase = (clean, replacement, idx) => {
-        if (!replacement) return replacement;
-        if (idx === 0) return replacement[0].toUpperCase() + replacement.slice(1);
-        if (clean !== 'I' && clean[0] === clean[0].toUpperCase() && clean[0] !== clean[0].toLowerCase()) {
-          return replacement[0].toUpperCase() + replacement.slice(1);
+    // 100% 실제 문법 오류(비문)만 생성하는 엄격 엔진 (의미만 다른 정상 문장 치환 원천 차단)
+    function collectStrictGrammarErrorCandidates(enStr, unitCoreSet = null) {
+      const tokens = String(enStr || '').trim().split(/\s+/).filter(Boolean);
+      const lowers = tokens.map(t => cleanGiuTokenWord(t).toLowerCase());
+      const hasPastClue = GIU_PAST_TIME_RE.test(String(enStr || ''));
+      const candidates = [];
+
+      const modals = new Set(['can', 'cannot', "can't", 'could', "couldn't", 'should', "shouldn't", 'must', 'will', "won't", 'would', "wouldn't", 'may', 'might']);
+      const doAux = new Set(['do', 'does', 'did', "don't", "doesn't", "didn't"]);
+      const advs = new Set(['always', 'usually', 'often', 'sometimes', 'never', 'really', 'also', 'still', 'just', 'not']);
+      const subjs = new Set(['i', 'you', 'he', 'she', 'it', 'we', 'they']);
+      const detOrPrep = new Set(['to', 'a', 'an', 'the', 'my', 'your', 'his', 'her', 'our', 'their', 'in', 'on', 'at', 'for', 'with', 'of', 'from']);
+      const clauseStarters = new Set(['when', 'if', 'because', 'before', 'after', 'although', 'while', 'that', 'and', 'but', 'so']);
+
+      const addCand = (idx, orig, wrongRaw, basePrio, rule, altAnswer = '') => {
+        const w = applyGiuCaseMatch(orig, wrongRaw, idx);
+        if (!w || w.toLowerCase() === orig.toLowerCase()) return;
+        const origLow = orig.toLowerCase();
+        const isCore = Boolean(unitCoreSet && (
+          unitCoreSet.has(origLow) ||
+          (altAnswer && altAnswer.toLowerCase().split(/\s+/).some(p => unitCoreSet.has(p)))
+        ));
+        candidates.push({
+          idx,
+          original: orig,
+          wrong: w,
+          altAnswer: altAnswer ? applyGiuCaseMatch(orig, altAnswer, idx) : '',
+          rule,
+          priority: basePrio + (isCore ? 5 : 0),
+          isCore,
+          raw: tokens[idx]
+        });
+      };
+
+      for (let i = 0; i < tokens.length; i++) {
+        const clean = cleanGiuTokenWord(tokens[i]);
+        const low = lowers[i];
+        if (!low) continue;
+        const prev = i > 0 ? lowers[i - 1] : '';
+        const prev2 = i > 1 ? lowers[i - 2] : '';
+        const nxt = i + 1 < lowers.length ? lowers[i + 1] : '';
+
+        // 1) 주어 유지 축약형 수일치 파괴 (we're -> we is, i'm -> I are 등)
+        if (GIU_STRICT_CONTRACTION_ERRORS[low]) {
+          const def = GIU_STRICT_CONTRACTION_ERRORS[low];
+          addCand(i, clean, def.wrong, 10, def.rule, def.altAnswer);
+        } else if (low === "he's" || low === "she's" || low === "it's") {
+          const sWord = low.split("'")[0];
+          if (GIU_KNOWN_PP_SET.has(nxt)) {
+            addCand(i, clean, `${sWord} have`, 10, '동사 수일치', `${sWord} has`);
+          } else {
+            addCand(i, clean, `${sWord} are`, 10, 'Be동사 수일치', `${sWord} is`);
+          }
         }
-        return replacement;
-      };
-
-      const collectFromPairs = (pairsList) => {
-        const list = [];
-        tokens.forEach((tok, idx) => {
-          const clean = tok.replace(/^[^a-zA-Z']+|[^a-zA-Z']+$/g, '');
-          const lower = clean.toLowerCase();
-          if (!lower) return;
-          const pair = pairsList.find(p => p[0] === lower);
-          if (pair) {
-            list.push({ idx, original: clean, wrong: applyCase(clean, pair[1], idx), raw: tok });
+        // 2) Be동사 / Do / Have 수일치 파괴
+        else if (low === 'am') {
+          addCand(i, clean, 'are', 10, 'Be동사 수일치');
+        } else if (low === 'is') {
+          addCand(i, clean, 'are', 10, 'Be동사 수일치');
+        } else if (low === 'are') {
+          addCand(i, clean, 'is', 10, 'Be동사 수일치');
+        } else if (low === 'was') {
+          if (prev2 === 'if' || prev2 === 'wish') {
+            addCand(i, clean, 'are', 9, 'Be동사 수일치');
+          } else if (prev2 === 'although' || prev2 === 'though') {
+            addCand(i, clean, 'are', 10, 'Be동사 수일치');
+          } else {
+            addCand(i, clean, 'were', 10, 'Be동사 수일치');
           }
-        });
-        return list;
-      };
-
-      // 1순위: 핵심 문법 혼동쌍 (동사·조동사·관사·지시어·전치사·접속사)
-      let candidates = collectFromPairs(GIU_CONFUSABLE_PAIRS);
-
-      // 2순위: 규칙 변화 일반동사 (-ed / -ied / -d / -s / -es / -ies / 원형) 폴백
-      if (candidates.length === 0) {
-        const ruleList = [];
-        tokens.forEach((tok, idx) => {
-          const clean = tok.replace(/^[^a-zA-Z']+|[^a-zA-Z']+$/g, '');
-          const lower = clean.toLowerCase();
-          if (lower.length < 3) return;
-          let wrongLower = '';
-          if (/^(?:play|watch|walk|talk|work|help|clean|cook|listen|visit|wash|jump|climb|laugh|smile|look|need|want|start|finish|open|call|learn|stay|enjoy|follow|review|brush)ed$/.test(lower)) {
-            wrongLower = lower.slice(0, -2);
-          } else if (/^(?:study|cry|try|carry|worry)ied$/.test(lower)) {
-            wrongLower = `${lower.slice(0, -3)}y`;
-          } else if (/^(?:like|love|live|dance|close|use|bake|move)d$/.test(lower)) {
-            wrongLower = lower.slice(0, -1);
-          } else if (/^(?:go|do|watch|wash|teach|catch|finish|brush|push|miss|pass|fix)es$/.test(lower)) {
-            wrongLower = lower.slice(0, -2);
-          } else if (/^(?:study|fly|try|cry)ies$/.test(lower)) {
-            wrongLower = `${lower.slice(0, -3)}y`;
-          } else if (/^(?:play|read|eat|drink|sleep|run|swim|sing|dance|cook|clean|walk|talk|work|make|take|like|love|live|want|need|help|come|know|think|write|speak|listen|ride|drive|open|close|smile|stay|rain|follow|review)s$/.test(lower)) {
-            wrongLower = lower.slice(0, -1);
-          } else if (/^(?:play|read|swim|speak|stay|sleep|walk|talk|work|follow|review|clean|cook|listen|ride|drive|open|close|smile|like|love|live|want|need|help)$/.test(lower)) {
-            wrongLower = `${lower}s`;
-          } else if (/^(?:brush|finish|watch|wash|teach|catch)$/.test(lower)) {
-            wrongLower = `${lower}es`;
-          } else if (/^(?:study|try|cry|fly)$/.test(lower)) {
-            wrongLower = `${lower.slice(0, -1)}ies`;
+        } else if (low === 'were') {
+          if (!(prev === 'i' && (prev2 === 'if' || prev2 === 'wish'))) {
+            addCand(i, clean, 'was', 10, 'Be동사 수일치');
           }
-          if (wrongLower && wrongLower !== lower) {
-            ruleList.push({ idx, original: clean, wrong: applyCase(clean, wrongLower, idx), raw: tok });
+        } else if (low === 'do') {
+          addCand(i, clean, 'does', 9, '동사 수일치');
+        } else if (low === 'does') {
+          addCand(i, clean, 'do', 9, '동사 수일치');
+        } else if (low === 'have') {
+          addCand(i, clean, 'has', 9, '동사 수일치');
+        } else if (low === 'has') {
+          addCand(i, clean, 'have', 9, '동사 수일치');
+        }
+
+        // 3) 조동사 / do·does·did 뒤 동사원형 규칙 파괴
+        if (modals.has(low) || doAux.has(low)) {
+          let vIdx = i + 1;
+          if (vIdx < lowers.length && subjs.has(lowers[vIdx])) vIdx++;
+          while (vIdx < lowers.length && advs.has(lowers[vIdx])) vIdx++;
+          if (vIdx < lowers.length) {
+            const vLow = lowers[vIdx];
+            const vClean = cleanGiuTokenWord(tokens[vIdx]);
+            if (GIU_KNOWN_BASE_VERBS.has(vLow) && vLow !== 'be') {
+              if ((low === 'did' || low === "didn't") && GIU_BASE_TO_IRR_PAST[vLow]) {
+                addCand(vIdx, vClean, GIU_BASE_TO_IRR_PAST[vLow], 10, '조동사+동사원형');
+              } else {
+                addCand(vIdx, vClean, toGiu3rdSingular(vLow), 10, '조동사+동사원형');
+              }
+            }
           }
-        });
-        candidates = ruleList;
+        }
+
+        // 4) 관사 a / an 모음·자음 소리 충돌
+        if ((low === 'a' || low === 'an') && nxt) {
+          const vs = isGiuVowelSoundWord(cleanGiuTokenWord(tokens[i + 1]));
+          if (low === 'a' && vs === false) addCand(i, clean, 'an', 8, '관사 a/an');
+          else if (low === 'an' && vs === true) addCand(i, clean, 'a', 8, '관사 a/an');
+        }
+
+        // 5) 지시어 수일치 (동사 직전 확정 위치)
+        if (low === 'this' && (nxt === 'is' || nxt === 'was')) addCand(i, clean, 'these', 7, '지시어 수일치');
+        else if (low === 'that' && (nxt === 'is' || nxt === 'was')) addCand(i, clean, 'those', 7, '지시어 수일치');
+        else if (low === 'these' && (nxt === 'are' || nxt === 'were')) addCand(i, clean, 'this', 7, '지시어 수일치');
+        else if (low === 'those' && (nxt === 'are' || nxt === 'were')) addCand(i, clean, 'that', 7, '지시어 수일치');
+
+        // 6) 과거 시제 오류 (명확한 과거 시간 부사가 문장에 있을 때만 허용!)
+        if (hasPastClue && !['be', 'is', 'are', 'am', 'was', 'were', 'have', 'has', 'had', 'been', 'get', 'got', 'to'].includes(prev)) {
+          if (GIU_IRR_PAST_TO_BASE[low] && low !== 'did') {
+            addCand(i, clean, GIU_IRR_PAST_TO_BASE[low], 9, '과거시제');
+          } else if (GIU_E_ENDING_PAST[low]) {
+            addCand(i, clean, GIU_E_ENDING_PAST[low], 9, '과거시제');
+          } else if (GIU_DOUBLE_PAST[low]) {
+            addCand(i, clean, GIU_DOUBLE_PAST[low], 9, '과거시제');
+          } else if (low.endsWith('ied') && low.length > 4 && GIU_KNOWN_BASE_VERBS.has(`${low.slice(0, -3)}y`)) {
+            addCand(i, clean, `${low.slice(0, -3)}y`, 9, '과거시제');
+          } else if (low.endsWith('ed') && low.length > 3 && GIU_KNOWN_BASE_VERBS.has(low.slice(0, -2))) {
+            addCand(i, clean, low.slice(0, -2), 9, '과거시제');
+          }
+        }
+
+        // 7) 일반동사 현재형 주어-동사 수일치 (명사 자리 제외 · 주어 직후만)
+        const subjTok = (advs.has(prev) && prev !== 'not') ? prev2 : prev;
+        if (['i', 'you', 'we', 'they'].includes(subjTok) && !detOrPrep.has(prev)) {
+          if (GIU_KNOWN_BASE_VERBS.has(low) && low !== 'be') {
+            addCand(i, clean, toGiu3rdSingular(low), 7, '주어-동사 수일치');
+          }
+        } else if (['he', 'she', 'it'].includes(subjTok) && !detOrPrep.has(prev)) {
+          if (low.endsWith('ies') && low.length > 4 && GIU_KNOWN_BASE_VERBS.has(`${low.slice(0, -3)}y`)) {
+            addCand(i, clean, `${low.slice(0, -3)}y`, 7, '3인칭 단수 수일치');
+          } else if (low.endsWith('es') && low.length > 3 && GIU_KNOWN_BASE_VERBS.has(low.slice(0, -2))) {
+            addCand(i, clean, low.slice(0, -2), 7, '3인칭 단수 수일치');
+          } else if (low.endsWith('s') && low.length > 2 && GIU_KNOWN_BASE_VERBS.has(low.slice(0, -1))) {
+            addCand(i, clean, low.slice(0, -1), 7, '3인칭 단수 수일치');
+          }
+        }
       }
 
-      // 3순위: 인칭대명사 격변화
+      // 8) 대명사 격 오류 폴백 (문장/절 시작 주어 자리 + 소유격 자리)
       if (candidates.length === 0) {
-        candidates = collectFromPairs(GIU_SECONDARY_PAIRS);
+        const subjToObj = { i: 'me', he: 'him', she: 'her', we: 'us', they: 'them' };
+        const possToObj = { my: 'me', our: 'us', their: 'them' };
+        for (let i = 0; i < tokens.length; i++) {
+          const clean = cleanGiuTokenWord(tokens[i]);
+          const low = lowers[i];
+          const prevRaw = i > 0 ? tokens[i - 1] : '';
+          const prevLow = i > 0 ? lowers[i - 1] : '';
+          const isSubjectPos = i === 0 || /,$/.test(prevRaw) || clauseStarters.has(prevLow);
+          if (isSubjectPos && subjToObj[low] && i + 1 < tokens.length) {
+            addCand(i, clean, subjToObj[low], 4, '대명사 격');
+          } else if (possToObj[low] && i + 1 < tokens.length) {
+            addCand(i, clean, possToObj[low], 4, '소유격');
+          }
+        }
       }
 
+      return { tokens, candidates };
+    }
+
+    function pickStrictGrammarError(enStr, seedStr, unitCoreSet = null) {
+      const { tokens, candidates } = collectStrictGrammarErrorCandidates(enStr, unitCoreSet);
       if (candidates.length === 0) return null;
-      const picked = deterministicShuffle(candidates, seedStr)[0];
+      const maxPrio = Math.max(...candidates.map(c => c.priority));
+      const topCands = candidates.filter(c => c.priority === maxPrio);
+      const picked = deterministicShuffle(topCands, seedStr)[0];
       return { tokens, ...picked };
     }
 
-    function buildGiuChoiceQuestion(item, seedStr) {
+    function pickGiuMeaningChoice(enStr, seedStr, unitCoreSet = null, requireUnitCore = true) {
+      const tokens = String(enStr || '').trim().split(/\s+/).filter(Boolean);
+      const list = [];
+      tokens.forEach((tok, idx) => {
+        const clean = cleanGiuTokenWord(tok);
+        const low = clean.toLowerCase();
+        if (!low) return;
+        if (requireUnitCore && (!unitCoreSet || !unitCoreSet.has(low))) return;
+        const pair = GIU_MEANING_CHOICE_PAIRS.find(p => p[0] === low);
+        if (pair) {
+          list.push({
+            idx,
+            original: clean,
+            wrong: applyGiuCaseMatch(clean, pair[1], idx),
+            altAnswer: '',
+            rule: '의미 선택',
+            raw: tok
+          });
+        }
+      });
+      if (list.length === 0) return null;
+      const picked = deterministicShuffle(list, seedStr)[0];
+      return { tokens, ...picked };
+    }
+
+    function buildGiuChoiceQuestion(item, seedStr, unitCoreSet = null) {
       const rawEn = String(item.en || '').trim();
       if (/\([^)]+\/[^)]+\)/.test(rawEn)) {
         return { ko: item.ko, promptHtml: escapeHtml(rawEn), source: item.source, isInlineChoice: true, fullEn: rawEn, answerWord: '' };
       }
-      const mut = pickGiuGrammarMutation(rawEn, `${seedStr}_choice`);
+      // 한글 해석이 있는 접속사·조동사·전치사·의문사 단원은 단원 핵심어 의미 대조 우선, 그 외에는 100% 문법 대조(pickStrictGrammarError) 사용
+      let mut = null;
+      if (item.ko && unitCoreSet && unitCoreSet.size > 0) {
+        mut = pickGiuMeaningChoice(rawEn, `${seedStr}_mchoice`, unitCoreSet, true);
+      }
+      if (!mut) {
+        mut = pickStrictGrammarError(rawEn, `${seedStr}_choice`, unitCoreSet);
+      }
+      if (!mut && item.ko) {
+        mut = pickGiuMeaningChoice(rawEn, `${seedStr}_mchoice_fb`, null, false);
+      }
       if (!mut) return null;
       const opts = deterministicShuffle([mut.original, mut.wrong], `${seedStr}_opt`);
       const replaced = mut.tokens.map((t, i) => {
         if (i !== mut.idx) return escapeHtml(t);
-        const prefix = t.slice(0, t.indexOf(mut.original));
-        const suffix = t.slice(t.indexOf(mut.original) + mut.original.length);
-        return `${escapeHtml(prefix)}<strong class="px-1 py-0.5 rounded bg-indigo-50 text-indigo-900 border border-indigo-200">( ${escapeHtml(opts[0])} / ${escapeHtml(opts[1])} )</strong>${escapeHtml(suffix)}`;
+        return replaceTokenPreservingPunct(
+          t,
+          mut.original,
+          `<strong class="px-1 py-0.5 rounded bg-indigo-50 text-indigo-900 border border-indigo-200">( ${escapeHtml(opts[0])} / ${escapeHtml(opts[1])} )</strong>`
+        );
       }).join(' ');
-      return { ko: item.ko, promptHtml: replaced, source: item.source, answerWord: mut.original, wrongWord: mut.wrong, fullEn: rawEn };
+      return {
+        ko: item.ko,
+        promptHtml: replaced,
+        source: item.source,
+        answerWord: mut.original,
+        wrongWord: mut.wrong,
+        fullEn: rawEn
+      };
     }
 
-    function buildGiuErrorFixQuestion(item, seedStr) {
-      const mut = pickGiuGrammarMutation(item.en, `${seedStr}_err`);
+    function buildGiuErrorFixQuestion(item, seedStr, unitCoreSet = null) {
+      const mut = pickStrictGrammarError(item.en, `${seedStr}_err`, unitCoreSet);
       if (!mut) return null;
       const broken = mut.tokens.map((t, i) => {
         if (i !== mut.idx) return escapeHtml(t);
-        const prefix = t.slice(0, t.indexOf(mut.original));
-        const suffix = t.slice(t.indexOf(mut.original) + mut.original.length);
-        return `${escapeHtml(prefix)}<span class="underline decoration-rose-500 decoration-2 font-black text-rose-700">${escapeHtml(mut.wrong)}</span>${escapeHtml(suffix)}`;
+        return replaceTokenPreservingPunct(
+          t,
+          mut.original,
+          `<span class="underline decoration-rose-500 decoration-2 font-black text-rose-700">${escapeHtml(mut.wrong)}</span>`
+        );
       }).join(' ');
-      return { ko: item.ko, promptHtml: broken, source: item.source, answerWord: mut.original, wrongWord: mut.wrong, fullEn: String(item.en || '').trim() };
+      return {
+        ko: item.ko,
+        promptHtml: broken,
+        source: item.source,
+        answerWord: mut.original,
+        altAnswer: mut.altAnswer || '',
+        wrongWord: mut.wrong,
+        rule: mut.rule || '문법 오류',
+        fullEn: String(item.en || '').trim()
+      };
     }
 
     window.setGiuEx2Mode = async (mode) => {
@@ -6526,10 +6764,10 @@ Provide 2 to 3 balanced groups.`;
         return { subTitle: 'Write the plural form.', items };
       }
 
-      // 일반 단원: keyExp의 핵심 표현 단어/뜻 또는 동사 3인칭 변화 추출
+      // 일반 단원: keyExp의 핵심 표현 단어/뜻 추출 (3열 카드 깨짐 방지를 위해 14자 이하만)
       const vocab = collectConceptVocabItems(data);
-      vocab.slice(0, 6).forEach(v => {
-        if (v.ko && v.en) addItem(v.ko, v.en, '영어 표현');
+      vocab.forEach(v => {
+        if (v.ko && v.en && v.ko.length <= 14 && v.en.length <= 18) addItem(v.ko, v.en, '영어 표현');
       });
       if (items.length >= 4) {
         return { subTitle: 'Write the key English expression.', items };
@@ -6537,24 +6775,31 @@ Provide 2 to 3 balanced groups.`;
       return null;
     }
 
+    function normalizeWordBankDisplayChip(word) {
+      const w = String(word || '').trim();
+      if (!w) return '';
+      if (/^I(?:'[a-z]+)?$/.test(w)) return w;
+      return w.toLowerCase();
+    }
+
     // (2) 보기 박스(Word Bank) 빈칸 채우기 생성기 (BGIU 3.2 / 5.3 / 11.1 / 30.1 스타일)
-    function buildBgiuWordBankData(pool, seedBase, preferModal = false) {
+    function buildBgiuWordBankData(pool, seedBase, preferModal = false, unitCoreSet = null) {
       const modalSet = new Set(['can', "can't", 'cannot', 'could', "couldn't", 'should', "shouldn't", 'must', 'will', "won't", 'may', 'might', 'would']);
       const items = [];
       const bankWords = [];
       const seenBank = new Set();
 
       const pickBlank = (enStr, idx) => {
-        const tokens = String(enStr || '').trim().split(/\s+/);
+        const tokens = String(enStr || '').trim().split(/\s+/).filter(Boolean);
         if (preferModal) {
           for (let i = 0; i < tokens.length; i++) {
-            const clean = tokens[i].replace(/^[^a-zA-Z']+|[^a-zA-Z']+$/g, '');
+            const clean = cleanGiuTokenWord(tokens[i]);
             if (modalSet.has(clean.toLowerCase())) {
               return { tokens, idx: i, original: clean };
             }
           }
         }
-        return pickBabyBlankTarget(enStr, `${seedBase}_wb_${idx}`);
+        return pickBabyBlankTarget(enStr, `${seedBase}_wb_${idx}`, unitCoreSet);
       };
 
       pool.forEach((it, idx) => {
@@ -6563,16 +6808,18 @@ Provide 2 to 3 balanced groups.`;
         if (!target) return;
         const blankedHtml = target.tokens.map((t, i) => {
           if (i !== target.idx) return escapeHtml(t);
-          const pos = t.indexOf(target.original);
-          const prefix = pos >= 0 ? t.slice(0, pos) : '';
-          const suffix = pos >= 0 ? t.slice(pos + target.original.length) : '';
-          return `${escapeHtml(prefix)}<span class="inline-block border-b-2 border-indigo-500 min-w-[54px] h-4 align-bottom mx-0.5">&nbsp;</span>${escapeHtml(suffix)}`;
+          return replaceTokenPreservingPunct(
+            t,
+            target.original,
+            '<span class="inline-block border-b-2 border-indigo-500 min-w-[54px] h-4 align-bottom mx-0.5">&nbsp;</span>'
+          );
         }).join(' ');
         items.push({ ko: it.ko, blankedHtml, answer: target.original, fullEn: it.en });
-        const lk = target.original.toLowerCase();
+        const chipWord = normalizeWordBankDisplayChip(target.original);
+        const lk = chipWord.toLowerCase();
         if (!seenBank.has(lk)) {
           seenBank.add(lk);
-          bankWords.push(target.original);
+          bankWords.push(chipWord);
         }
       });
 
@@ -6584,11 +6831,22 @@ Provide 2 to 3 balanced groups.`;
       };
     }
 
-    // (3) 질문-대답(Q&A) 매칭 생성기 (BGIU 2.1 / 30.5 스타일)
+    // (3) 질문-대답(Q&A) 매칭 생성기 (BGIU 2.1 / 30.5 스타일 · 중복 질문/대답 제거)
     function buildBgiuQaMatchData(data, seedBase) {
-      const pairs = parseBasicDialoguePairs(data?.p3 || '').filter(p => p.aEn && p.bEn && p.aEn !== p.bEn);
-      if (pairs.length < 2) return null;
-      const picked = pairs.slice(0, 4);
+      const rawPairs = parseBasicDialoguePairs(data?.p3 || '').filter(p => p.aEn && p.bEn && p.aEn !== p.bEn);
+      const picked = [];
+      const seenQ = new Set();
+      const seenA = new Set();
+      for (const p of rawPairs) {
+        const qk = p.aEn.toLowerCase().replace(/[^a-z0-9]/g, '');
+        const ak = p.bEn.toLowerCase().replace(/[^a-z0-9]/g, '');
+        if (!qk || !ak || seenQ.has(qk) || seenA.has(ak)) continue;
+        seenQ.add(qk);
+        seenA.add(ak);
+        picked.push(p);
+        if (picked.length >= 4) break;
+      }
+      if (picked.length < 2) return null;
       const ansList = picked.map((p, idx) => ({ idx, text: p.bEn, ko: p.bKo }));
       let shuffled = deterministicShuffle(ansList, `${seedBase}_qa_match`);
       if (shuffled.length > 1 && shuffled.every((r, i) => r.idx === i)) {
@@ -6597,98 +6855,161 @@ Provide 2 to 3 balanced groups.`;
       return { pairs: picked, shuffledAns: shuffled };
     }
 
-    // (4) 긍정 -> 부정/의문 문장 전환 생성기 (BGIU 6.1 / 7.1 / 12.1 / 41.1 스타일)
+    // (4) 긍정 -> 부정/의문 문장 전환 생성기 (2단어 주어 · 빈도부사 · 현재완료 · -e/자음중복 과거형 완벽 처리)
     function transformSentenceToNegOrQ(enStr, mode = 'neg') {
       const s = String(enStr || '').trim();
-      if (!s || s.endsWith('?')) return null;
+      if (!s || s.endsWith('?') || s.includes(',') || s.includes(';')) return null;
       const body = s.replace(/[.!]+$/, '').trim();
-      const words = body.split(/\s+/);
+      const words = body.split(/\s+/).filter(Boolean);
       if (words.length < 2) return null;
 
-      // 축약형 풀기
+      // 이미 부정문 / 감탄·응답·의문사 시작 문장 제외
+      if (words.some(w => /^(?:not|never|no|none|nothing|nobody|don't|doesn't|didn't|isn't|aren't|wasn't|weren't|can't|cannot|couldn't|won't|wouldn't|shouldn't|mustn't|haven't|hasn't|hadn't)$/i.test(w))) {
+        return null;
+      }
+      if (/^(?:yes|no|hello|hi|please|let's|what|where|when|who|why|how|which)$/i.test(words[0])) {
+        return null;
+      }
+
       const expandMap = {
         "i'm": ['I', 'am'], "you're": ['You', 'are'], "he's": ['He', 'is'], "she's": ['She', 'is'],
-        "it's": ['It', 'is'], "we're": ['We', 'are'], "they're": ['They', 'are']
+        "it's": ['It', 'is'], "we're": ['We', 'are'], "they're": ['They', 'are'], "there's": ['There', 'is'],
+        "i've": ['I', 'have'], "you've": ['You', 'have'], "we've": ['We', 'have'], "they've": ['They', 'have'],
+        "i'll": ['I', 'will'], "you'll": ['You', 'will'], "he'll": ['He', 'will'], "she'll": ['She', 'will'],
+        "we'll": ['We', 'will'], "they'll": ['They', 'will']
       };
       let normWords = [...words];
       const firstLower = normWords[0].toLowerCase();
       if (expandMap[firstLower]) {
-        normWords = [...expandMap[firstLower], ...normWords.slice(1)];
+        if ((firstLower === "he's" || firstLower === "she's" || firstLower === "it's") && normWords[1] && GIU_KNOWN_PP_SET.has(normWords[1].toLowerCase())) {
+          normWords = [normWords[0].split("'")[0], 'has', ...normWords.slice(1)];
+        } else {
+          normWords = [...expandMap[firstLower], ...normWords.slice(1)];
+        }
       }
 
+      const singleSubjs = new Set(['i', 'you', 'he', 'she', 'it', 'we', 'they', 'there', 'this', 'that', 'these', 'those', 'everyone', 'everybody', 'someone', 'somebody']);
+      const detWords = new Set(['my', 'your', 'his', 'her', 'our', 'their', 'the', 'a', 'an', 'this', 'that', 'these', 'those']);
       const auxSet = new Set(['am', 'is', 'are', 'was', 'were', 'can', 'could', 'will', 'would', 'should', 'must', 'may', 'might']);
-      const secondLower = (normWords[1] || '').toLowerCase();
+      const freqAdvs = new Set(['always', 'usually', 'often', 'sometimes']);
 
-      // 이미 부정문인 경우 스킵
-      if (normWords.some(w => /^(?:not|never|don't|doesn't|didn't|isn't|aren't|wasn't|weren't|can't|couldn't|won't|shouldn't)$/i.test(w))) {
+      let subjLen = 0;
+      const w0Low = normWords[0].toLowerCase();
+      if (singleSubjs.has(w0Low)) {
+        subjLen = 1;
+      } else if (detWords.has(w0Low) && normWords.length >= 3) {
+        subjLen = 2;
+      } else if (normWords[0][0] === normWords[0][0].toUpperCase() && normWords[0][0] !== normWords[0][0].toLowerCase() && !GIU_KNOWN_BASE_VERBS.has(w0Low) && normWords.length >= 2) {
+        subjLen = 1;
+      } else {
         return null;
       }
 
-      if (auxSet.has(secondLower)) {
-        const subj = normWords[0];
-        const aux = normWords[1];
-        const rest = normWords.slice(2).join(' ');
+      const subjWords = normWords.slice(0, subjLen);
+      const subjStr = subjWords.join(' ');
+      const subjLow = subjStr.toLowerCase();
+      const is3sgSubj = (
+        ['he', 'she', 'it', 'this', 'that', 'everyone', 'everybody', 'someone', 'somebody'].includes(subjLow)
+        || (subjLen === 2 && !subjWords[1].toLowerCase().endsWith('s'))
+        || (subjLen === 1 && !['i', 'you', 'we', 'they', 'these', 'those', 'there'].includes(subjLow))
+      );
+
+      const afterSubj = normWords.slice(subjLen);
+      if (afterSubj.length === 0) return null;
+
+      let advTok = '';
+      let vIdx = 0;
+      if (freqAdvs.has(afterSubj[0].toLowerCase()) && afterSubj.length >= 2) {
+        advTok = afterSubj[0];
+        vIdx = 1;
+      }
+
+      const firstV = afterSubj[vIdx];
+      const firstVLow = firstV.toLowerCase();
+      const restWords = afterSubj.slice(vIdx + 1);
+      const swapIToYouRest = (rw) => rw.map(w => {
+        const wl = w.toLowerCase();
+        if (wl === 'my') return 'your';
+        if (wl === 'myself') return 'yourself';
+        return w;
+      }).join(' ');
+      const formatQuestionSubj = () => {
+        if (subjStr === 'I') return 'I';
+        if (singleSubjs.has(subjLow) || detWords.has(subjWords[0].toLowerCase())) {
+          return subjStr[0].toLowerCase() + subjStr.slice(1);
+        }
+        return subjStr;
+      };
+
+      // Case 1: Be동사 / 조동사 / 현재완료(have·has·had + p.p.)
+      const isPerfectAux = ['have', 'has', 'had'].includes(firstVLow) && restWords.length > 0 && GIU_KNOWN_PP_SET.has(restWords[0].toLowerCase());
+      if (!advTok && (auxSet.has(firstVLow) || isPerfectAux)) {
+        const restStr = restWords.join(' ');
         if (mode === 'q') {
-          const capAux = aux[0].toUpperCase() + aux.slice(1);
-          const lowSubj = subj === 'I' ? 'I' : subj[0].toLowerCase() + subj.slice(1);
-          return `${capAux} ${lowSubj}${rest ? ' ' + rest : ''}?`;
+          if (subjLow === 'i' && firstVLow === 'am') {
+            const r2 = swapIToYouRest(restWords);
+            return `Are you${r2 ? ' ' + r2 : ''}?`;
+          }
+          if (subjLow === 'i' && firstVLow === 'was') {
+            const r2 = swapIToYouRest(restWords);
+            return `Were you${r2 ? ' ' + r2 : ''}?`;
+          }
+          const capAux = firstV[0].toUpperCase() + firstV.slice(1);
+          return `${capAux} ${formatQuestionSubj()}${restStr ? ' ' + restStr : ''}?`;
         }
         const negAuxMap = {
           am: 'am not', is: "isn't", are: "aren't", was: "wasn't", were: "weren't",
-          can: "can't", could: "couldn't", will: "won't", would: "wouldn't", should: "shouldn't", must: 'must not'
+          can: "can't", could: "couldn't", will: "won't", would: "wouldn't", should: "shouldn't",
+          must: 'must not', have: "haven't", has: "hasn't", had: "hadn't"
         };
-        const negAux = negAuxMap[secondLower] || `${aux} not`;
-        return `${subj} ${negAux}${rest ? ' ' + rest : ''}.`;
+        const negAux = negAuxMap[firstVLow] || `${firstV} not`;
+        return `${subjStr} ${negAux}${restStr ? ' ' + restStr : ''}.`;
       }
 
-      // 일반동사 (현재/과거)
-      const subj = normWords[0];
-      const verb = normWords[1];
-      const vLow = verb.toLowerCase();
-      const rest = normWords.slice(2).join(' ');
-      const irrToBase = {
-        went: 'go', ate: 'eat', saw: 'see', bought: 'buy', made: 'make', took: 'take',
-        came: 'come', drank: 'drink', wrote: 'write', gave: 'give', found: 'find', met: 'meet', had: 'have', did: 'do'
-      };
-      let tense = 'pres';
-      let baseVerb = vLow;
-      if (irrToBase[vLow]) {
-        tense = 'past';
-        baseVerb = irrToBase[vLow];
-      } else if (/ied$/.test(vLow) && vLow.length > 4) {
-        tense = 'past';
-        baseVerb = `${vLow.slice(0, -3)}y`;
-      } else if (/ed$/.test(vLow) && vLow.length > 3) {
-        tense = 'past';
-        baseVerb = vLow.slice(0, -2);
-      } else if (/ies$/.test(vLow) && vLow.length > 4) {
-        tense = '3sg';
-        baseVerb = `${vLow.slice(0, -3)}y`;
-      } else if (/(?:ch|sh|s|x|o)es$/.test(vLow)) {
-        tense = '3sg';
-        baseVerb = vLow.slice(0, -2);
-      } else if (/s$/.test(vLow) && !/ss$/.test(vLow) && /^(he|she|it)$/i.test(subj)) {
-        tense = '3sg';
-        baseVerb = vLow.slice(0, -1);
-      } else if (/^(he|she|it)$/i.test(subj) && vLow === 'has') {
-        tense = '3sg';
-        baseVerb = 'have';
+      // Case 2: 일반동사 (불규칙·규칙 과거 / 3인칭 단수 / 원형)
+      let tense = '';
+      let baseVerb = '';
+      if (GIU_IRR_PAST_TO_BASE[firstVLow]) {
+        tense = 'past'; baseVerb = GIU_IRR_PAST_TO_BASE[firstVLow];
+      } else if (GIU_E_ENDING_PAST[firstVLow]) {
+        tense = 'past'; baseVerb = GIU_E_ENDING_PAST[firstVLow];
+      } else if (GIU_DOUBLE_PAST[firstVLow]) {
+        tense = 'past'; baseVerb = GIU_DOUBLE_PAST[firstVLow];
+      } else if (firstVLow.endsWith('ied') && firstVLow.length > 4 && GIU_KNOWN_BASE_VERBS.has(`${firstVLow.slice(0, -3)}y`)) {
+        tense = 'past'; baseVerb = `${firstVLow.slice(0, -3)}y`;
+      } else if (firstVLow.endsWith('ed') && firstVLow.length > 3 && GIU_KNOWN_BASE_VERBS.has(firstVLow.slice(0, -2))) {
+        tense = 'past'; baseVerb = firstVLow.slice(0, -2);
+      } else if (is3sgSubj && firstVLow === 'has') {
+        tense = '3sg'; baseVerb = 'have';
+      } else if (is3sgSubj && firstVLow.endsWith('ies') && firstVLow.length > 4 && GIU_KNOWN_BASE_VERBS.has(`${firstVLow.slice(0, -3)}y`)) {
+        tense = '3sg'; baseVerb = `${firstVLow.slice(0, -3)}y`;
+      } else if (is3sgSubj && firstVLow.endsWith('es') && firstVLow.length > 3 && GIU_KNOWN_BASE_VERBS.has(firstVLow.slice(0, -2))) {
+        tense = '3sg'; baseVerb = firstVLow.slice(0, -2);
+      } else if (is3sgSubj && firstVLow.endsWith('s') && firstVLow.length > 2 && GIU_KNOWN_BASE_VERBS.has(firstVLow.slice(0, -1))) {
+        tense = '3sg'; baseVerb = firstVLow.slice(0, -1);
+      } else if (!is3sgSubj && GIU_KNOWN_BASE_VERBS.has(firstVLow)) {
+        tense = 'pres'; baseVerb = firstVLow;
+      } else {
+        return null;
       }
 
+      const advPart = advTok ? `${advTok} ` : '';
       if (mode === 'q') {
         const doAux = tense === 'past' ? 'Did' : (tense === '3sg' ? 'Does' : 'Do');
-        const lowSubj = subj === 'I' ? 'you' : (subj[0].toLowerCase() + subj.slice(1));
-        return `${doAux} ${lowSubj} ${baseVerb}${rest ? ' ' + rest : ''}?`;
+        const qSubj = subjLow === 'i' ? 'you' : formatQuestionSubj();
+        const restStr = subjLow === 'i' ? swapIToYouRest(restWords) : restWords.join(' ');
+        return `${doAux} ${qSubj} ${advPart}${baseVerb}${restStr ? ' ' + restStr : ''}?`;
       }
       const negDo = tense === 'past' ? "didn't" : (tense === '3sg' ? "doesn't" : "don't");
-      return `${subj} ${negDo} ${baseVerb}${rest ? ' ' + rest : ''}.`;
+      const restStr = restWords.join(' ');
+      return `${subjStr} ${negDo} ${advPart}${baseVerb}${restStr ? ' ' + restStr : ''}.`;
     }
 
     function buildBgiuTransformItems(pool, seedBase) {
       const items = [];
       pool.forEach((it, idx) => {
         if (items.length >= 4) return;
-        const mode = idx % 2 === 0 ? 'neg' : 'q';
+        const mode = items.length % 2 === 0 ? 'neg' : 'q';
         const ans = transformSentenceToNegOrQ(it.en, mode);
         if (ans) {
           items.push({
@@ -6703,8 +7024,8 @@ Provide 2 to 3 balanced groups.`;
       return items.length >= 2 ? items : null;
     }
 
-    // (5) OK / 오류 판별 문항 생성기 (BGIU 19.2 / 62.3 / 64.3 스타일)
-    function buildBgiuOkOrFixItems(pool, seedBase) {
+    // (5) OK / 오류 판별 문항 생성기 (BGIU 19.2 / 62.3 / 64.3 스타일 · 100% 실제 문법 오류만 출제)
+    function buildBgiuOkOrFixItems(pool, seedBase, unitCoreSet = null) {
       const src = pool.slice().reverse().slice(0, 4);
       const items = [];
       src.forEach((it, idx) => {
@@ -6716,17 +7037,21 @@ Provide 2 to 3 balanced groups.`;
             answerText: 'OK',
             wrongWord: '',
             answerWord: 'OK',
+            altAnswer: '',
+            rule: '',
             fullEn: it.en
           });
         } else {
-          const errQ = buildGiuErrorFixQuestion(it, `${seedBase}_okfix_${idx}`);
+          const errQ = buildGiuErrorFixQuestion(it, `${seedBase}_okfix_${idx}`, unitCoreSet);
           if (errQ) {
             items.push({
               isOk: false,
               promptHtml: errQ.promptHtml,
-              answerText: `${errQ.wrongWord} → ${errQ.answerWord}`,
+              answerText: `${errQ.wrongWord} → ${errQ.answerWord}${errQ.altAnswer ? ` (${errQ.altAnswer})` : ''}`,
               wrongWord: errQ.wrongWord,
               answerWord: errQ.answerWord,
+              altAnswer: errQ.altAnswer || '',
+              rule: errQ.rule || '',
               fullEn: it.en
             });
           } else {
@@ -6736,6 +7061,8 @@ Provide 2 to 3 balanced groups.`;
               answerText: 'OK',
               wrongWord: '',
               answerWord: 'OK',
+              altAnswer: '',
+              rule: '',
               fullEn: it.en
             });
           }
@@ -6748,6 +7075,8 @@ Provide 2 to 3 balanced groups.`;
     function buildBgiuSheet2Model(data, theme, partNum) {
       const pNum = Number(partNum) || 1;
       const pool = collectGiuExercisePool(data);
+      const unitVocab = extractUnitVocabCandidates(data, pool);
+      const unitCoreSet = unitVocab.coreSet;
       const seedBase = `${window.currentClass?.id || 'cls'}_${pNum}_${data.title || ''}`;
       const presetInfo = getActiveBgiuPreset(data);
       const pKey = presetInfo.activeKey;
@@ -6757,15 +7086,21 @@ Provide 2 to 3 balanced groups.`;
       const makeWordOrderBlock = (subTitle = 'Put the words in the right order.') => {
         const items = pool.slice(0, 4);
         const bodyHtml = items.length > 0 ? `<div class="grid grid-cols-2 gap-2">${items.map((it, idx) => {
-          const words = it.en.replace(/[.?!]+$/, '').split(/\s+/).filter(Boolean);
-          const scrambled = deterministicShuffle(words, `${seedBase}_ex1_${idx}`).join(' / ');
+          const rawEn = String(it.en || '').trim();
+          const endPunct = (rawEn.match(/([?!])$/) || [''])[0];
+          const words = rawEn.replace(/[.?!]+$/, '').split(/\s+/).filter(Boolean);
+          let scrambledArr = deterministicShuffle(words, `${seedBase}_ex1_${idx}`);
+          if (words.length > 1 && scrambledArr.join(' ') === words.join(' ')) {
+            scrambledArr = [...words.slice(1), words[0]];
+          }
+          const scrambled = scrambledArr.join(' / ');
           return `
             <div class="p-2 rounded-xl border border-slate-300 bg-slate-50/60 space-y-1">
               <div class="flex items-start justify-between gap-1.5">
                 <span class="giu-q-ko"><strong class="${theme.numColor} mr-1">${idx + 1}.</strong>${escapeHtml(it.ko || '알맞은 어순으로 배열하세요.')}</span>
                 ${it.source === 'p4' ? '<span class="px-1.5 py-0.5 rounded bg-indigo-100 text-indigo-800 text-xs font-black shrink-0" style="font-size:8pt;">핵심</span>' : ''}
               </div>
-              <div class="rounded-en giu-q-scramble">[ ${escapeHtml(scrambled)} ]</div>
+              <div class="rounded-en giu-q-scramble">[ ${escapeHtml(scrambled)} ]${endPunct ? ` <span class="text-indigo-700 font-black">(${escapeHtml(endPunct)})</span>` : ''}</div>
               <div class="giu-write-line"></div>
             </div>
           `;
@@ -6777,7 +7112,7 @@ Provide 2 to 3 balanced groups.`;
       };
 
       const makeChoiceBlock = (titleKo = '알맞은 표현 고르기', titleEn = 'Circle the right answer.') => {
-        const choicePool = pool.map((it, idx) => buildGiuChoiceQuestion(it, `${seedBase}_c_${idx}`)).filter(Boolean).slice(0, 4);
+        const choicePool = pool.map((it, idx) => buildGiuChoiceQuestion(it, `${seedBase}_c_${idx}`, unitCoreSet)).filter(Boolean).slice(0, 4);
         const bodyHtml = choicePool.length > 0 ? `
           <div class="grid grid-cols-2 gap-2">
             ${choicePool.map((q, idx) => `
@@ -6795,8 +7130,13 @@ Provide 2 to 3 balanced groups.`;
       };
 
       const makeErrorFixBlock = () => {
-        const errPool = pool.slice().reverse().map((it, idx) => buildGiuErrorFixQuestion(it, `${seedBase}_e_${idx}`)).filter(Boolean).slice(0, 4);
-        const bodyHtml = errPool.length > 0 ? `
+        const errPool = pool.slice().reverse().map((it, idx) => buildGiuErrorFixQuestion(it, `${seedBase}_e_${idx}`, unitCoreSet)).filter(Boolean).slice(0, 4);
+        if (errPool.length === 0) {
+          const fb = makeChoiceBlock('알맞은 문법 표현 고르기', 'Circle the right grammar expression.');
+          fb.badgeColor = '#e11d48';
+          return fb;
+        }
+        const bodyHtml = `
           <div class="grid grid-cols-2 gap-2">
             ${errPool.map((q, idx) => `
               <div class="p-2 rounded-xl border border-rose-200 bg-rose-50/35 space-y-1">
@@ -6808,15 +7148,13 @@ Provide 2 to 3 balanced groups.`;
               </div>
             `).join('')}
           </div>
-        ` : '<div class="text-xs text-slate-400 p-1">오류 수정 문항을 생성할 문장을 추가해 주세요.</div>';
-        const ansHtml = errPool.length > 0
-          ? `<div class="grid grid-cols-2 gap-1">${errPool.map((q, i) => `<div><strong>${i + 1}.</strong> <span class="line-through text-slate-400">${escapeHtml(q.wrongWord)}</span> → <span class="answer-key-pill">${escapeHtml(q.answerWord)}</span></div>`).join('')}</div>`
-          : '<div class="text-slate-400">문항 없음</div>';
+        `;
+        const ansHtml = `<div class="grid grid-cols-2 gap-1">${errPool.map((q, i) => `<div><strong>${i + 1}.</strong> <span class="line-through text-slate-400">${escapeHtml(q.wrongWord)}</span> → <span class="answer-key-pill">${escapeHtml(q.answerWord)}${q.altAnswer ? ` / ${escapeHtml(q.altAnswer)}` : ''}</span>${q.rule ? ` <span class="text-slate-400" style="font-size:7.5pt;">(${escapeHtml(q.rule)})</span>` : ''}</div>`).join('')}</div>`;
         return { titleKo: '밑줄 친 틀린 부분을 바르게 고쳐 쓰기', titleEn: 'Correct the underlined mistakes.', badgeColor: '#e11d48', bodyHtml, ansTitle: '틀린 곳 바르게 고치기', ansHtml };
       };
 
       const makeWordBankBlock = (preferModal = false) => {
-        const wb = buildBgiuWordBankData(pool, seedBase, preferModal);
+        const wb = buildBgiuWordBankData(pool, seedBase, preferModal, unitCoreSet);
         if (!wb) return makeChoiceBlock('알맞은 표현 고르기', 'Circle the right answer.');
         const bodyHtml = `
           <div class="space-y-1.5">
@@ -6847,7 +7185,7 @@ Provide 2 to 3 balanced groups.`;
       };
 
       const makeOkOrFixBlock = () => {
-        const items = buildBgiuOkOrFixItems(pool, seedBase);
+        const items = buildBgiuOkOrFixItems(pool, seedBase, unitCoreSet);
         const bodyHtml = items.length > 0 ? `
           <div class="grid grid-cols-2 gap-2">
             ${items.map((q, idx) => `
@@ -6864,7 +7202,7 @@ Provide 2 to 3 balanced groups.`;
         const ansHtml = items.length > 0
           ? `<div class="grid grid-cols-2 gap-1">${items.map((q, i) => q.isOk
               ? `<div><strong>${i + 1}.</strong> <span class="px-1.5 py-0.5 rounded bg-emerald-100 text-emerald-800 font-black">OK</span></div>`
-              : `<div><strong>${i + 1}.</strong> <span class="line-through text-slate-400">${escapeHtml(q.wrongWord)}</span> → <span class="answer-key-pill">${escapeHtml(q.answerWord)}</span></div>`
+              : `<div><strong>${i + 1}.</strong> <span class="line-through text-slate-400">${escapeHtml(q.wrongWord)}</span> → <span class="answer-key-pill">${escapeHtml(q.answerWord)}${q.altAnswer ? ` / ${escapeHtml(q.altAnswer)}` : ''}</span></div>`
             ).join('')}</div>`
           : '<div class="text-slate-400">문항 없음</div>';
         return { titleKo: '문장이 맞으면 OK, 틀리면 바르게 고치기', titleEn: 'Are these sentences OK? Correct if necessary.', badgeColor: '#e11d48', bodyHtml, ansTitle: 'OK / 오류 판별', ansHtml };
@@ -7011,7 +7349,7 @@ Provide 2 to 3 balanced groups.`;
         });
         storyEn = enLines.join(' ');
       }
-      const storyCloze = buildGiuStoryClozeData(storyEn, data, pool, `${seedBase}_story_cloze_${escapeHtml(storyEn.slice(0, 40))}`);
+      const storyCloze = buildGiuStoryClozeData(storyEn, data, pool, `${seedBase}_story_cloze_${escapeHtml(storyEn.slice(0, 40))}`, storyKo);
 
       // X.5 영작 6문항
       const pickWordHints = (enStr) => {
@@ -7091,78 +7429,64 @@ Provide 2 to 3 balanced groups.`;
       return { coreWords, coreSet, allWords, allSet };
     }
 
-    function buildGiuStoryClozeData(storyEn, data, pool, seedBase) {
+    function buildGiuStoryClozeData(storyEn, data, pool, seedBase, storyKo = '') {
       const raw = String(storyEn || '').trim();
       if (!raw) return { items: [], hasCloze: false, fallbackHtml: '' };
 
       const vocab = extractUnitVocabCandidates(data, pool);
-      const sentences = raw.match(/[^.!?]+[.!?]+(?:\s|$)|[^.!?]+$/g) || [raw];
+      // Mr. / Mrs. / Ms. / Dr. 약어 마침표 보호 후 문장 분리
+      const safeRaw = raw.replace(/\b(Mr|Mrs|Ms|Dr)\./g, '$1§DOT§');
+      const sentences = (safeRaw.match(/[^.!?]+[.!?]+(?:\s|$)|[^.!?]+$/g) || [safeRaw])
+        .map(s => s.replace(/§DOT§/g, '.').trim())
+        .filter(Boolean);
       const chosen = [];
       const usedAnswers = new Set();
-
-      const matchCase = (orig, cand) => {
-        if (!cand) return cand;
-        if (orig === 'I') return 'I';
-        if (orig[0] === orig[0].toUpperCase() && orig[0] !== orig[0].toLowerCase()) {
-          return cand[0].toUpperCase() + cand.slice(1);
-        }
-        return cand.toLowerCase();
-      };
-
-      const findCoreDistractor = (origClean, seedKey) => {
-        const lower = origClean.toLowerCase();
-        const coreOthers = vocab.coreWords.filter(w => w.toLowerCase() !== lower);
-        if (coreOthers.length > 0) {
-          return matchCase(origClean, deterministicShuffle(coreOthers, `${seedKey}_core_dist`)[0]);
-        }
-        const sameLen = vocab.allWords.filter(w => {
-          const wl = w.toLowerCase();
-          return wl !== lower && Math.abs(wl.length - lower.length) <= 3;
-        });
-        const pickFrom = sameLen.length > 0 ? sameLen : vocab.allWords.filter(w => w.toLowerCase() !== lower);
-        if (pickFrom.length === 0) return '';
-        return matchCase(origClean, deterministicShuffle(pickFrom, `${seedKey}_unit_dist`)[0]);
-      };
+      const hasStoryKo = Boolean(String(storyKo || '').trim());
 
       const sentEntries = sentences.map((s, sIdx) => ({
         sIdx,
-        tokens: s.trim().split(/\s+/).filter(Boolean)
+        text: s,
+        tokens: s.split(/\s+/).filter(Boolean)
       })).filter(e => e.tokens.length >= 3);
 
-      // 각 문장에서 주차 핵심 문법 단어 우선순위로 최적의 후보 1개 선정
+      // 각 문장에서 ① 100% 실제 문법 비문 쌍 -> ② 해석이 있을 때 단원 핵심 의미 대조 쌍 순으로만 추출 (무작위 단어 치환 완전 제거)
       const sentBestList = [];
       for (const entry of sentEntries) {
         const candidates = [];
-        entry.tokens.forEach((tok, tIdx) => {
-          const clean = tok.replace(/^[^a-zA-Z']+|[^a-zA-Z']+$/g, '');
-          if (!clean || clean.length < 2) return;
-          const lower = clean.toLowerCase();
-          // 문장 중간의 고유명사(대문자 시작)와 감탄사 제외
-          if (tIdx > 0 && clean[0] === clean[0].toUpperCase() && clean[0] !== clean[0].toLowerCase()) return;
-          if (['hello', 'hi', 'minho', 'mina', 'korea', 'sunday', 'monday'].includes(lower)) return;
 
-          const isCore = vocab.coreSet.has(lower);
-          const pairMatch = GIU_CONFUSABLE_PAIRS.find(p => p[0] === lower);
-          let priority = 0;
-          let wrongWord = '';
-
-          if (isCore && pairMatch) {
-            priority = 4;
-            wrongWord = matchCase(clean, pairMatch[1]);
-          } else if (isCore) {
-            priority = 3;
-            wrongWord = findCoreDistractor(clean, `${seedBase}_s${entry.sIdx}_t${tIdx}`);
-          } else if (pairMatch) {
-            priority = 2;
-            wrongWord = matchCase(clean, pairMatch[1]);
-          } else if (vocab.allSet.has(lower)) {
-            priority = 1;
-            wrongWord = findCoreDistractor(clean, `${seedBase}_s${entry.sIdx}_t${tIdx}`);
-          }
-
-          if (!wrongWord || wrongWord.toLowerCase() === lower) return;
-          candidates.push({ sIdx: entry.sIdx, tIdx, answer: clean, wrong: wrongWord, priority });
+        // 1) 엄격 문법 비문 후보 (한쪽만 100% 문법적으로 옳은 쌍)
+        const strict = collectStrictGrammarErrorCandidates(entry.text, vocab.coreSet);
+        strict.candidates.forEach(c => {
+          // 대명사 격 폴백(prio<=4)은 스토리에서 너무 어색할 수 있어 제외
+          if (c.priority <= 4) return;
+          candidates.push({
+            sIdx: entry.sIdx,
+            tIdx: c.idx,
+            answer: c.original,
+            wrong: c.wrong,
+            priority: c.isCore ? 4 : 2
+          });
         });
+
+        // 2) 단원 핵심 접속사·조동사·전치사·의문사 의미 대조 (스토리 한글 해석이 함께 있을 때만)
+        if (hasStoryKo) {
+          entry.tokens.forEach((tok, tIdx) => {
+            const clean = cleanGiuTokenWord(tok);
+            const lower = clean.toLowerCase();
+            if (!lower || !vocab.coreSet.has(lower)) return;
+            const pairMatch = GIU_MEANING_CHOICE_PAIRS.find(p => p[0] === lower);
+            if (!pairMatch) return;
+            const wrongWord = applyGiuCaseMatch(clean, pairMatch[1], tIdx);
+            if (!wrongWord || wrongWord.toLowerCase() === lower) return;
+            candidates.push({
+              sIdx: entry.sIdx,
+              tIdx,
+              answer: clean,
+              wrong: wrongWord,
+              priority: 3
+            });
+          });
+        }
 
         if (candidates.length > 0) {
           const maxP = Math.max(...candidates.map(c => c.priority));
@@ -7197,17 +7521,18 @@ Provide 2 to 3 balanced groups.`;
       });
 
       const renderedSents = sentences.map((s, sIdx) => {
-        const tokens = s.trim().split(/\s+/).filter(Boolean);
+        const tokens = s.split(/\s+/).filter(Boolean);
         const hits = bySent.get(sIdx) || [];
-        if (hits.length === 0) return escapeHtml(s.trim());
+        if (hits.length === 0) return escapeHtml(s);
         const hitMap = new Map(hits.map(h => [h.tIdx, h]));
         return tokens.map((tok, tIdx) => {
           const h = hitMap.get(tIdx);
           if (!h) return escapeHtml(tok);
-          const pos = tok.indexOf(h.answer);
-          const prefix = pos >= 0 ? tok.slice(0, pos) : '';
-          const suffix = pos >= 0 ? tok.slice(pos + h.answer.length) : '';
-          return `${escapeHtml(prefix)}<strong class="px-1.5 py-0.5 rounded bg-amber-100 text-amber-950 border border-amber-400"><span class="text-amber-700 mr-0.5">[${h.qNum}]</span>( ${escapeHtml(h.opts[0])} / ${escapeHtml(h.opts[1])} )</strong>${escapeHtml(suffix)}`;
+          return replaceTokenPreservingPunct(
+            tok,
+            h.answer,
+            `<strong class="px-1.5 py-0.5 rounded bg-amber-100 text-amber-950 border border-amber-400"><span class="text-amber-700 mr-0.5">[${h.qNum}]</span>( ${escapeHtml(h.opts[0])} / ${escapeHtml(h.opts[1])} )</strong>`
+          );
         }).join(' ');
       });
 
@@ -7244,13 +7569,30 @@ Provide 2 to 3 balanced groups.`;
       }
     };
 
-    function pickBabyBlankTarget(enStr, seedStr) {
-      const mut = pickGiuGrammarMutation(enStr, `${seedStr}_blank`);
+    function pickBabyBlankTarget(enStr, seedStr, unitCoreSet = null) {
+      const tokens = String(enStr || '').trim().split(/\s+/).filter(Boolean);
+      // 1순위: 단원 핵심어 중 문법 기능어/핵심 동사
+      if (unitCoreSet && unitCoreSet.size > 0) {
+        const coreHits = [];
+        tokens.forEach((tok, idx) => {
+          const clean = cleanGiuTokenWord(tok);
+          const low = clean.toLowerCase();
+          if (low && unitCoreSet.has(low)) {
+            coreHits.push({ idx, original: clean, raw: tok });
+          }
+        });
+        if (coreHits.length > 0) {
+          const picked = deterministicShuffle(coreHits, `${seedStr}_wbcore`)[0];
+          return { tokens, ...picked };
+        }
+      }
+      // 2순위: 문법 오류 타겟 단어(동사·Be동사·조동사·관사 등)
+      const mut = pickStrictGrammarError(enStr, `${seedStr}_blank`, unitCoreSet);
       if (mut) return mut;
-      const tokens = String(enStr || '').trim().split(/\s+/);
+      // 3순위: 일반 기능어/끝 단어 폴백
       const candidates = [];
       tokens.forEach((tok, idx) => {
-        const clean = tok.replace(/^[^a-zA-Z']+|[^a-zA-Z']+$/g, '');
+        const clean = cleanGiuTokenWord(tok);
         if (clean.length >= 2 || clean.toLowerCase() === 'a') {
           candidates.push({ idx, original: clean, raw: tok });
         }
@@ -7266,9 +7608,11 @@ Provide 2 to 3 balanced groups.`;
       const pool = collectGiuExercisePool(data);
       const seedBase = `${window.currentClass?.id || 'cls'}_${pNum}_${data.title || ''}_baby_simple`;
 
+      const unitCoreSet = extractUnitVocabCandidates(data, pool).coreSet;
+
       // Step 1. 동그라미 치기 (4문항 · 기본 문장 전용)
       const choiceItems = pool
-        .map((it, idx) => buildGiuChoiceQuestion(it, `${seedBase}_c_${idx}`))
+        .map((it, idx) => buildGiuChoiceQuestion(it, `${seedBase}_c_${idx}`, unitCoreSet))
         .filter(Boolean)
         .slice(0, 4);
 
@@ -7291,20 +7635,22 @@ Provide 2 to 3 balanced groups.`;
       const bankWords = [];
       pool.forEach((it, idx) => {
         if (fillCandidates.length >= 4) return;
-        const target = pickBabyBlankTarget(it.en, `${seedBase}_f_${idx}`);
+        const target = pickBabyBlankTarget(it.en, `${seedBase}_f_${idx}`, unitCoreSet);
         if (!target) return;
         const blankedHtml = target.tokens.map((t, i) => {
           if (i !== target.idx) return escapeHtml(t);
-          const pos = t.indexOf(target.original);
-          const prefix = pos >= 0 ? t.slice(0, pos) : '';
-          const suffix = pos >= 0 ? t.slice(pos + target.original.length) : '';
-          return `${escapeHtml(prefix)}<span class="inline-block border-b-2 border-rose-500 min-w-[68px] h-5 align-bottom mx-1">&nbsp;</span>${escapeHtml(suffix)}`;
+          return replaceTokenPreservingPunct(
+            t,
+            target.original,
+            '<span class="inline-block border-b-2 border-rose-500 min-w-[68px] h-5 align-bottom mx-1">&nbsp;</span>'
+          );
         }).join(' ');
         fillCandidates.push({ ko: it.ko, blankedHtml, answer: target.original });
-        const lk = target.original.toLowerCase();
+        const chipWord = normalizeWordBankDisplayChip(target.original);
+        const lk = chipWord.toLowerCase();
         if (!bankWordsSeen.has(lk)) {
           bankWordsSeen.add(lk);
-          bankWords.push(target.original);
+          bankWords.push(chipWord);
         }
       });
       const shuffledBank = deterministicShuffle(bankWords, `${seedBase}_wbank`);
@@ -7608,11 +7954,12 @@ Provide 2 to 3 balanced groups.`;
       let sheet2AnsHtml = '';
       if (isSimple) {
         const seedBase = `${window.currentClass?.id || 'cls'}_${pNum}_${data.title || ''}_baby_simple`;
-        const choiceItems = pool.map((it, idx) => buildGiuChoiceQuestion(it, `${seedBase}_c_${idx}`)).filter(Boolean).slice(0, 4);
+        const unitCoreSet = extractUnitVocabCandidates(data, pool).coreSet;
+        const choiceItems = pool.map((it, idx) => buildGiuChoiceQuestion(it, `${seedBase}_c_${idx}`, unitCoreSet)).filter(Boolean).slice(0, 4);
         const fillItems = [];
         pool.forEach((it, idx) => {
           if (fillItems.length >= 4) return;
-          const target = pickBabyBlankTarget(it.en, `${seedBase}_f_${idx}`);
+          const target = pickBabyBlankTarget(it.en, `${seedBase}_f_${idx}`, unitCoreSet);
           if (target) fillItems.push({ word: target.original, fullEn: it.en });
         });
         const countWords = (s) => String(s || '').replace(/[.?!]+$/, '').trim().split(/\s+/).filter(Boolean).length;
